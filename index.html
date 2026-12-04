@@ -1,0 +1,27 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><title>حسابات</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f1f5f9;color:#0f172a;padding-bottom:70px}
+header{background:#0f766e;color:#fff;padding:14px 16px;font-size:20px;font-weight:700}
+main{padding:12px;max-width:900px;margin:auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #cbd5e1;display:flex;overflow-x:auto}
+nav button{flex:1;min-width:64px;border:0;background:none;padding:10px 4px;font:inherit;font-size:13px;color:#475569}
+nav button.on{color:#0f766e;font-weight:700;border-top:3px solid #0f766e}
+.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px #0002}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat b{display:block;font-size:20px;margin-top:4px}
+input,select,textarea{width:100%;padding:10px;margin:4px 0 8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff}
+label{font-size:13px;color:#475569}
+.btn{background:#0f766e;color:#fff;border:0;padding:10px 16px;border-radius:8px;font:inherit;cursor:pointer}
+.btn.s{background:#e2e8f0;color:#0f172a}.btn.d{background:#dc2626;padding:4px 10px;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 4px;border-bottom:1px solid #e2e8f0;text-align:right}
+.tw{overflow-x:auto}.row{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.pos{color:#15803d}.neg{color:#b91c1c}h2{margin:6px 0 10px;font-size:18px}
+.pill{font-size:12px;padding:2px 8px;border-radius:99px;background:#e2e8f0}.pill.ok{background:#bbf7d0}.pill.no{background:#fecaca}
+@media print{nav,header,.noprint{display:none}body{background:#fff}}
+</style></head><body>
+<header>حسابات <span style="font-size:13px;font-weight:400">| برنامج محاسبي</span></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script src="app.js"></script></body></html>
