@@ -555,7 +555,7 @@ var TABS = ['home', 'sales', 'purch', 'stock', 'emp', 'exp', 'cl', 'acc', 'rep',
 function nav() {
   var el = $('#nav'); if (!el) return;
   el.innerHTML = TABS.map(function (x) {
-    return '<button class="' + (x === tab ? 'on' : '') + '" onclick="go(\'' + x + '\')"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + ICON[x] + '</svg></span>' + t(x) + '</button>';
+    return '<button class="' + (x === tab ? 'on' : '') + '" onclick="go(\'' + x + '\')"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + ICON[x] + '</svg></span><span class="lbl">' + t(x) + '</span></button>';
   }).join('');
   // خلّي التبويب النشط ظاهر في الشريط (الشريط بيتحرك أفقيًا)
   var on = el.querySelector('button.on');
@@ -957,9 +957,11 @@ function stockView() {
   var rows = L.map(function (p) {
     var s = ui.wh ? (byWh[p.id + '|' + ui.wh] || { qty: 0, val: 0, avg: 0 }) : sm[p.id], isLow = n(p.reorder) > 0 && s.qty <= n(p.reorder);
     if (isLow) low++;
-    return '<div class="li" onclick="prodView(\'' + p.id + '\')"><div class="t"><b>' + esc(p.name) + (p.code ? ' <small>(' + esc(p.code) + ')</small>' : '') + '</b>' +
-      '<small>' + t('onHand') + ': <b>' + f(s.qty) + '</b> ' + esc(p.unit || '') + ' · ' + t('avgCost') + ': ' + f(s.avg) + '</small></div>' +
-      '<div style="text-align:end"><div class="amt">' + f(s.val) + '</div>' + (isLow ? '<span class="pill no">' + t('lowStockShort') + '</span>' : '<span class="pill ok">' + f(n(p.sell)) + '</span>') + '</div></div>';
+    return '<div class="li prow" onclick="prodView(\'' + p.id + '\')">' +
+      '<div class="t"><b>' + esc(p.name) + '</b>' + (p.code ? '<small>(' + esc(p.code) + ')</small>' : '') + '</div>' +
+      '<div class="cell cq"><small>' + t('onHand') + '</small><b>' + f(s.qty) + ' ' + esc(p.unit || '') + '</b></div>' +
+      '<div class="cell cc"><small>' + t('avgCost') + '</small><b>' + f(s.avg) + '</b></div>' +
+      '<div class="cell cv"><small>' + t('valCost') + '</small><b>' + f(s.val) + '</b>' + (isLow ? '<span class="pill no">' + t('lowStockShort') + '</span>' : '<span class="pill ok">' + f(n(p.sell)) + '</span>') + '</div></div>';
   }).join('');
   $('#app').innerHTML = head(t('stockT'), '<button class="btn sm" onclick="prodForm()">' + t('newProd') + '</button>') +
     '<div class="grid3"><div class="card stat"><span>' + t('products') + '</span><b>' + D.products.length + '</b></div>' +
@@ -1165,7 +1167,8 @@ function party(kind) {
       var rt = type === 'S' ? 'SR' : 'PR';
       if (r.type === rt && r.party == x.id) bal -= retTot(r).total;
     });
-    return '<div class="li"><div class="t"><b>' + esc(x.name) + '</b><small>' + esc(x.phone || '') + (x.vat ? ' · ' + t('vatNo') + ' ' + esc(x.vat) : '') + '<br>' + t('balance') + ': <b>' + f(bal) + '</b></small></div>' +
+    return '<div class="li crow"><div class="t"><b>' + esc(x.name) + '</b><small>' + esc(x.phone || '') + (x.vat ? ' · ' + t('vatNo') + ' ' + esc(x.vat) : '') + '</small></div>' +
+      '<div class="cbal"><small>' + t('balance') + '</small><b>' + f(bal) + '</b></div>' +
       '<div class="row"><button class="btn s sm" onclick="statement(\'' + kind + '\',\'' + x.id + '\')">' + t('statement') + '</button>' +
       '<button class="btn d" onclick="delParty(\'' + kind + '\',\'' + x.id + '\')">' + t('del') + '</button></div></div>';
   }).join('');
