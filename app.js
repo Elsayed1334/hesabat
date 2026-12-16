@@ -60,7 +60,7 @@ var I = {
     cashOpen: 'رصيد افتتاحي نقدي (صندوق/بنك)', supportPhone: 'رقم واتساب الدعم (للدفع والتفعيل)',
     pricesInc: 'الأسعار شاملة الضريبة', pricesIncHint: 'لو مفعّل: السعر اللي بتدخله هو الإجمالي والضريبة بتتستخرج منه. لو مقفول: الضريبة بتتضاف فوق السعر.',
     taxMode: 'نظام الضريبة', excl: 'غير شاملة الضريبة',
-    recurring: 'الفواتير المتكررة', newRec: '+ فاتورة متكررة', recTitle: 'اسم القالب', everyL: 'التكرار', evDay: 'كل يوم', evWeek: 'كل أسبوع', evMonth: 'كل شهر', evYear: 'كل سنة', nextRun: 'الاستحقاق القادم', until: 'حتى', paused: 'موقوف', recActive: 'مفعّل', dueNow: 'مستحق الآن', genNow: 'توليد الآن', recMade: 'اتولّدت فواتير', recNote: 'الفواتير المتكررة بتتولّد أوتوماتيك أول ما تفتح البرنامج في يوم الاستحقاق. تقدر تولّد واحدة يدويًا في أي وقت.', needDate: 'حدد تاريخ الاستحقاق', costCenters: 'مراكز التكلفة', cc: 'مركز التكلفة', ccName: 'اسم المركز الجديد', ccNone: 'بدون مركز', ccRev: 'الإيرادات', ccExp: 'المصروفات', ccNet: 'الصافي', ccHint: 'المركز بيتحدد على الفواتير والمصروفات والسندات والقيود، والتقرير بيجمع الإيراد والمصروف لكل مركز.', returns: 'المرتجعات', srL: 'مرتجع بيع', prL: 'مرتجع شراء', newSR: '+ مرتجع بيع', newPR: '+ مرتجع شراء', returnNo: 'رقم المرتجع', reason: 'السبب', refundM: 'طريقة رد المبلغ', refundTo: 'طريقة التسوية', fromInv: 'من الفاتورة', retFromInv: 'مرتجع من الفاتورة', warehouse: 'المستودع', jvNo: 'رقم القيد', voucherNo: 'رقم السند', actions3: 'الإجراءات', vouchers: 'السندات', rv: 'سند قبض', pv: 'سند صرف', newRV: '+ سند قبض', newPV: '+ سند صرف', receivedFrom: 'استلمنا من', paidTo: 'دفعنا إلى', amountWords: 'المبلغ بالحروف', only: 'فقط', noOther: 'لا غير', preparedBy: 'المحاسب', receivedBy: 'المستلم', approvedBy: 'المدير', actions2: 'حفظ وطباعة', needAmount: 'اكتب مبلغ صحيح', jvManual: 'قيد يومية يدوي', jvNew: '+ قيد يدوي', lines: 'الأسطر', line: 'سطر', needLines: 'أضف سطرين على الأقل بحساب ومبلغ', needBalanced: 'القيد مش متوازن: المدين لازم يساوي الدائن',
+    monthCol: 'الشهر', recurring: 'الفواتير المتكررة', newRec: '+ فاتورة متكررة', recTitle: 'اسم القالب', everyL: 'التكرار', evDay: 'كل يوم', evWeek: 'كل أسبوع', evMonth: 'كل شهر', evYear: 'كل سنة', nextRun: 'الاستحقاق القادم', until: 'حتى', paused: 'موقوف', recActive: 'مفعّل', dueNow: 'مستحق الآن', genNow: 'توليد الآن', recMade: 'اتولّدت فواتير', recNote: 'الفواتير المتكررة بتتولّد أوتوماتيك أول ما تفتح البرنامج في يوم الاستحقاق. تقدر تولّد واحدة يدويًا في أي وقت.', needDate: 'حدد تاريخ الاستحقاق', costCenters: 'مراكز التكلفة', cc: 'مركز التكلفة', ccName: 'اسم المركز الجديد', ccNone: 'بدون مركز', ccRev: 'الإيرادات', ccExp: 'المصروفات', ccNet: 'الصافي', ccHint: 'المركز بيتحدد على الفواتير والمصروفات والسندات والقيود، والتقرير بيجمع الإيراد والمصروف لكل مركز.', returns: 'المرتجعات', srL: 'مرتجع بيع', prL: 'مرتجع شراء', newSR: '+ مرتجع بيع', newPR: '+ مرتجع شراء', returnNo: 'رقم المرتجع', reason: 'السبب', refundM: 'طريقة رد المبلغ', refundTo: 'طريقة التسوية', fromInv: 'من الفاتورة', retFromInv: 'مرتجع من الفاتورة', warehouse: 'المستودع', jvNo: 'رقم القيد', voucherNo: 'رقم السند', actions3: 'الإجراءات', vouchers: 'السندات', rv: 'سند قبض', pv: 'سند صرف', newRV: '+ سند قبض', newPV: '+ سند صرف', receivedFrom: 'استلمنا من', paidTo: 'دفعنا إلى', amountWords: 'المبلغ بالحروف', only: 'فقط', noOther: 'لا غير', preparedBy: 'المحاسب', receivedBy: 'المستلم', approvedBy: 'المدير', actions2: 'حفظ وطباعة', needAmount: 'اكتب مبلغ صحيح', jvManual: 'قيد يومية يدوي', jvNew: '+ قيد يدوي', lines: 'الأسطر', line: 'سطر', needLines: 'أضف سطرين على الأقل بحساب ومبلغ', needBalanced: 'القيد مش متوازن: المدين لازم يساوي الدائن',
     quoteNo: 'رقم العرض', convertedTo: 'اتحوّل لفاتورة', convertedShort: 'محوّل', quotes: 'عروض الأسعار', quote: 'عرض سعر', newQ: '+ عرض سعر', validUntil: 'صالح حتى', convertToInv: 'تحويل لفاتورة', converted: 'اتحول لفاتورة', openQ: 'مفتوح', wonQ: 'مقبول', lostQ: 'مرفوض',
     payM: 'طريقة الدفع', payMethods: 'طرق الدفع', addPM: '+ طريقة', remain: 'الباقي', onCredit: 'آجل',
     branch: 'الفرع', branches: 'الفروع', wh: 'المستودع', warehouses: 'المستودعات', transfer: 'تحويل بين المستودعات',
@@ -146,7 +146,7 @@ var I = {
     cashOpen: 'Opening cash (cash/bank)', supportPhone: 'Support WhatsApp number (payments/activation)',
     pricesInc: 'Prices include VAT', pricesIncHint: 'When on: the price you type is the total and VAT is extracted from it. When off: VAT is added on top.',
     taxMode: 'Tax mode', excl: 'VAT excluded',
-    recurring: 'Recurring invoices', newRec: '+ Recurring invoice', recTitle: 'Template name', everyL: 'Repeat', evDay: 'Daily', evWeek: 'Weekly', evMonth: 'Monthly', evYear: 'Yearly', nextRun: 'Next run', until: 'Until', paused: 'Paused', recActive: 'Active', dueNow: 'Due now', genNow: 'Generate now', recMade: 'Invoices generated', recNote: 'Recurring invoices are created the first time the app is opened on the due date. You can also generate one manually.', needDate: 'Set the next run date', costCenters: 'Cost centers', cc: 'Cost center', ccName: 'New center name', ccNone: 'No center', ccRev: 'Revenue', ccExp: 'Expenses', ccNet: 'Net', ccHint: 'A center is set on invoices, expenses, vouchers and journal lines; this report totals revenue and expenses per center.', returns: 'Returns', srL: 'Sales return', prL: 'Purchase return', newSR: '+ Sales return', newPR: '+ Purchase return', returnNo: 'Return no', reason: 'Reason', refundM: 'Refund method', refundTo: 'Settlement method', fromInv: 'From invoice', retFromInv: 'Return from invoice', warehouse: 'Warehouse', jvNo: 'Journal no', voucherNo: 'Voucher no', actions3: 'Actions', vouchers: 'Vouchers', rv: 'Receipt voucher', pv: 'Payment voucher', newRV: '+ Receipt voucher', newPV: '+ Payment voucher', receivedFrom: 'Received from', paidTo: 'Paid to', amountWords: 'Amount in words', only: 'Only', noOther: '', preparedBy: 'Accountant', receivedBy: 'Received by', approvedBy: 'Manager', actions2: 'Save and print', needAmount: 'Enter a valid amount', jvManual: 'Manual journal entry', jvNew: '+ Journal entry', lines: 'Lines', line: 'Line', needLines: 'Add at least two lines with an account and amount', needBalanced: 'Entry is not balanced: debit must equal credit',
+    monthCol: 'Month', recurring: 'Recurring invoices', newRec: '+ Recurring invoice', recTitle: 'Template name', everyL: 'Repeat', evDay: 'Daily', evWeek: 'Weekly', evMonth: 'Monthly', evYear: 'Yearly', nextRun: 'Next run', until: 'Until', paused: 'Paused', recActive: 'Active', dueNow: 'Due now', genNow: 'Generate now', recMade: 'Invoices generated', recNote: 'Recurring invoices are created the first time the app is opened on the due date. You can also generate one manually.', needDate: 'Set the next run date', costCenters: 'Cost centers', cc: 'Cost center', ccName: 'New center name', ccNone: 'No center', ccRev: 'Revenue', ccExp: 'Expenses', ccNet: 'Net', ccHint: 'A center is set on invoices, expenses, vouchers and journal lines; this report totals revenue and expenses per center.', returns: 'Returns', srL: 'Sales return', prL: 'Purchase return', newSR: '+ Sales return', newPR: '+ Purchase return', returnNo: 'Return no', reason: 'Reason', refundM: 'Refund method', refundTo: 'Settlement method', fromInv: 'From invoice', retFromInv: 'Return from invoice', warehouse: 'Warehouse', jvNo: 'Journal no', voucherNo: 'Voucher no', actions3: 'Actions', vouchers: 'Vouchers', rv: 'Receipt voucher', pv: 'Payment voucher', newRV: '+ Receipt voucher', newPV: '+ Payment voucher', receivedFrom: 'Received from', paidTo: 'Paid to', amountWords: 'Amount in words', only: 'Only', noOther: '', preparedBy: 'Accountant', receivedBy: 'Received by', approvedBy: 'Manager', actions2: 'Save and print', needAmount: 'Enter a valid amount', jvManual: 'Manual journal entry', jvNew: '+ Journal entry', lines: 'Lines', line: 'Line', needLines: 'Add at least two lines with an account and amount', needBalanced: 'Entry is not balanced: debit must equal credit',
     quoteNo: 'Quotation no', convertedTo: 'Converted to invoice', convertedShort: 'Converted', quotes: 'Quotations', quote: 'Quotation', newQ: '+ Quotation', validUntil: 'Valid until', convertToInv: 'Convert to invoice', converted: 'Converted', openQ: 'Open', wonQ: 'Accepted', lostQ: 'Declined',
     payM: 'Payment method', payMethods: 'Payment methods', addPM: '+ Method', remain: 'Balance due', onCredit: 'On credit',
     branch: 'Branch', branches: 'Branches', wh: 'Warehouse', warehouses: 'Warehouses', transfer: 'Transfer between warehouses',
@@ -611,8 +611,8 @@ function home() {
     if (exd.length) alerts += '<div class="alert warn" onclick="go(\'pay\')"><b>' + t('pay') + '</b>: ' + exd.length + ' — ' + (lang === 'ar' ? 'أوراق موظفين قربت تنتهي أو منتهية' : 'employee documents expiring or expired') + '</div>';
   }
   if (due.length) alerts += '<div class="alert" onclick="payView()"><b>' + t('dueInv') + '</b>: ' + ': <b>' + due.length + '</b> — ' + f(due.reduce(function (a, i) { return a + remOf(i); }, 0)) + ' ' + cur() + '</div>';
-  $('#app').innerHTML =
-    '<h2>' + t('month') + '</h2><div class="grid3">' +
+  $('#app').innerHTML = '<div class="dash">' +
+    '<div class="span2"><h2 style="margin:0 0 8px">' + t('month') + '</h2><div class="grid3">' +
     '<div class="card stat"><span>' + t('salesL') + '</span><b class="pos">' + f(m.s.sub) + '</b></div>' +
     '<div class="card stat"><span>' + t('purchL') + '</span><b>' + f(m.p.sub) + '</b></div>' +
     '<div class="card stat"><span>' + t('expL') + '</span><b>' + f(m.es) + '</b></div>' +
@@ -620,14 +620,13 @@ function home() {
     '<div class="card stat"><span>' + t('recv') + '</span><b>' + f(rec) + '</b></div>' +
     '<div class="card stat"><span>' + t('pay') + '</span><b>' + f(pay) + '</b></div>' +
     '<div class="card stat"><span>' + t('vatdue') + '</span><b>' + f(m.s.vat - m.p.vat - m.ev) + '</b></div>' +
-    '<div class="card stat"><span>' + t('stockVal') + '</span><b>' + f(invVal) + '</b></div></div>' +
-    (alerts ? '<h3>' + t('alerts') + '</h3>' + alerts : '') +
-    '<div class="card"><div class="row"><button class="btn" onclick="go(\'sales\');newInv(\'S\')">' + t('newSale') + '</button>' +
+    '<div class="card stat"><span>' + t('stockVal') + '</span><b>' + f(invVal) + '</b></div></div></div>' +
+    '<div class="col">' + (alerts || '') + '<div class="card"><div class="row"><button class="btn" onclick="go(\'sales\');newInv(\'S\')">' + t('newSale') + '</button>' +
     '<button class="btn s" onclick="go(\'purch\');newInv(\'P\')">' + t('newPurch') + '</button>' +
     '<button class="btn s" onclick="go(\'exp\')">' + t('newExp') + '</button>' +
     '<button class="btn s" onclick="payView()">' + t('collect') + '</button>' +
-    '<button class="btn g" onclick="go(\'pos\')">' + t('posBtn') + '</button></div></div>' +
-    chartHTML();
+    '<button class="btn g" onclick="go(\'pos\')">' + t('posBtn') + '</button></div></div>' + chartTable() + '</div>' +
+    chartHTML() + '</div>';
 }
 
 /* ---------- invoices ---------- */
@@ -2525,28 +2524,53 @@ function last6() {
   for (var i = 5; i >= 0; i--) {
     var dt = new Date(d.getFullYear(), d.getMonth() - i, 1);
     var ym = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
-    var from = ym + '-01', to = ym + '-31';
+    var lastDay = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+    var from = ym + '-01', to = ym + '-' + String(lastDay).padStart(2, '0');
     var m = sums(from, to);
     out.push({ ym: ym, s: m.s.sub, e: n(m.es), p: m.net });
   }
   return out;
 }
-function chartHTML() {
-  var data = last6(), max = 1;
-  data.forEach(function (x) { max = Math.max(max, x.s, x.e, Math.abs(x.p)); });
-  var W = 320, H = 110, bw = W / data.length / 3.2, gap = W / data.length;
-  var bars = '';
-  data.forEach(function (x, i) {
-    var cx = i * gap + gap / 2;
-    bars += '<rect x="' + (cx - bw * 1.5) + '" y="' + (H - (x.s / max) * H) + '" width="' + bw + '" height="' + ((x.s / max) * H) + '" fill="#00a3a8" rx="1"/>';
-    bars += '<rect x="' + (cx - bw * 0.5) + '" y="' + (H - (x.e / max) * H) + '" width="' + bw + '" height="' + ((x.e / max) * H) + '" fill="#b3261e" rx="1"/>';
-    bars += '<text x="' + cx + '" y="' + (H + 12) + '" font-size="7" text-anchor="middle" fill="#5b7186">' + x.ym.slice(5) + '</text>';
-  });
-  return '<div class="card"><h3>' + t('last6') + '</h3><svg viewBox="0 0 ' + W + ' ' + (H + 18) + '" style="width:100%;height:auto;direction:ltr">' + bars + '</svg>' +
-    '<div class="row" style="gap:12px;font-size:12px;color:#5b7186"><span>■ ' + t('salesL') + '</span><span style="color:#b3261e">■ ' + t('expL') + '</span></div>' +
-    '<table style="margin-top:6px">' + data.map(function (x) { return '<tr><td>' + x.ym + '</td><td class="amt">' + f(x.s) + '</td><td class="amt ' + (x.p >= 0 ? 'pos' : 'neg') + '">' + f(x.p) + '</td></tr>'; }).join('') + '</table></div>';
+function fShort(v) {
+  var x = n(v);
+  if (Math.abs(x) >= 1000000) return (x / 1000000).toFixed(x % 1000000 === 0 ? 0 : 1) + 'M';
+  if (Math.abs(x) >= 1000) return (x / 1000).toFixed(x % 1000 === 0 ? 0 : 1) + 'k';
+  return String(Math.round(x));
 }
-
+function chartHTML() {
+  var data = last6();
+  var max = 0;
+  data.forEach(function (x) { max = Math.max(max, n(x.s), n(x.e)); });
+  if (!max) max = 100;
+  var W = 640, H = 240, padL = 54, padR = 14, padT = 16, padB = 34;
+  var plotW = W - padL - padR, plotH = H - padT - padB;
+  var slot = plotW / data.length, bw = Math.max(10, Math.min(30, slot * 0.28));
+  var g = '';
+  for (var k = 0; k <= 4; k++) {
+    var val = max * k / 4, y = padT + plotH - (val / max) * plotH;
+    g += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="#e8eef4" stroke-width="1"/>';
+    g += '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" font-size="11" text-anchor="end" fill="#7c8fa1">' + fShort(val) + '</text>';
+  }
+  data.forEach(function (x, i) {
+    var cx = padL + slot * i + slot / 2;
+    var hs = Math.max(0, Math.min(plotH, (n(x.s) / max) * plotH));
+    var he = Math.max(0, Math.min(plotH, (n(x.e) / max) * plotH));
+    if (hs > 0) g += '<rect x="' + (cx - bw - 1) + '" y="' + (padT + plotH - hs) + '" width="' + bw + '" height="' + hs + '" fill="#00a3a8" rx="3"/>';
+    if (he > 0) g += '<rect x="' + (cx + 1) + '" y="' + (padT + plotH - he) + '" width="' + bw + '" height="' + he + '" fill="#b3261e" rx="3"/>';
+    g += '<text x="' + cx + '" y="' + (H - 12) + '" font-size="11" text-anchor="middle" fill="#5b7186">' + x.ym.slice(2) + '</text>';
+  });
+  g += '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (W - padR) + '" y2="' + (padT + plotH) + '" stroke="#cfdae5" stroke-width="1"/>';
+  return '<div class="card chartcard">' + secT(t('last6')) +
+    '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" style="display:block;width:100%;height:auto;max-height:260px;direction:ltr">' + g + '</svg>' +
+    '<div class="row" style="gap:14px;font-size:12px;color:#5b7186;margin-top:4px"><span><b style="color:#00a3a8">■</b> ' + t('salesL') + '</span><span><b style="color:#b3261e">■</b> ' + t('expL') + '</span></div></div>';
+}
+function chartTable() {
+  var data = last6();
+  var rows = data.map(function (x) {
+    return '<tr><td dir="ltr" style="text-align:start">' + x.ym + '</td><td class="amt">' + f(x.s) + '</td><td class="amt">' + f(x.e) + '</td><td class="amt ' + (x.p >= 0 ? 'pos' : 'neg') + '">' + f(x.p) + '</td></tr>';
+  }).join('');
+  return '<div class="card"><div class="tw"><table><tr><th>' + t('monthCol') + '</th><th>' + t('salesL') + '</th><th>' + t('expL') + '</th><th>' + t('profit') + '</th></tr>' + rows + '</table></div></div>';
+}
 
 /* ---------- الحساب ---------- */
 function bannerHTML() {
