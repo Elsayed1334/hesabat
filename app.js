@@ -48,7 +48,7 @@ var I = {
     balanced: 'متوازن', notBalanced: 'غير متوازن — الفرق:', assets: 'الأصول', liab: 'الالتزامات', equity: 'حقوق الملكية',
     retained: 'الأرباح التراكمية', liabEq: 'إجمالي الالتزامات وحقوق الملكية', cashIn: 'المتحصلات النقدية', cashOut: 'المدفوعات النقدية',
     cashNet: 'صافي التغير في النقدية', cost: 'تكلفة المبيعات', monthL: 'الشهر', cashBasis: 'الأساس النقدي', accrualBasis: 'أساس الاستحقاق',
-    cashOpen: 'رصيد افتتاحي نقدي (صندوق/بنك)', pos: 'نقطة بيع', svcItem: 'خدمة (بدون تتبع مخزون)', service: 'خدمة', cart: 'السلة', cartEmpty: 'السلة فاضية — اضغط على صنف.', checkout: 'تحصيل وطباعة إيصال',
+    cashOpen: 'رصيد افتتاحي نقدي (صندوق/بنك)', supportPhone: 'رقم واتساب الدعم (للدفع والتفعيل)', pos: 'نقطة بيع', svcItem: 'خدمة (بدون تتبع مخزون)', service: 'خدمة', cart: 'السلة', cartEmpty: 'السلة فاضية — اضغط على صنف.', checkout: 'تحصيل وطباعة إيصال',
     account: 'الحساب', signIn: 'تسجيل الدخول', signUp: 'إنشاء حساب', signOut: 'تسجيل خروج', guest: 'متابعة كضيف',
     email: 'الإيميل', password: 'كلمة السر', forgot: 'نسيت كلمة السر؟', googleBtn: 'الدخول بحساب Google', syncNow: 'مزامنة الآن',
     savedOnAccount: 'محفوظ على حسابك', demoBanner: 'دي بيانات تجريبية للتجربة — مش هتتحفظ. عايز تحفظ شغلك؟',
@@ -56,6 +56,15 @@ var I = {
     acctHint: 'حساب واحد يخلي بيانات شركتك على كل أجهزتك. من غير حساب، البرنامج بيشتغل عادي بس البيانات مش مضمونة.',
     welcome: 'أهلًا بيك في سند', signedInAs: 'مسجّل بـ', verifyNote: 'الإيميل مش مفعّل — الحفظ شغال عادي، التفعيل بيحمي حسابك.',
     passMin: 'كلمة السر ٦ حروف على الأقل', needEmail: 'اكتب الإيميل', syncing: 'بيزامن…', synced: 'اتزامن ✓', syncErr: 'المزامنة فشلت — جرب تاني',
+    sub: 'الاشتراك', subStatus: 'حالة الاشتراك', trial: 'تجربة مجانية', active: 'مشترك', expired: 'منتهي', legacy: 'حساب قديم — مفتوح',
+    daysLeft: 'يوم متبقي', endsOn: 'ينتهي في', startedOn: 'بدأ في', redeem: 'كود التفعيل', redeemBtn: 'تفعيل الكود', redeemOk: 'اتفعّل ✓ — اتضاف للاشتراك',
+    redeemBad: 'الكود غير صحيح', redeemUsed: 'الكود ده مستخدم قبل كده', needLogin: 'سجّل حساب الأول عشان تفعّل',
+    plans: 'الباقات والأسعار', perMonth: 'شهريًا', perYear: 'سنويًا', sar: 'ر.س', startTrial: 'ابدأ تجربة ١٤ يوم', payBtn: 'الدفع', payTitle: 'الدفع بتحويل بنكي',
+    payBody: 'حوّل المبلغ على الحساب البنكي بتاعنا وابعت صورة التحويل، وبنبعتلك كود تفعيل. بوابة دفع آلية هتتضاف قريبًا.',
+    askCode: 'اطلب كود التفعيل', admin: 'لوحة الإدارة', adminKey: 'مفتاح الإدارة', unlock: 'فتح', wrongKey: 'المفتاح غلط',
+    genCode: 'توليد كود', codes: 'الأكواد', code: 'الكود', usedBy: 'استخدمه', notUsed: 'لسه', companies: 'المشتركين', revenue: 'إيراد الأكواد المستخدمة',
+    readOnlyTitle: 'الاشتراك منتهي — البرنامج في وضع القراءة فقط', readOnlyBody: 'بياناتك كلها محفوظة زي ما هي. فعّل بكود تفعيل وترجع تعدّل عادي.',
+    saveBlocked: 'مش هينفع تحفظ — الاشتراك منتهي. بياناتك محفوظة زي ما هي.',
     walkin: 'عميل نقدي', last6: 'مبيعات ومصروفات آخر ٦ شهور', posBtn: 'نقطة بيع (كاشير)', vatReminder: 'إقرار ضريبة الشهر الماضي جاهز للمراجعة',
  cashNote: 'عرض نقدي: بيتحسب على تاريخ التحصيل والدفع، مش تاريخ الفاتورة.', recvCash: 'متحصلات من العملاء', paidSup: 'مدفوعات للموردين',
     expPaid: 'مصروفات مدفوعة', cashProfit: 'صافي نقدي',
@@ -109,7 +118,7 @@ var I = {
     balanced: 'Balanced', notBalanced: 'Out of balance — difference:', assets: 'Assets', liab: 'Liabilities', equity: 'Equity',
     retained: 'Cumulative profit', liabEq: 'Total liabilities & equity', cashIn: 'Cash receipts', cashOut: 'Cash payments',
     cashNet: 'Net change in cash', cost: 'Cost of sales', monthL: 'Month', cashBasis: 'Cash basis', accrualBasis: 'Accrual basis',
-    cashOpen: 'Opening cash (cash/bank)', pos: 'Point of sale', svcItem: 'Service (no stock tracking)', service: 'Service', cart: 'Cart', cartEmpty: 'Cart is empty — tap an item.', checkout: 'Charge & print receipt',
+    cashOpen: 'Opening cash (cash/bank)', supportPhone: 'Support WhatsApp number (payments/activation)', pos: 'Point of sale', svcItem: 'Service (no stock tracking)', service: 'Service', cart: 'Cart', cartEmpty: 'Cart is empty — tap an item.', checkout: 'Charge & print receipt',
     account: 'Account', signIn: 'Sign in', signUp: 'Create account', signOut: 'Sign out', guest: 'Continue as guest',
     email: 'Email', password: 'Password', forgot: 'Forgot password?', googleBtn: 'Continue with Google', syncNow: 'Sync now',
     savedOnAccount: 'Saved to your account', demoBanner: 'These are demo numbers — nothing is saved. Want to keep your work?',
@@ -117,6 +126,15 @@ var I = {
     acctHint: 'One account keeps your company data on all your devices. Without one the app still works, but nothing is guaranteed to be kept.',
     welcome: 'Welcome to Sanad', signedInAs: 'Signed in as', verifyNote: 'Email not verified — saving works normally; verifying protects your account.',
     passMin: 'Password must be 6+ characters', needEmail: 'Enter your email', syncing: 'Syncing…', synced: 'Synced ✓', syncErr: 'Sync failed — try again',
+    sub: 'Subscription', subStatus: 'Subscription status', trial: 'Free trial', active: 'Subscribed', expired: 'Expired', legacy: 'Legacy account — full access',
+    daysLeft: 'days left', endsOn: 'Ends', startedOn: 'Started', redeem: 'Activation code', redeemBtn: 'Activate', redeemOk: 'Activated ✓ — added to your subscription',
+    redeemBad: 'Invalid code', redeemUsed: 'This code was already used', needLogin: 'Create an account first to activate',
+    plans: 'Plans & pricing', perMonth: 'per month', perYear: 'per year', sar: 'SAR', startTrial: 'Start 14-day trial', payBtn: 'Pay', payTitle: 'Bank transfer',
+    payBody: 'Transfer to our bank account and send us the receipt; we send you an activation code. Online payment is coming soon.',
+    askCode: 'Request activation code', admin: 'Admin panel', adminKey: 'Admin key', unlock: 'Unlock', wrongKey: 'Wrong key',
+    genCode: 'Generate code', codes: 'Codes', code: 'Code', usedBy: 'Used by', notUsed: 'unused', companies: 'Subscribers', revenue: 'Revenue from used codes',
+    readOnlyTitle: 'Subscription expired — read-only mode', readOnlyBody: 'All your data is kept exactly as it is. Activate with a code to edit again.',
+    saveBlocked: 'Cannot save — subscription expired. Your data is untouched.',
     walkin: 'Walk-in customer', last6: 'Sales & expenses, last 6 months', posBtn: 'Point of sale (cashier)', vatReminder: 'Last month VAT return is ready to review',
  cashNote: 'Cash view: based on receipt and payment dates, not invoice dates.', recvCash: 'Receipts from customers', paidSup: 'Payments to suppliers',
     expPaid: 'Expenses paid', cashProfit: 'Net cash',
@@ -167,9 +185,14 @@ function demoSeed() {
 }
 function save() {
   D.lang = lang;
+  if (MODE === 'account' && readOnly()) { toast(t('saveBlocked')); return; }
   if (MODE === 'account') {
     try { localStorage.setItem(cacheKey(USER.uid), JSON.stringify(D)); } catch (e) {}
     if (window.SanadAuth) SanadAuth.push(D);
+    if (window.Sub && USER && Date.now() - (window.__idx || 0) > 60000) {
+      window.__idx = Date.now();
+      Sub.writeIndex(USER.uid, USER.email, D.co, D.sub).catch(function () {});
+    }
   } else if (MODE === 'guest-local') {
     try { localStorage.setItem(LEGACY, JSON.stringify(D)); } catch (e) { alert('storage full'); }
   }
@@ -203,12 +226,15 @@ async function startSession(u) {
   var remote = null;
   try { remote = await SanadAuth.pull(); } catch (e) { remote = null; }
   if (remote) {
-    D = normalize(remote); LASTSYNC = 'ok';
+    D = normalize(remote);
+    if (!D.sub) { D.sub = { plan: 'legacy', start: today(), end: '' }; try { await SanadAuth.push(D, true); } catch (e) {} }
+    LASTSYNC = 'ok';
   } else {
     var legacy2 = readJSON(LEGACY);
     var migrated = readJSON('sanad-migrated-' + u.uid);
     if (legacy2 && (legacy2.invoices || legacy2.clients) && !migrated) {
       D = normalize(legacy2);
+      if (!D.sub) D.sub = { plan: 'legacy', start: today(), end: '' };
       try {
         await SanadAuth.push(D, true);
         localStorage.setItem('sanad-migrated-' + u.uid, '1');
@@ -218,7 +244,10 @@ async function startSession(u) {
     } else {
       var cached = readJSON(cacheKey(u.uid));
       if (cached) D = normalize(cached);
-      else { D = normalize({ co: {}, seq: { S: 0, P: 0 } }); }
+      else {
+        D = normalize({ co: {}, seq: { S: 0, P: 0 } });
+        D.sub = { plan: 'trial', start: today(), end: Sub.addDays(today(), Sub.TRIAL_DAYS) };
+      }
       LASTSYNC = 'ok';
     }
   }
@@ -230,6 +259,15 @@ function toggleLang() { lang = lang === 'ar' ? 'en' : 'ar'; D.lang = lang; save(
 function toggleLang() { lang = lang === 'ar' ? 'en' : 'ar'; D.lang = lang; save(); setLangUI(); render(); }
 
 /* ---------- helpers ---------- */
+function toast(msg) {
+  try {
+    var d = document.createElement('div');
+    d.textContent = msg;
+    d.style.cssText = 'position:fixed;bottom:86px;left:50%;transform:translateX(-50%);background:#0b2d5a;color:#fff;padding:10px 16px;border-radius:10px;font:13px/1.5 system-ui;z-index:9999;max-width:90%;text-align:center';
+    document.body.appendChild(d);
+    setTimeout(function () { d.remove(); }, 4000);
+  } catch (e) { alert(msg); }
+}
 function $(s) { return document.querySelector(s); }
 function n(v) { return Math.round((+v || 0) * 100) / 100; }
 function f(v) { return n(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -361,7 +399,7 @@ function nav() {
 function go(x) { tab = x; draft = null; ui.q = ''; render(); }
 function render() {
   nav(); syncChip();
-  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pos: posView, account: accountView, rep: repView, set: setView }[tab];
+  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pos: posView, account: accountView, sub: subscriptionView, admin: adminView, rep: repView, set: setView }[tab];
   if (v) v();
   var bn = bannerHTML();
   if (bn) { var ap = $('#app'); if (ap) ap.insertAdjacentHTML('afterbegin', bn); }
@@ -949,11 +987,13 @@ function setView() {
     '<div class="grid"><div><label>' + t('currency') + '</label><input id="cu" value="' + esc(c.cur || 'SAR') + '"></div>' +
     '<div><label>' + t('defaultVat') + ' %</label><input id="cr" type="number" step="any" value="' + n((c.vatRate || VATD) * 100) + '"></div></div>' +
     '<label>' + t('cashOpen') + '</label><input id="ck" type="number" step="any" inputmode="decimal" value="' + n(c.cashOpen) + '">' +
+    '<label>' + t('supportPhone') + '</label><input id="cs" inputmode="tel" value="' + esc(c.support || '') + '">' +
     '<div class="row"><button class="btn" onclick="saveCo()">' + t('save') + '</button></div></div>' +
     '<div class="card"><h3>' + t('logoUp') + '</h3>' +
     (c.logo ? '<img src="' + c.logo + '" style="max-height:70px;max-width:100%;display:block;margin-bottom:8px">' : '') +
     '<label class="btn s sm" style="margin:0">' + t('logoUp') + '<input type="file" accept="image/*" style="display:none" onchange="upLogo(this.files[0])"></label>' +
     (c.logo ? ' <button class="btn d" onclick="D.co.logo=\'\';save();setView()">' + t('removeLogo') + '</button>' : '') + '</div>' +
+    '<div class="card"><div class="row between"><div><b>' + t('sub') + '</b><div class="hint">' + subLabel(subState()) + '</div></div><button class="btn s sm" onclick="go(\'sub\')">' + t('subStatus') + '</button></div></div>' +
     '<div class="card"><h3>' + t('backup') + '</h3><div class="hint">' + t('backupHint') + '</div>' +
     '<div class="row" style="margin-top:6px"><button class="btn s sm" onclick="dl(\'sanad-backup.json\',JSON.stringify(D),\'application/json\')">' + t('dlBackup') + '</button>' +
     '<label class="btn s sm" style="margin:0">' + t('restore') + '<input type="file" accept=".json" style="display:none" onchange="restoreFile(this.files[0])"></label></div></div>' +
@@ -963,7 +1003,7 @@ function setView() {
 function saveCo() {
   D.co = Object.assign(D.co, {
     name: $('#cn').value, vat: $('#cv').value, cr: $('#cc').value, phone: $('#cp').value, addr: $('#ca').value,
-    cur: ($('#cu').value || 'SAR').trim(), vatRate: n(($('#cr').value || 15)) / 100, cashOpen: n($('#ck').value)
+    cur: ($('#cu').value || 'SAR').trim(), vatRate: n(($('#cr').value || 15)) / 100, cashOpen: n($('#ck').value), support: ($('#cs').value || '').trim()
   });
   save(); setView(); alert(t('saved'));
 }
@@ -1339,12 +1379,23 @@ function chartHTML() {
 
 /* ---------- الحساب ---------- */
 function bannerHTML() {
+  if (readOnly()) return '<div class="alert" style="cursor:pointer" onclick="go(\'sub\')"><b>' + t('readOnlyTitle') + '</b><br>' + t('readOnlyBody') + '</div>';
   if (MODE === 'guest-demo') return '<div class="alert warn" style="cursor:default">' + t('demoBanner') + ' <button class="btn sm" onclick="go(\'account\')">' + t('createToSave') + '</button></div>';
   if (MODE === 'guest-local') return '<div class="alert warn" style="cursor:default">' + t('localBanner') + ' <button class="btn sm" onclick="go(\'account\')">' + t('migrateTo') + '</button></div>';
   if (MODE === 'account' && LASTSYNC === 'err') return '<div class="alert" style="cursor:default">' + t('syncErr') + '</div>';
   return '';
 }
 function syncChip() {
+  var sc = document.getElementById('subchip');
+  if (sc) {
+    var st = subState();
+    if (MODE === 'account' && st.code !== 'none') {
+      sc.style.display = '';
+      sc.textContent = st.code === 'expired' ? t('expired') : (st.code === 'legacy' ? '✓' : st.left + ' ' + t('daysLeft'));
+      sc.className = 'pill ' + (st.code === 'expired' ? 'no' : (st.left <= 3 && st.code !== 'legacy' ? 'warn' : 'ok'));
+      sc.onclick = function () { go('sub'); };
+    } else { sc.style.display = 'none'; }
+  }
   var b = document.getElementById('acctbtn'); if (!b) return;
   if (USER) { b.textContent = (USER.email || 'حسابي').split('@')[0].slice(0, 12); b.title = USER.email || ''; }
   else b.textContent = t('signIn');
@@ -1404,6 +1455,109 @@ function doSignOut() {
   USER = null; MODE = 'guest-demo'; D = demoSeed(); go('home');
 }
 
+
+/* ---------- الاشتراك ---------- */
+function subState() { return window.Sub ? Sub.state(D.sub) : { code: 'none' }; }
+function readOnly() { return MODE === 'account' && subState().code === 'expired'; }
+function subLabel(st) {
+  if (st.code === 'trial') return t('trial') + ' — ' + st.left + ' ' + t('daysLeft');
+  if (st.code === 'active') return t('active') + ' — ' + st.left + ' ' + t('daysLeft');
+  if (st.code === 'expired') return t('expired');
+  if (st.code === 'legacy') return t('legacy');
+  return t('sub');
+}
+function subscriptionView() {
+  var st = subState(), plans = window.Sub ? Sub.PLANS : [];
+  var statusCard = '<div class="card"><h3>' + t('subStatus') + '</h3>' +
+    '<div class="row between"><b>' + subLabel(st) + '</b>' +
+      (st.code === 'expired' ? '<span class="pill no">' + t('expired') + '</span>' :
+        (st.code === 'none' ? '<span class="pill">' + t('guest') + '</span>' :
+          '<span class="pill ok">' + (st.code === 'trial' ? t('trial') : (st.code === 'legacy' ? '✓' : t('active'))) + '</span>')) + '</div>' +
+    (st.end ? '<div class="hint" style="margin-top:6px">' + t('startedOn') + ': ' + esc(st.start || '—') + ' · ' + t('endsOn') + ': ' + esc(st.end) + '</div>' : '') +
+    (st.code === 'expired' ? '<div class="warnbox" style="margin-top:8px"><b>' + t('readOnlyTitle') + '</b><br>' + t('readOnlyBody') + '</div>' : '') +
+    '</div>';
+  var redeem = MODE === 'account'
+    ? '<div class="card"><h3>' + t('redeem') + '</h3><div class="row"><input id="rdc" placeholder="SANAD-XX-XXXX-XXXX-XXXX" style="flex:1;margin:0;direction:ltr" autocapitalize="characters"><button class="btn" onclick="redeemCode()">' + t('redeemBtn') + '</button></div></div>'
+    : '<div class="card"><div class="hint">' + t('needLogin') + ' <button class="btn sm" onclick="go(\'account\')">' + t('signUp') + '</button></div></div>';
+  var cards = plans.map(function (p) {
+    var f = (lang === 'ar' ? p.arF : p.enF) || [];
+    return '<div class="card"><div class="row between"><b>' + esc(lang === 'ar' ? p.ar : p.en) + '</b>' +
+      (p.price ? '<span class="amt">' + p.price + ' ' + t('sar') + ' <small style="opacity:.7">/ ' + (p.days > 100 ? t('perYear') : t('perMonth')) + '</small></span>' : '<span class="pill">' + (lang === 'ar' ? 'مجاني' : 'Free') + '</span>') + '</div>' +
+      '<ul class="hint" style="margin:8px 0 0;padding-inline-start:18px">' + f.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
+      (p.id !== 'free' ? '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="payInfo()">' + t('payBtn') + '</button></div>' : '') + '</div>';
+  }).join('');
+  $('#app').innerHTML = head(t('sub')) + statusCard + redeem +
+    '<h3>' + t('plans') + '</h3>' + cards +
+    '<div id="paybox"></div>' +
+    '<div class="card"><div class="row between"><span class="hint">' + t('admin') + '</span><button class="btn s sm" onclick="go(\'admin\')">' + t('admin') + '</button></div></div>';
+}
+function payInfo() {
+  var phone = String(D.co.support || '').replace(/[^0-9]/g, '');
+  $('#paybox').innerHTML = '<div class="card"><h3>' + t('payTitle') + '</h3><div class="hint">' + t('payBody') + '</div>' +
+    (phone ? '<a class="btn wa" style="margin-top:8px;display:inline-flex" target="_blank" rel="noopener" href="https://wa.me/' + phone + '?text=' + encodeURIComponent(t('askCode')) + '">' + t('askCode') + '</a>' : '') + '</div>';
+}
+async function redeemCode() {
+  var code = ($('#rdc').value || '').trim().toUpperCase();
+  if (!code) return;
+  try {
+    var rec = await Sub.getCode(code);
+    if (!rec) return toast(t('redeemBad'));
+    if (rec.usedBy) return toast(t('redeemUsed'));
+    await SanadAuth.fs('PATCH', 'sanad_codes/' + encodeURIComponent(code), {
+      fields: { usedBy: Sub.fsVal(USER.uid), usedEmail: Sub.fsVal(USER.email || ''), usedAt: Sub.fsVal(new Date().toISOString()) }
+    });
+    var cur = D.sub && D.sub.end && new Date(D.sub.end + 'T23:59:59').getTime() > Date.now() ? D.sub.end : today();
+    D.sub = { plan: rec.plan || 'month', start: (D.sub && D.sub.start) || today(), end: Sub.addDays(cur, +rec.days || 30), code: code };
+    save();
+    if (window.Sub && USER) Sub.writeIndex(USER.uid, USER.email, D.co, D.sub).catch(function () {});
+    toast(t('redeemOk'));
+    subscriptionView();
+  } catch (e) { toast(t('redeemBad') + ' (' + e.message + ')'); }
+}
+function adminView() {
+  var ok = sessionStorage.getItem('sanad-admin') === '1';
+  if (!ok) {
+    $('#app').innerHTML = head(t('admin')) +
+      '<div class="card"><label>' + t('adminKey') + '</label><input id="adk" type="password" dir="ltr">' +
+      '<div class="row"><button class="btn" onclick="adminUnlock()">' + t('unlock') + '</button><button class="btn s sm" onclick="go(\'sub\')">' + t('back') + '</button></div></div>';
+    return;
+  }
+  $('#app').innerHTML = head(t('admin')) +
+    '<div class="card"><h3>' + t('genCode') + '</h3><div class="grid"><div><label>' + t('plans') + '</label><select id="adp"><option value="month">' + t('perMonth') + '</option><option value="year">' + t('perYear') + '</option></select></div>' +
+    '<div><label>' + t('notes') + '</label><input id="adn"></div></div>' +
+    '<div class="row"><button class="btn" onclick="adminGen()">' + t('genCode') + '</button><button class="btn s sm" onclick="go(\'sub\')">' + t('back') + '</button></div>' +
+    '<div id="adout" class="hint" style="margin-top:8px"></div></div>' +
+    '<div class="card"><h3>' + t('codes') + '</h3><div id="adcodes" class="hint">…</div></div>' +
+    '<div class="card"><h3>' + t('companies') + '</h3><div id="adcos" class="hint">…</div></div>';
+  adminLoad();
+}
+async function adminUnlock() {
+  var k = $('#adk').value;
+  if (await Sub.checkAdmin(k)) { sessionStorage.setItem('sanad-admin', '1'); adminView(); }
+  else toast(t('wrongKey'));
+}
+async function adminGen() {
+  try {
+    var code = await Sub.createCode($('#adp').value, $('#adn').value);
+    $('#adout').innerHTML = '<b style="direction:ltr;display:inline-block;font-size:15px">' + esc(code) + '</b>';
+    adminLoad();
+  } catch (e) { $('#adout').textContent = 'ERR ' + e.message; }
+}
+async function adminLoad() {
+  try {
+    var codes = await Sub.listCodes(), cos = await Sub.listCompanies();
+    var rev = 0;
+    codes.forEach(function (c) { if (c.usedBy) rev += (Sub.planById(c.plan) || { price: 0 }).price; });
+    $('#adcodes').innerHTML = '<div class="hint">' + t('revenue') + ': <b>' + rev + ' ' + t('sar') + '</b></div>' +
+      '<div class="tw"><table><tr><th>' + t('code') + '</th><th>' + t('plans') + '</th><th>' + t('usedBy') + '</th></tr>' +
+      (codes.map(function (c) {
+        return '<tr><td style="direction:ltr">' + esc(c.code) + '</td><td>' + esc(c.plan) + '</td><td>' + (c.usedBy ? esc(c.usedEmail || c.usedBy) + '<br><small>' + esc((c.usedAt || '').slice(0, 10)) + '</small>' : '<span class="pill">' + t('notUsed') + '</span>') + '</td></tr>';
+      }).join('') || '<tr><td colspan="3">—</td></tr>') + '</table></div>';
+    $('#adcos').innerHTML = '<div class="tw"><table><tr><th>' + t('name') + '</th><th>' + t('email') + '</th><th>' + t('plans') + '</th><th>' + t('endsOn') + '</th></tr>' +
+      (cos.map(function (c) { return '<tr><td>' + esc(c.name || '—') + '</td><td style="direction:ltr">' + esc(c.email || '') + '</td><td>' + esc(c.plan || '') + '</td><td>' + esc(c.end || '—') + '</td></tr>'; }).join('') || '<tr><td colspan="4">—</td></tr>') + '</table></div>';
+  } catch (e) { $('#adcodes').textContent = 'ERR ' + e.message; $('#adcos').textContent = ''; }
+}
+
 /* ---------- deep links ---------- */
 function deepLinks() {
   var qs = new URLSearchParams(location.search || '');
@@ -1417,7 +1571,7 @@ function deepLinks() {
     }
   }
   var h = (location.hash || '').replace('#', '');
-  if (h && (TABS.indexOf(h) >= 0 || h === 'account' || h === 'pos')) tab = h;
+  if (h && (TABS.indexOf(h) >= 0 || h === 'account' || h === 'pos' || h === 'sub' || h === 'admin')) tab = h;
   return false;
 }
 

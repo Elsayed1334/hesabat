@@ -1,17 +1,38 @@
 rules_version = '2';
-// قواعد Firestore لمشروع itqan-ifrs — بلوك «سند» بس.
+// قواعد Firestore لمشروع itqan-ifrs — بلوكات «سند» بس.
 // مهم: ده مش ملف كامل يحل محل القواعد الحالية. لازم يندمج جوه
 // match /databases/{database}/documents { ... } الموجود عندك،
 // من غير ما تلمس قواعد التطبيقات التانية (users, chat, ...).
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // سند: كل مستخدم يقرأ ويكتب وثيقة شركته فقط — مفيش وصول بين الشركات.
-    // الوثيقة: sanad/{uid}  (الحقول: data نص JSON لبيانات الشركة، updated، app)
+    // بيانات شركة سند: كل مستخدم يقرأ ويكتب وثيقته فقط.
     match /sanad/{uid} {
       allow get, list: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
                             && request.resource.data.app == 'sanad';
+      allow delete: if false;
+    }
+
+    // فهرس المشتركين (اسم الشركة، الإيميل، الباقة، تاريخ الانتهاء — بدون بيانات مالية).
+    match /sanad_index/{uid} {
+      allow get, list: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    // أكواد التفعيل: القراءة لأي مستخدم مسجّل، الإنشاء لازم يحمل بصمة مفتاح الإدارة،
+    // والتحديث مرة واحدة فقط لتسجيل مين استخدم الكود وامتى.
+    match /sanad_codes/{code} {
+      allow get: if request.auth != null;
+      allow list: if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.data.kh == 'be485cd189769026165f099e2f349d59b7835806746f5dcd47d41e35919503d9'
+                    && request.resource.data.usedBy == null;
+      allow update: if request.auth != null
+                    && resource.data.usedBy == null
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy','usedEmail','usedAt'])
+                    && request.resource.data.usedBy == request.auth.uid;
       allow delete: if false;
     }
   }

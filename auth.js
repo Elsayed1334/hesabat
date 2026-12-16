@@ -115,6 +115,15 @@
     } catch (e) {}
   })();
 
+  async function fs(method, path, body) {
+    var t = await token();
+    var url = 'https://firestore.googleapis.com/v1/projects/' + FB.p + '/databases/(default)/documents/' + path;
+    var r = await fetch(url, { method: method, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 404) return null;
+    var j = await r.json();
+    if (!r.ok) throw new Error((j.error && j.error.status) || 'FS');
+    return j;
+  }
   g.SanadAuth = {
     get user() { return A ? { uid: A.uid, email: A.email, verified: !!A.ver } : null; },
     onChange: function (cb) { subs.push(cb); if (A) cb(this.user); return function () { subs = subs.filter(function (x) { return x !== cb; }); }; },
@@ -140,6 +149,9 @@
     signOut() { A = null; persist(); emit(); },
     pull: pull,
     push: push,
+    fs: fs,
+    uid: function () { return A ? A.uid : null; },
+    email: function () { return A ? A.email : ''; },
     msg: msg
   };
 })(window);
