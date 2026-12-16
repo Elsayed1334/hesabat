@@ -58,6 +58,7 @@ var I = {
     retained: 'الأرباح التراكمية', liabEq: 'إجمالي الالتزامات وحقوق الملكية', cashIn: 'المتحصلات النقدية', cashOut: 'المدفوعات النقدية',
     cashNet: 'صافي التغير في النقدية', cost: 'تكلفة المبيعات', monthL: 'الشهر', cashBasis: 'الأساس النقدي', accrualBasis: 'أساس الاستحقاق',
     cashOpen: 'رصيد افتتاحي نقدي (صندوق/بنك)', supportPhone: 'رقم واتساب الدعم (للدفع والتفعيل)',
+    payM: 'طريقة الدفع', payMethods: 'طرق الدفع', addPM: '+ طريقة', remain: 'الباقي', credit: 'آجل',
     branch: 'الفرع', branches: 'الفروع', wh: 'المستودع', warehouses: 'المستودعات', transfer: 'تحويل بين المستودعات',
     trFrom: 'من مستودع', trTo: 'إلى مستودع', addBranch: '+ فرع', addWh: '+ مستودع', brReport: 'ملخص الفروع',
     allBranches: 'كل الفروع', allWh: 'كل المستودعات', trSaved: 'تم التحويل', whQty: 'رصيد المستودع',
@@ -139,6 +140,7 @@ var I = {
     retained: 'Cumulative profit', liabEq: 'Total liabilities & equity', cashIn: 'Cash receipts', cashOut: 'Cash payments',
     cashNet: 'Net change in cash', cost: 'Cost of sales', monthL: 'Month', cashBasis: 'Cash basis', accrualBasis: 'Accrual basis',
     cashOpen: 'Opening cash (cash/bank)', supportPhone: 'Support WhatsApp number (payments/activation)',
+    payM: 'Payment method', payMethods: 'Payment methods', addPM: '+ Method', remain: 'Balance due', credit: 'On credit',
     branch: 'Branch', branches: 'Branches', wh: 'Warehouse', warehouses: 'Warehouses', transfer: 'Transfer between warehouses',
     trFrom: 'From warehouse', trTo: 'To warehouse', addBranch: '+ Branch', addWh: '+ Warehouse', brReport: 'Branch summary',
     allBranches: 'All branches', allWh: 'All warehouses', trSaved: 'Transfer saved', whQty: 'Warehouse balance',
@@ -201,6 +203,7 @@ function normalize(d) {
   if (!Array.isArray(d.warehouses) || !d.warehouses.length) d.warehouses = [{ id: 'wh1', name: 'المستودع الرئيسي', nameEn: 'Main warehouse', branch: d.branches[0].id }];
   if (!Array.isArray(d.transfers)) d.transfers = [];
   if (!d.co.branch) d.co.branch = d.branches[0].id;
+  if (!Array.isArray(d.co.payMethods) || !d.co.payMethods.length) d.co.payMethods = ['نقدي', 'شبكة', 'تحويل', 'آجل', 'شيك'];
   return d;
 }
 function demoSeed() {
@@ -546,7 +549,7 @@ function invList(type) {
     '<div class="card">' + (rows || '<div class="empty">' + t('noData') + '</div>') + '</div>';
 }
 function newInv(type) {
-  draft = { id: uid(), type: type, no: '', date: today(), party: '', branch: D.co.branch || (D.branches[0] || {}).id, wh: defWh(), items: [{ d: '', pid: '', q: 1, p: 0, vat: vatR(), wh: defWh(), f: 1, u: '' }], paid: 0, note: '', ts: nowISO() };
+  draft = { id: uid(), type: type, no: '', date: today(), party: '', branch: D.co.branch || (D.branches[0] || {}).id, wh: defWh(), items: [{ d: '', pid: '', q: 1, p: 0, vat: vatR(), wh: defWh(), f: 1, u: '' }], paid: 0, pm: (D.co.payMethods || [])[0] || '', note: '', ts: nowISO() };
   invForm();
 }
 function editInv(id) { draft = JSON.parse(JSON.stringify(D.invoices.find(function (i) { return i.id == id; }))); draft.edit = 1; invForm(); }
@@ -595,7 +598,10 @@ function invForm() {
     '<table style="margin-top:10px"><tr><td>' + t('subtotal') + '</td><td class="amt">' + f(T.sub) + '</td></tr>' +
     '<tr><td>' + t('vat') + '</td><td class="amt">' + f(T.vat) + '</td></tr>' +
     '<tr><td><b>' + t('total') + '</b></td><td class="amt"><b>' + f(T.total) + '</b></td></tr></table>' +
-    '<label>' + t('paid') + '</label><input type="number" step="any" inputmode="decimal" value="' + (d.paid || 0) + '" onchange="draft.paid=this.value">' +
+    '<label>' + t('payM') + '</label><select onchange="draft.pm=this.value;if(isCredit(this.value)){draft.paid=0;}invForm()">' +
+    (D.co.payMethods || []).map(function (m) { return '<option value="' + esc(m) + '"' + (d.pm === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select>' +
+    '<label>' + t('paid') + '</label><input type="number" step="any" inputmode="decimal" value="' + (d.paid || 0) + '"' + (isCredit(d.pm) ? ' disabled' : '') + ' onchange="draft.paid=this.value;invForm()">' +
+    '<div class="row between" style="margin-top:4px"><span>' + t('remain') + '</span><b class="amt">' + f(n(T.total - n(d.paid || 0))) + '</b></div>' +
     '<label>' + t('notes') + '</label><textarea rows="2" onchange="draft.note=this.value">' + esc(d.note) + '</textarea>' +
     '<div class="row" style="margin-top:6px"><button class="btn" onclick="saveInv()">' + t('save') + '</button>' +
     '<button class="btn s" onclick="go(\'' + (d.type === 'S' ? 'sales' : 'purch') + '\')">' + t('cancel') + '</button>' +
@@ -625,6 +631,10 @@ function saveInv() {
   if (!d.no) { d.no = (d.type === 'S' ? 'INV-' : 'BILL-') + String(++D.seq[d.type]).padStart(4, '0'); }
   if (!d.ts) d.ts = nowISO();
   d.paid = n(d.paid);
+  if (isCredit(d.pm)) d.paid = 0;
+  var T0 = tot(d);
+  if (d.paid > T0.total) d.paid = T0.total;
+  if (d.paid < 0) d.paid = 0;
   var o = JSON.parse(JSON.stringify(d)); delete o.edit;
   var i = D.invoices.findIndex(function (x) { return x.id == d.id; });
   if (i >= 0) D.invoices[i] = o; else D.invoices.push(o);
@@ -685,6 +695,7 @@ function invDoc(inv) {
     '<tr><td>' + t('subtotal') + '</td><td>' + f(T.sub) + '</td></tr>' +
     '<tr><td>' + t('vat') + '</td><td>' + f(T.vat) + '</td></tr>' +
     '<tr class="grand"><td>' + t('total') + '</td><td>' + f(T.total) + ' ' + esc(cur()) + '</td></tr>' +
+    '<tr><td>' + t('payM') + '</td><td>' + esc(inv.pm || '') + '</td></tr>' +
     '<tr><td>' + t('paid') + '</td><td>' + f(pay) + '</td></tr>' +
     '<tr><td>' + t('remaining') + '</td><td>' + f(rem) + '</td></tr></table>' +
     '<div class="qrbox">' + qrSvg(zatcaPayload(inv), 124) + '<div class="small" style="text-align:center;margin-top:4px">' + t('qrNote') + '</div></div></div>' +
@@ -1185,6 +1196,12 @@ function setView() {
         (D.warehouses.length > 1 ? '<button class="btn d" onclick="delWh(\'' + w.id + '\')">×</button>' : '') + '</div>';
     }).join('') +
     '<div class="row"><button class="btn s sm" onclick="addWh()">' + t('addWh') + '</button></div></div>' +
+    '<div class="card"><h3>' + t('payMethods') + '</h3>' +
+    (D.co.payMethods || []).map(function (m, k) {
+      return '<div class="row between" style="margin-bottom:6px"><input style="flex:1;margin:0" value="' + esc(m) + '" onchange="renPM(' + k + ',this.value)">' +
+        (D.co.payMethods.length > 1 ? '<button class="btn d" onclick="delPM(' + k + ')">×</button>' : '') + '</div>';
+    }).join('') +
+    '<div class="row"><button class="btn s sm" onclick="addPM()">' + t('addPM') + '</button></div></div>' +
     '<div class="card"><h3>' + t('backup') + '</h3><div class="hint">' + t('backupHint') + '</div>' +
     '<div class="row" style="margin-top:6px"><button class="btn s sm" onclick="dl(\'sanad-backup.json\',JSON.stringify(D),\'application/json\')">' + t('dlBackup') + '</button>' +
     '<label class="btn s sm" style="margin:0">' + t('restore') + '<input type="file" accept=".json" style="display:none" onchange="restoreFile(this.files[0])"></label></div></div>' +
@@ -1197,6 +1214,20 @@ function saveCo() {
     cur: ($('#cu').value || 'SAR').trim(), vatRate: n(($('#cr').value || 15)) / 100, cashOpen: n($('#ck').value), support: ($('#cs').value || '').trim()
   });
   save(); setView(); alert(t('saved'));
+}
+function addPM() {
+  var nm = prompt(t('payM'), '');
+  if (!nm) return;
+  D.co.payMethods = D.co.payMethods || [];
+  D.co.payMethods.push(nm); save(); setView();
+}
+function renPM(k, v) {
+  if (!D.co.payMethods || !D.co.payMethods[k]) return;
+  D.co.payMethods[k] = v; save(); toast(t('saved'));
+}
+function delPM(k) {
+  if (!D.co.payMethods || D.co.payMethods.length < 2) return;
+  D.co.payMethods.splice(k, 1); save(); setView();
 }
 function addBranch() {
   var nm = prompt(t('brName'), '');
@@ -1285,6 +1316,7 @@ function cashAcc(method) {
   if (m === t('cash') || /نقد|cash/i.test(m)) return '1000';
   return '1010';
 }
+function isCredit(method) { return /آجل|اجل|credit|on account/i.test(String(method || '')); }
 function entries(from, to) {
   var out = [], calc = stockCalc();
   function push(date, ref, desc, lines) {
@@ -1308,6 +1340,13 @@ function entries(from, to) {
       if (cost) push(i.date, i.no, t('cost') + ' — ' + i.no, [{ acc: '5000', dr: cost }, { acc: '1200', cr: cost }]);
     } else {
       push(i.date, i.no, t('purchInv') + ' — ' + who, [{ acc: '1200', dr: T.sub }, { acc: '2110', dr: T.vat }, { acc: '2000', cr: T.total }]);
+    }
+    // المدفوع على الفاتورة نفسها: بينزل على الخزنة/البنك حسب طريقة الدفع
+    var pd = n(i.paid || 0);
+    if (pd > 0) {
+      var ca = cashAcc(i.pm);
+      if (i.type === 'S') push(i.date, i.no, t('paid') + ' — ' + (i.pm || '') + ' — ' + who, [{ acc: ca, dr: pd }, { acc: '1100', cr: pd }]);
+      else push(i.date, i.no, t('paid') + ' — ' + (i.pm || '') + ' — ' + who, [{ acc: '2000', dr: pd }, { acc: ca, cr: pd }]);
     }
   });
   D.expenses.forEach(function (e) {
