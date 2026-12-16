@@ -62,6 +62,9 @@ var I = {
     plans: 'الباقات والأسعار', perMonth: 'شهريًا', perYear: 'سنويًا', sar: 'ر.س', startTrial: 'ابدأ تجربة ١٤ يوم', payBtn: 'الدفع', payTitle: 'الدفع بتحويل بنكي',
     payBody: 'حوّل المبلغ على الحساب البنكي بتاعنا وابعت صورة التحويل، وبنبعتلك كود تفعيل. بوابة دفع آلية هتتضاف قريبًا.',
     askCode: 'اطلب كود التفعيل', admin: 'لوحة الإدارة', adminKey: 'مفتاح الإدارة', unlock: 'فتح', wrongKey: 'المفتاح غلط',
+    setKeyTitle: 'حدّد مفتاح الإدارة', setKeyBody: 'أول مرة بس: اختار مفتاح خاص بيك (٨ حروف على الأقل) لفتح لوحة الإدارة. بنخزن بصمته بس — لو نسيته، أعد تعيينه من هنا.',
+    adminKeyAgain: 'تأكيد المفتاح', saveKey: 'حفظ المفتاح', keyShort: 'المفتاح ٨ حروف على الأقل', keyMismatch: 'المفتاحين مش زي بعض', keySaved: 'اتحفظ المفتاح ✓',
+    resetKey: 'نسيت المفتاح؟ إعادة تعيين', resetKeyAsk: 'هتمسح المفتاح وتحدد واحد جديد. متأكد؟',
     genCode: 'توليد كود', codes: 'الأكواد', code: 'الكود', usedBy: 'استخدمه', notUsed: 'لسه', companies: 'المشتركين', revenue: 'إيراد الأكواد المستخدمة',
     readOnlyTitle: 'الاشتراك منتهي — البرنامج في وضع القراءة فقط', readOnlyBody: 'بياناتك كلها محفوظة زي ما هي. فعّل بكود تفعيل وترجع تعدّل عادي.',
     saveBlocked: 'مش هينفع تحفظ — الاشتراك منتهي. بياناتك محفوظة زي ما هي.',
@@ -132,6 +135,9 @@ var I = {
     plans: 'Plans & pricing', perMonth: 'per month', perYear: 'per year', sar: 'SAR', startTrial: 'Start 14-day trial', payBtn: 'Pay', payTitle: 'Bank transfer',
     payBody: 'Transfer to our bank account and send us the receipt; we send you an activation code. Online payment is coming soon.',
     askCode: 'Request activation code', admin: 'Admin panel', adminKey: 'Admin key', unlock: 'Unlock', wrongKey: 'Wrong key',
+    setKeyTitle: 'Set your admin key', setKeyBody: 'First time only: choose your own key (8+ characters) to open the admin panel. Only its hash is stored — if you forget it, reset it here.',
+    adminKeyAgain: 'Confirm key', saveKey: 'Save key', keyShort: 'Key must be 8+ characters', keyMismatch: 'Keys do not match', keySaved: 'Key saved ✓',
+    resetKey: 'Forgot the key? Reset it', resetKeyAsk: 'This clears the key so you can set a new one. Continue?',
     genCode: 'Generate code', codes: 'Codes', code: 'Code', usedBy: 'Used by', notUsed: 'unused', companies: 'Subscribers', revenue: 'Revenue from used codes',
     readOnlyTitle: 'Subscription expired — read-only mode', readOnlyBody: 'All your data is kept exactly as it is. Activate with a code to edit again.',
     saveBlocked: 'Cannot save — subscription expired. Your data is untouched.',
@@ -1515,11 +1521,22 @@ async function redeemCode() {
   } catch (e) { toast(t('redeemBad') + ' (' + e.message + ')'); }
 }
 function adminView() {
-  var ok = sessionStorage.getItem('sanad-admin') === '1';
-  if (!ok) {
+  var hasKey = !!(D.admin && D.admin.hash);
+  var unlocked = sessionStorage.getItem('sanad-admin') === '1';
+  if (!hasKey) {
     $('#app').innerHTML = head(t('admin')) +
-      '<div class="card"><label>' + t('adminKey') + '</label><input id="adk" type="password" dir="ltr">' +
-      '<div class="row"><button class="btn" onclick="adminUnlock()">' + t('unlock') + '</button><button class="btn s sm" onclick="go(\'sub\')">' + t('back') + '</button></div></div>';
+      '<div class="card"><h3>' + t('setKeyTitle') + '</h3><div class="hint">' + t('setKeyBody') + '</div>' +
+      '<label style="margin-top:8px">' + t('adminKey') + '</label><input id="adk1" type="password" dir="ltr" autocomplete="new-password">' +
+      '<label>' + t('adminKeyAgain') + '</label><input id="adk2" type="password" dir="ltr" autocomplete="new-password">' +
+      '<div class="row" style="margin-top:6px"><button class="btn" onclick="adminSetKey()">' + t('saveKey') + '</button>' +
+      '<button class="btn s sm" onclick="go(\'sub\')">' + t('back') + '</button></div></div>';
+    return;
+  }
+  if (!unlocked) {
+    $('#app').innerHTML = head(t('admin')) +
+      '<div class="card"><label>' + t('adminKey') + '</label><input id="adk" type="password" dir="ltr" autocomplete="current-password">' +
+      '<div class="row"><button class="btn" onclick="adminUnlock()">' + t('unlock') + '</button><button class="btn s sm" onclick="go(\'sub\')">' + t('back') + '</button></div>' +
+      '<div class="hint" style="margin-top:8px"><a href="#" onclick="adminResetKey();return false">' + t('resetKey') + '</a></div></div>';
     return;
   }
   $('#app').innerHTML = head(t('admin')) +
@@ -1531,14 +1548,28 @@ function adminView() {
     '<div class="card"><h3>' + t('companies') + '</h3><div id="adcos" class="hint">…</div></div>';
   adminLoad();
 }
+async function adminSetKey() {
+  var k1 = ($('#adk1').value || '').trim(), k2 = ($('#adk2').value || '').trim();
+  if (k1.length < 8) return toast(t('keyShort'));
+  if (k1 !== k2) return toast(t('keyMismatch'));
+  D.admin = { hash: await Sub.hash(k1), set: new Date().toISOString().slice(0, 10) };
+  save();
+  sessionStorage.setItem('sanad-admin', '1');
+  toast(t('keySaved'));
+  adminView();
+}
+function adminResetKey() {
+  if (!confirm(t('resetKeyAsk'))) return;
+  D.admin = null; save(); sessionStorage.removeItem('sanad-admin'); adminView();
+}
 async function adminUnlock() {
   var k = $('#adk').value;
-  if (await Sub.checkAdmin(k)) { sessionStorage.setItem('sanad-admin', '1'); adminView(); }
+  if (await Sub.checkAdmin(k, D.admin && D.admin.hash)) { sessionStorage.setItem('sanad-admin', '1'); adminView(); }
   else toast(t('wrongKey'));
 }
 async function adminGen() {
   try {
-    var code = await Sub.createCode($('#adp').value, $('#adn').value);
+    var code = await Sub.createCode($('#adp').value, $('#adn').value, D.admin && D.admin.hash);
     $('#adout').innerHTML = '<b style="direction:ltr;display:inline-block;font-size:15px">' + esc(code) + '</b>';
     adminLoad();
   } catch (e) { $('#adout').textContent = 'ERR ' + e.message; }

@@ -6,7 +6,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // بيانات شركة سند: كل مستخدم يقرأ ويكتب وثيقته فقط.
+    // بيانات شركة سند: كل مستخدم يقرأ ويكتب وثيقتة فقط.
     match /sanad/{uid} {
       allow get, list: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
@@ -21,13 +21,15 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // أكواد التفعيل: القراءة لأي مستخدم مسجّل، الإنشاء لازم يحمل بصمة مفتاح الإدارة،
-    // والتحديث مرة واحدة فقط لتسجيل مين استخدم الكود وامتى.
+    // أكواد التفعيل: قراءة لأي مستخدم مسجّل، وإنشاء بشكل سليم فقط،
+    // وتحديث مرة واحدة لتسجيل مين استخدم الكود وامتى.
+    // ملاحظة: توليد الأكواد محمي بمفتاح الإدارة على العميل — الحماية الكاملة محتاجة Cloud Functions.
     match /sanad_codes/{code} {
       allow get: if request.auth != null;
       allow list: if request.auth != null;
       allow create: if request.auth != null
-                    && request.resource.data.kh == 'be485cd189769026165f099e2f349d59b7835806746f5dcd47d41e35919503d9'
+                    && request.resource.data.plan is string
+                    && request.resource.data.days is int
                     && request.resource.data.usedBy == null;
       allow update: if request.auth != null
                     && resource.data.usedBy == null

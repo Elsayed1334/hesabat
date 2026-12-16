@@ -3,8 +3,7 @@
    مش القرصنة المتعمدة — أي مستخدم يقدر تقنيًا يعدّل وثيقته. */
 (function (g) {
   var TRIAL_DAYS = 14;
-  var ADMIN_HASH = 'be485cd189769026165f099e2f349d59b7835806746f5dcd47d41e35919503d9'; // sha256(admin key)
-  var KH = ADMIN_HASH; // بيتحط في كل كود، والقواعد على السيرفر بتقارنه
+  // مفيش مفتاح إدارة ثابت في الكود: المستخدم بيحدّده أول مرة، وبنخزن الهاش بس.
   var PLANS = [
     { id: 'free', ar: 'ضيف (مجاني)', en: 'Guest (free)', price: 0, days: 0,
       arF: ['تجرّب البرنامج كله', 'بيانات تجريبية في الذاكرة', 'مفيش حفظ — بتتصفّر مع إعادة التحميل'], enF: ['Try the whole app', 'Demo data in memory', 'Nothing is saved — resets on reload'] },
@@ -55,15 +54,16 @@
     return out;
   }
   g.Sub = {
-    TRIAL_DAYS: TRIAL_DAYS, PLANS: PLANS, ADMIN_HASH: ADMIN_HASH, KH: KH,
+    TRIAL_DAYS: TRIAL_DAYS, PLANS: PLANS,
     sha256: sha256, addDays: addDays, planById: planById, state: state, newCode: newCode,
     parseDoc: parseDoc, fsVal: fsVal,
-    async checkAdmin(key) { return (await sha256(String(key || '').trim())) === ADMIN_HASH; },
-    async createCode(plan, note) {
+    async hash(key) { return sha256(String(key || '').trim()); },
+    async checkAdmin(key, hash) { return !!hash && (await sha256(String(key || '').trim())) === hash; },
+    async createCode(plan, note, adminHash) {
       var p = planById(plan); if (!p || !p.days) throw new Error('PLAN');
       var code = newCode(plan);
       await SanadAuth.fs('PATCH', 'sanad_codes/' + code, {
-        fields: { plan: fsVal(plan), days: fsVal(p.days), created: fsVal(new Date().toISOString()), kh: fsVal(KH), note: fsVal(note || ''), usedBy: { nullValue: null }, usedAt: { nullValue: null }, usedEmail: { nullValue: null } }
+        fields: { plan: fsVal(plan), days: fsVal(p.days), created: fsVal(new Date().toISOString()), kh: fsVal(adminHash || ''), note: fsVal(note || ''), usedBy: { nullValue: null }, usedAt: { nullValue: null }, usedEmail: { nullValue: null } }
       });
       return code;
     },
