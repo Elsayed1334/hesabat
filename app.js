@@ -49,6 +49,13 @@ var I = {
     retained: 'الأرباح التراكمية', liabEq: 'إجمالي الالتزامات وحقوق الملكية', cashIn: 'المتحصلات النقدية', cashOut: 'المدفوعات النقدية',
     cashNet: 'صافي التغير في النقدية', cost: 'تكلفة المبيعات', monthL: 'الشهر', cashBasis: 'الأساس النقدي', accrualBasis: 'أساس الاستحقاق',
     cashOpen: 'رصيد افتتاحي نقدي (صندوق/بنك)', pos: 'نقطة بيع', svcItem: 'خدمة (بدون تتبع مخزون)', service: 'خدمة', cart: 'السلة', cartEmpty: 'السلة فاضية — اضغط على صنف.', checkout: 'تحصيل وطباعة إيصال',
+    account: 'الحساب', signIn: 'تسجيل الدخول', signUp: 'إنشاء حساب', signOut: 'تسجيل خروج', guest: 'متابعة كضيف',
+    email: 'الإيميل', password: 'كلمة السر', forgot: 'نسيت كلمة السر؟', googleBtn: 'الدخول بحساب Google', syncNow: 'مزامنة الآن',
+    savedOnAccount: 'محفوظ على حسابك', demoBanner: 'دي بيانات تجريبية للتجربة — مش هتتحفظ. عايز تحفظ شغلك؟',
+    localBanner: 'بياناتك محفوظة على الجهاز ده بس — مش على حساب.', createToSave: 'أنشئ حساب للحفظ', migrateTo: 'انقل بياناتي لحسابي',
+    acctHint: 'حساب واحد يخلي بيانات شركتك على كل أجهزتك. من غير حساب، البرنامج بيشتغل عادي بس البيانات مش مضمونة.',
+    welcome: 'أهلًا بيك في سند', signedInAs: 'مسجّل بـ', verifyNote: 'الإيميل مش مفعّل — الحفظ شغال عادي، التفعيل بيحمي حسابك.',
+    passMin: 'كلمة السر ٦ حروف على الأقل', needEmail: 'اكتب الإيميل', syncing: 'بيزامن…', synced: 'اتزامن ✓', syncErr: 'المزامنة فشلت — جرب تاني',
     walkin: 'عميل نقدي', last6: 'مبيعات ومصروفات آخر ٦ شهور', posBtn: 'نقطة بيع (كاشير)', vatReminder: 'إقرار ضريبة الشهر الماضي جاهز للمراجعة',
  cashNote: 'عرض نقدي: بيتحسب على تاريخ التحصيل والدفع، مش تاريخ الفاتورة.', recvCash: 'متحصلات من العملاء', paidSup: 'مدفوعات للموردين',
     expPaid: 'مصروفات مدفوعة', cashProfit: 'صافي نقدي',
@@ -103,6 +110,13 @@ var I = {
     retained: 'Cumulative profit', liabEq: 'Total liabilities & equity', cashIn: 'Cash receipts', cashOut: 'Cash payments',
     cashNet: 'Net change in cash', cost: 'Cost of sales', monthL: 'Month', cashBasis: 'Cash basis', accrualBasis: 'Accrual basis',
     cashOpen: 'Opening cash (cash/bank)', pos: 'Point of sale', svcItem: 'Service (no stock tracking)', service: 'Service', cart: 'Cart', cartEmpty: 'Cart is empty — tap an item.', checkout: 'Charge & print receipt',
+    account: 'Account', signIn: 'Sign in', signUp: 'Create account', signOut: 'Sign out', guest: 'Continue as guest',
+    email: 'Email', password: 'Password', forgot: 'Forgot password?', googleBtn: 'Continue with Google', syncNow: 'Sync now',
+    savedOnAccount: 'Saved to your account', demoBanner: 'These are demo numbers — nothing is saved. Want to keep your work?',
+    localBanner: 'Your data is on this device only — not on an account.', createToSave: 'Create an account', migrateTo: 'Move my data to my account',
+    acctHint: 'One account keeps your company data on all your devices. Without one the app still works, but nothing is guaranteed to be kept.',
+    welcome: 'Welcome to Sanad', signedInAs: 'Signed in as', verifyNote: 'Email not verified — saving works normally; verifying protects your account.',
+    passMin: 'Password must be 6+ characters', needEmail: 'Enter your email', syncing: 'Syncing…', synced: 'Synced ✓', syncErr: 'Sync failed — try again',
     walkin: 'Walk-in customer', last6: 'Sales & expenses, last 6 months', posBtn: 'Point of sale (cashier)', vatReminder: 'Last month VAT return is ready to review',
  cashNote: 'Cash view: based on receipt and payment dates, not invoice dates.', recvCash: 'Receipts from customers', paidSup: 'Payments to suppliers',
     expPaid: 'Expenses paid', cashProfit: 'Net cash',
@@ -119,11 +133,14 @@ var lang = 'ar';
 function t(k) { var v = (I[lang] || I.ar)[k]; return v === undefined ? (I.ar[k] || k) : v; }
 function catName(i) { var c = t('cats'); return (c && c[i]) || ''; }
 
-/* ---------- state ---------- */
-function load() {
-  var d = null;
-  try { d = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { d = null; }
-  if (!d || typeof d !== 'object') d = {};
+/* ---------- state / storage ---------- */
+var LEGACY = 'hesabat-data-v1';
+var MODE = 'guest-demo';            // account | guest-local | guest-demo
+var USER = null, LASTSYNC = '';
+function cacheKey(uid) { return 'sanad-data-' + uid; }
+function readJSON(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
+function normalize(d) {
+  d = d && typeof d === 'object' ? d : {};
   d.co = d.co || {};
   if (!d.co.vatRate) d.co.vatRate = VATD;
   if (!d.co.cur) d.co.cur = 'SAR';
@@ -132,16 +149,85 @@ function load() {
   d.lang = d.lang || 'ar';
   return d;
 }
-function save() { try { localStorage.setItem(K, JSON.stringify(D)); } catch (e) { alert('storage full'); } }
+function demoSeed() {
+  var t0 = today();
+  var d = normalize({
+    co: { name: 'شركة تجريبية', vat: '300000000000003', cur: 'SAR', vatRate: 0.15, cashOpen: 5000 },
+    products: [
+      { id: 'dp1', code: 'A-1', name: 'صنف تجريبي أ', unit: 'حبة', buy: 10, sell: 15, open: 50, openCost: 10, reorder: 10, vatr: 0.15, openDate: t0 },
+      { id: 'dp2', code: 'A-2', name: 'صنف تجريبي ب', unit: 'حبة', buy: 20, sell: 30, open: 20, openCost: 20, reorder: 5, vatr: 0.15, openDate: t0 }
+    ],
+    clients: [{ id: 'dc1', name: 'عميل تجريبي', phone: '', vat: '' }],
+    suppliers: [{ id: 'ds1', name: 'مورد تجريبي', phone: '', vat: '' }],
+    invoices: [{ id: 'di1', type: 'S', no: 'INV-0001', date: t0, ts: nowISO(), party: 'dc1', paid: 0, note: '',
+      items: [{ d: 'صنف تجريبي أ', pid: 'dp1', q: 3, p: 15, vat: 0.15 }] }],
+    seq: { S: 1, P: 0 }
+  });
+  return d;
+}
+function save() {
+  D.lang = lang;
+  if (MODE === 'account') {
+    try { localStorage.setItem(cacheKey(USER.uid), JSON.stringify(D)); } catch (e) {}
+    if (window.SanadAuth) SanadAuth.push(D);
+  } else if (MODE === 'guest-local') {
+    try { localStorage.setItem(LEGACY, JSON.stringify(D)); } catch (e) { alert('storage full'); }
+  }
+  // guest-demo: ذاكرة فقط، مفيش حفظ
+}
 function boot() {
-  D = load(); lang = D.lang || 'ar';
+  lang = (readJSON(LEGACY) || {}).lang || 'ar';
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  initAuth();
+}
+function setLangUI() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   var lb = document.getElementById('langbtn'); if (lb) lb.textContent = lang === 'ar' ? 'EN' : 'ع';
   var tg = document.getElementById('tagline'); if (tg) tg.textContent = t('tagline');
-  if (deepLinks()) return;
-  render();
 }
-function toggleLang() { lang = lang === 'ar' ? 'en' : 'ar'; D.lang = lang; save(); boot(); }
+function initAuth() {
+  if (!window.SanadAuth) { startSession(null); return; }
+  SanadAuth.onChange(function (u) { startSession(u); });
+  startSession(SanadAuth.user);
+}
+async function startSession(u) {
+  USER = u;
+  if (!u) {
+    var legacy = readJSON(LEGACY);
+    if (legacy && (legacy.invoices || legacy.clients)) { D = normalize(legacy); MODE = 'guest-local'; lang = D.lang || lang; }
+    else { D = demoSeed(); MODE = 'guest-demo'; }
+    setLangUI(); if (deepLinks()) return; render(); return;
+  }
+  MODE = 'account';
+  var remote = null;
+  try { remote = await SanadAuth.pull(); } catch (e) { remote = null; }
+  if (remote) {
+    D = normalize(remote); LASTSYNC = 'ok';
+  } else {
+    var legacy2 = readJSON(LEGACY);
+    var migrated = readJSON('sanad-migrated-' + u.uid);
+    if (legacy2 && (legacy2.invoices || legacy2.clients) && !migrated) {
+      D = normalize(legacy2);
+      try {
+        await SanadAuth.push(D, true);
+        localStorage.setItem('sanad-migrated-' + u.uid, '1');
+        localStorage.setItem(cacheKey(u.uid), JSON.stringify(D));
+        LASTSYNC = 'ok';
+      } catch (e) { LASTSYNC = 'err'; }
+    } else {
+      var cached = readJSON(cacheKey(u.uid));
+      if (cached) D = normalize(cached);
+      else { D = normalize({ co: {}, seq: { S: 0, P: 0 } }); }
+      LASTSYNC = 'ok';
+    }
+  }
+  lang = D.lang || lang;
+  setLangUI(); if (deepLinks()) return; render();
+}
+function toggleLang() { lang = lang === 'ar' ? 'en' : 'ar'; D.lang = lang; save(); setLangUI(); render(); }
+
+function toggleLang() { lang = lang === 'ar' ? 'en' : 'ar'; D.lang = lang; save(); setLangUI(); render(); }
 
 /* ---------- helpers ---------- */
 function $(s) { return document.querySelector(s); }
@@ -274,9 +360,11 @@ function nav() {
 }
 function go(x) { tab = x; draft = null; ui.q = ''; render(); }
 function render() {
-  nav();
-  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pos: posView, rep: repView, set: setView }[tab];
+  nav(); syncChip();
+  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pos: posView, account: accountView, rep: repView, set: setView }[tab];
   if (v) v();
+  var bn = bannerHTML();
+  if (bn) { var ap = $('#app'); if (ap) ap.insertAdjacentHTML('afterbegin', bn); }
   window.scrollTo(0, 0);
 }
 function head(title, extra) {
@@ -879,7 +967,7 @@ function saveCo() {
   });
   save(); setView(); alert(t('saved'));
 }
-function setLang(l) { lang = l; D.lang = l; save(); boot(); }
+function setLang(l) { lang = l; D.lang = l; save(); setLangUI(); render(); }
 function upLogo(file) {
   if (!file) return;
   var r = new FileReader();
@@ -894,7 +982,7 @@ function restoreFile(file) {
       var x = JSON.parse(r.result);
       if (!x || !Array.isArray(x.invoices)) throw 0;
       if (!confirm(t('replaceData'))) return;
-      localStorage.setItem(K, JSON.stringify(x)); boot(); alert(t('saved'));
+      D = normalize(x); save(); render(); alert(t('saved'));
     } catch (e) { alert(t('badFile')); }
   };
   r.readAsText(file);
@@ -1248,6 +1336,74 @@ function chartHTML() {
     '<table style="margin-top:6px">' + data.map(function (x) { return '<tr><td>' + x.ym + '</td><td class="amt">' + f(x.s) + '</td><td class="amt ' + (x.p >= 0 ? 'pos' : 'neg') + '">' + f(x.p) + '</td></tr>'; }).join('') + '</table></div>';
 }
 
+
+/* ---------- الحساب ---------- */
+function bannerHTML() {
+  if (MODE === 'guest-demo') return '<div class="alert warn" style="cursor:default">' + t('demoBanner') + ' <button class="btn sm" onclick="go(\'account\')">' + t('createToSave') + '</button></div>';
+  if (MODE === 'guest-local') return '<div class="alert warn" style="cursor:default">' + t('localBanner') + ' <button class="btn sm" onclick="go(\'account\')">' + t('migrateTo') + '</button></div>';
+  if (MODE === 'account' && LASTSYNC === 'err') return '<div class="alert" style="cursor:default">' + t('syncErr') + '</div>';
+  return '';
+}
+function syncChip() {
+  var b = document.getElementById('acctbtn'); if (!b) return;
+  if (USER) { b.textContent = (USER.email || 'حسابي').split('@')[0].slice(0, 12); b.title = USER.email || ''; }
+  else b.textContent = t('signIn');
+}
+function accountView() {
+  if (USER) {
+    $('#app').innerHTML = head(t('account')) +
+      '<div class="card"><div class="hint">' + t('signedInAs') + '</div><div style="font-weight:700;direction:ltr;text-align:start;margin:4px 0 8px">' + esc(USER.email) + '</div>' +
+      (USER.verified ? '<span class="pill ok">✓ ' + t('email') + '</span>' : '<div class="warnbox">' + t('verifyNote') + '</div>') +
+      '<div class="row" style="margin-top:10px"><button class="btn s sm" onclick="doSync()">' + t('syncNow') + '</button>' +
+      '<button class="btn d sm" onclick="doSignOut()">' + t('signOut') + '</button></div>' +
+      '<div class="hint" style="margin-top:8px">' + t('savedOnAccount') + '</div></div>' +
+      '<div class="card"><div class="hint">' + t('acctHint') + '</div></div>';
+    return;
+  }
+  var up = ui.amode === 'up';
+  $('#app').innerHTML = head(t('account')) +
+    '<div class="card"><div class="row"><button class="chip ' + (!up ? 'on' : '') + '" onclick="ui.amode=\'in\';accountView()">' + t('signIn') + '</button>' +
+    '<button class="chip ' + (up ? 'on' : '') + '" onclick="ui.amode=\'up\';accountView()">' + t('signUp') + '</button></div>' +
+    '<label style="margin-top:8px">' + t('email') + '</label><input id="au_mail" type="email" dir="ltr" autocomplete="email">' +
+    '<label>' + t('password') + '</label><input id="au_pw" type="password" dir="ltr" autocomplete="' + (up ? 'new-password' : 'current-password') + '">' +
+    '<div id="au_msg" class="hint" style="min-height:18px"></div>' +
+    '<div class="row"><button class="btn" id="au_go">' + t(up ? 'signUp' : 'signIn') + '</button>' +
+    (up ? '' : '<button class="btn s sm" id="au_forgot">' + t('forgot') + '</button>') + '</div>' +
+    '<div style="margin-top:10px"><button class="btn s" id="au_google" style="width:100%">' + t('googleBtn') + '</button></div>' +
+    '<div style="margin-top:8px"><button class="btn s" style="width:100%" onclick="go(\'home\')">' + t('guest') + '</button></div></div>' +
+    '<div class="card"><div class="hint">' + t('acctHint') + '</div></div>';
+  var msg = function (x) { var e = $('#au_msg'); if (e) e.textContent = x; };
+  var busy = function (b, x) { b.disabled = x; b.textContent = x ? t('syncing') : t(up ? 'signUp' : 'signIn'); };
+  $('#au_go').onclick = async function () {
+    var mail = ($('#au_mail').value || '').trim(), pw = ($('#au_pw').value || '');
+    if (!mail) return msg(t('needEmail'));
+    if (pw.length < 6) return msg(t('passMin'));
+    busy(this, 1);
+    try {
+      if (up) await SanadAuth.signUp(mail, pw); else await SanadAuth.signIn(mail, pw);
+      go('home');
+    } catch (e) { msg(SanadAuth.msg(e.message)); busy(this, 0); }
+  };
+  var f = $('#au_forgot');
+  if (f) f.onclick = async function () {
+    var mail = ($('#au_mail').value || '').trim();
+    if (!mail) return msg(t('needEmail'));
+    try { await SanadAuth.reset(mail); msg(lang === 'ar' ? 'اتبعت لينك تغيير كلمة السر على الإيميل' : 'Password reset link sent'); }
+    catch (e) { msg(SanadAuth.msg(e.message)); }
+  };
+  $('#au_google').onclick = function () { try { SanadAuth.google(); } catch (e) { msg(t('syncErr')); } };
+}
+async function doSync() {
+  try { await SanadAuth.push(D, true); LASTSYNC = 'ok'; alert(t('synced')); }
+  catch (e) { LASTSYNC = 'err'; alert(t('syncErr')); }
+  accountView();
+}
+function doSignOut() {
+  if (!confirm(t('signOut') + '؟')) return;
+  SanadAuth.signOut();
+  USER = null; MODE = 'guest-demo'; D = demoSeed(); go('home');
+}
+
 /* ---------- deep links ---------- */
 function deepLinks() {
   var qs = new URLSearchParams(location.search || '');
@@ -1261,7 +1417,7 @@ function deepLinks() {
     }
   }
   var h = (location.hash || '').replace('#', '');
-  if (h && TABS.indexOf(h) >= 0) tab = h;
+  if (h && (TABS.indexOf(h) >= 0 || h === 'account' || h === 'pos')) tab = h;
   return false;
 }
 

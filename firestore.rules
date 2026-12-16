@@ -1,0 +1,18 @@
+rules_version = '2';
+// قواعد Firestore لمشروع itqan-ifrs — بلوك «سند» بس.
+// مهم: ده مش ملف كامل يحل محل القواعد الحالية. لازم يندمج جوه
+// match /databases/{database}/documents { ... } الموجود عندك،
+// من غير ما تلمس قواعد التطبيقات التانية (users, chat, ...).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // سند: كل مستخدم يقرأ ويكتب وثيقة شركته فقط — مفيش وصول بين الشركات.
+    // الوثيقة: sanad/{uid}  (الحقول: data نص JSON لبيانات الشركة، updated، app)
+    match /sanad/{uid} {
+      allow get, list: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+                            && request.resource.data.app == 'sanad';
+      allow delete: if false;
+    }
+  }
+}
