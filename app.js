@@ -190,6 +190,7 @@ function catName(i) { var c = t('cats'); return (c && c[i]) || ''; }
 var LEGACY = 'hesabat-data-v1';
 var MODE = 'guest-demo';            // account | guest-local | guest-demo
 var USER = null, LASTSYNC = '';
+var LIC = null, IS_OWNER = false;
 function cacheKey(uid) { return 'sanad-data-' + uid; }
 function readJSON(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
 function normalize(d) {
@@ -258,6 +259,50 @@ function initAuth() {
   SanadAuth.onChange(function (u) { startSession(u); });
   startSession(SanadAuth.user);
 }
+async function loadLic() {
+  LIC = null; IS_OWNER = false;
+  if (!USER || !window.SanadAuth) return;
+  try { var a = await SanadAuth.fs('GET', 'sanad_admins/' + USER.uid); IS_OWNER = !!a; } catch (e) {}
+  try {
+    var d = await SanadAuth.fs('GET', 'sanad_lic/' + USER.uid);
+    if (d && d.fields) {
+      var f = d.fields, g = function (k) { return f[k] ? (f[k].stringValue !== undefined ? f[k].stringValue : f[k].integerValue) : null; };
+      LIC = { status: g('status') || 'trial', start: g('start') || '', end: g('end') || '', plan: g('plan') || '' };
+    }
+  } catch (e) { LIC = null; }
+}
+function licLeft() {
+  if (!LIC || !LIC.end) return null;
+  var ms = new Date(LIC.end + 'T23:59:59').getTime() - Date.now();
+  if (ms <= 0) return { d: 0, h: 0, ms: 0, over: true };
+  return { d: Math.floor(ms / 86400000), h: Math.floor((ms % 86400000) / 3600000), ms: ms, over: false };
+}
+function licCountdownHTML() {
+  var L2 = licLeft();
+  if (!L2) return '';
+  var label = lang === 'ar' ? 'باقي على نهاية التجربة' : 'Trial ends in';
+  return '<div class="card" style="border-color:#cdeced;background:#f7fdfd"><div class="hint">' + label + '</div>' +
+    '<div style="display:flex;gap:14px;align-items:baseline;margin-top:4px">' +
+    '<div><b style="font-size:26px;color:#0b2d5a">' + L2.d + '</b> <small>' + (lang === 'ar' ? 'يوم' : 'days') + '</small></div>' +
+    '<div><b style="font-size:26px;color:#0b2d5a">' + L2.h + '</b> <small>' + (lang === 'ar' ? 'ساعة' : 'hours') + '</small></div>' +
+    '<span class="pill ' + (L2.d <= 3 ? 'warn' : 'ok') + '">' + (lang === 'ar' ? 'تجريبي' : 'Trial') + '</span></div>' +
+    '<div class="hint" style="margin-top:6px">' + (lang === 'ar' ? 'بعد الانتهاء الحساب بيفتح بوضع قراءة بس — بياناتك مش بتتمسح.' : 'After it ends the account opens read-only — your data stays.') + '</div></div>';
+}
+function expiredScreen() {
+  var wa = 'https://wa.me/' + supportWa() + '?text=' + encodeURIComponent(lang === 'ar' ? 'مرحبًا، تجربتي في سند خلصت وعايز أفعّل الحساب.' : 'Hi, my Sanad trial ended and I want to activate.');
+  document.getElementById('app').innerHTML =
+    '<div class="card" style="text-align:center;padding:26px 16px;border-color:#f0d79a;background:#fffdf7">' +
+    '<h2 style="margin:0 0 6px">' + (lang === 'ar' ? 'انتهت الفترة التجريبية' : 'Your trial has ended') + '</h2>' +
+    '<div class="hint" style="margin-bottom:12px">' + (lang === 'ar' ? 'كل بياناتك وفواتيرك ومخزونك محفوظة زي ما هي — الحساب بس في وضع قراءة لحد ما نفعّله.' : 'All your data, invoices and stock are safe — the account is read-only until it is activated.') + '</div>' +
+    '<div class="row" style="justify-content:center"><a class="btn wa" target="_blank" rel="noopener" href="' + wa + '">' + (lang === 'ar' ? 'كلّمنا على واتساب للتفعيل' : 'Message us to activate') + '</a>' +
+    '<button class="btn s" onclick="window.__browseExpired=1;go(\'home\')">' + (lang === 'ar' ? 'تصفح بياناتي' : 'Browse my data') + '</button></div>' +
+    '<div class="hint" style="margin-top:10px">' + (lang === 'ar' ? 'أو من الحساب → الاشتراك: تقدر تدخل كود التفعيل.' : 'Or Account → Subscription to enter an activation code.') + '</div></div>';
+}
+function licDays() {
+  if (!LIC || !LIC.end) return null;
+  var t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  return Math.round((new Date(LIC.end + 'T00:00:00').getTime() - t0.getTime()) / 86400000);
+}
 async function startSession(u) {
   USER = u;
   if (!u) {
@@ -296,6 +341,7 @@ async function startSession(u) {
     }
   }
   lang = D.lang || lang;
+  await loadLic();
   setLangUI(); if (deepLinks()) return; render();
 }
 function toggleLang() { lang = lang === 'ar' ? 'en' : 'ar'; D.lang = lang; save(); setLangUI(); render(); }
@@ -494,6 +540,7 @@ function render() {
     if (!window.__rolesInit) { window.__rolesInit = 1; Roles.restore(); }
     if (!Roles.canTab(tab)) { Roles.deny(); return; }
   }
+  if (MODE === 'account' && subState().code === 'expired' && !window.__browseExpired && ['home', 'sales', 'purch', 'stock', 'exp', 'cl', 'su', 'acc', 'pay', 'rep', 'pos'].indexOf(tab) >= 0) { expiredScreen(); return; }
   var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, pos: posView, account: accountView, sub: subscriptionView, admin: adminView, rep: repView, set: setView, team: function () { if (window.Roles) Roles.view(); } }[tab];
   if (v) v();
   var bn = bannerHTML();
@@ -1774,14 +1821,45 @@ function syncChip() {
     var st = subState();
     if (MODE === 'account' && st.code !== 'none') {
       sc.style.display = '';
-      sc.textContent = st.code === 'expired' ? t('expired') : (st.code === 'legacy' ? '✓' : st.left + ' ' + t('daysLeft'));
-      sc.className = 'pill ' + (st.code === 'expired' ? 'no' : (st.left <= 3 && st.code !== 'legacy' ? 'warn' : 'ok'));
+      sc.textContent = st.code === 'owner' ? (lang === 'ar' ? 'مالك' : 'Owner')
+        : st.code === 'expired' ? t('expired')
+        : (st.code === 'legacy' ? '✓' : (st.code === 'trial' ? (lang === 'ar' ? 'تجريبي · ' : 'Trial · ') : '') + (st.left === null ? '' : st.left + ' ' + t('daysLeft')));
+      sc.className = 'pill ' + (st.code === 'expired' ? 'no' : ((st.left !== null && st.left <= 3) && st.code !== 'legacy' && st.code !== 'owner' ? 'warn' : 'ok'));
       sc.onclick = function () { go('sub'); };
     } else { sc.style.display = 'none'; }
   }
   var b = document.getElementById('acctbtn'); if (!b) return;
   if (USER) { b.textContent = (USER.email || 'حسابي').split('@')[0].slice(0, 12); b.title = USER.email || ''; }
   else b.textContent = t('signIn');
+}
+async function trialSignup() {
+  var mail = ($('#au_mail') || {}).value || '', pw = ($('#au_pw') || {}).value || '';
+  if (!mail || !pw) { alert(lang === 'ar' ? 'اكتب إيميلك وكلمة سر أول (٦ حروف على الأقل)' : 'Enter your email and a password (6+ chars) first'); return; }
+  var b = document.getElementById('au_trial'); if (b) { b.disabled = true; b.textContent = t('syncing'); }
+  try {
+    await SanadAuth.signUp(mail.trim(), pw);
+    var u = SanadAuth.user;
+    if (u) {
+      D = demoSeed();
+      D.co.name = (lang === 'ar' ? 'شركة تجريبية — ' : 'Trial company — ') + mail.split('@')[0];
+      D.sub = { plan: 'trial', start: today(), end: Sub.addDays(today(), 7) };
+      await SanadAuth.push(D, true);
+      try {
+        await SanadAuth.fs('PATCH', 'sanad_trials/' + u.uid, { fields: {
+          email: Sub.fsVal(mail.trim()), company: Sub.fsVal(D.co.name), status: Sub.fsVal('trial'),
+          start: Sub.fsVal(today()), end: Sub.fsVal(D.sub.end), created: Sub.fsVal(new Date().toISOString())
+        } });
+      } catch (e) {}
+      MODE = 'account';
+      await loadLic();
+      alert(lang === 'ar' ? 'حسابك التجريبي جاهز — ٧ أيام بكل المزايا وبيانات جاهزة. (لو الإيميل محتاج تأكيد، أكّده من الرسالة اللي هتوصلك.)' : 'Your trial is ready — 7 days, all features, sample data.');
+      go('home');
+      return;
+    }
+  } catch (e) {
+    alert(SanadAuth.msg ? SanadAuth.msg(e.message) : e.message);
+  }
+  if (b) { b.disabled = false; b.textContent = (lang === 'ar' ? 'ابدأ تجربة ٧ أيام' : 'Start 7-day trial'); }
 }
 function accountView() {
   if (USER) {
@@ -1802,6 +1880,7 @@ function accountView() {
     '<label>' + t('password') + '</label><input id="au_pw" type="password" dir="ltr" autocomplete="' + (up ? 'new-password' : 'current-password') + '">' +
     '<div id="au_msg" class="hint" style="min-height:18px"></div>' +
     '<div class="row"><button class="btn" id="au_go">' + t(up ? 'signUp' : 'signIn') + '</button>' +
+    '<button class="btn g" id="au_trial" onclick="trialSignup()">' + (lang === 'ar' ? 'ابدأ تجربة ٧ أيام' : 'Start 7-day trial') + '</button>' +
     (up ? '' : '<button class="btn s sm" id="au_forgot">' + t('forgot') + '</button>') + '</div>' +
     '<div style="margin-top:10px"><button class="btn s" id="au_google" style="width:100%">' + t('googleBtn') + '</button></div>' +
     '<div style="margin-top:8px"><button class="btn s" style="width:100%" onclick="go(\'home\')">' + t('guest') + '</button></div></div>' +
@@ -1840,9 +1919,19 @@ function doSignOut() {
 
 
 /* ---------- الاشتراك ---------- */
-function subState() { return window.Sub ? Sub.state(D.sub) : { code: 'none' }; }
+function subState() {
+  if (IS_OWNER) return { code: 'owner', plan: 'owner' };
+  if (LIC) {
+    var left = licDays();
+    if (LIC.status === 'locked') return { code: 'expired', plan: LIC.plan, end: LIC.end, left: 0, locked: true };
+    if (left === null) return { code: LIC.status === 'trial' ? 'trial' : 'active', plan: LIC.plan, end: LIC.end, left: null };
+    return { code: left < 0 ? 'expired' : (LIC.status === 'trial' ? 'trial' : 'active'), plan: LIC.plan, end: LIC.end, left: Math.max(0, left) };
+  }
+  return window.Sub ? Sub.state(D.sub) : { code: 'none' };
+}
 function readOnly() { return MODE === 'account' && subState().code === 'expired'; }
 function subLabel(st) {
+  if (st.code === 'owner') return (lang === 'ar' ? 'حساب المالك — مفعّل' : 'Owner account — active');
   if (st.code === 'trial') return t('trial') + ' — ' + st.left + ' ' + t('daysLeft');
   if (st.code === 'active') return t('active') + ' — ' + st.left + ' ' + t('daysLeft');
   if (st.code === 'expired') return t('expired');
@@ -1858,7 +1947,7 @@ function subscriptionView() {
           '<span class="pill ok">' + (st.code === 'trial' ? t('trial') : (st.code === 'legacy' ? '✓' : t('active'))) + '</span>')) + '</div>' +
     (st.end ? '<div class="hint" style="margin-top:6px">' + t('startedOn') + ': ' + esc(st.start || '—') + ' · ' + t('endsOn') + ': ' + esc(st.end) + '</div>' : '') +
     (st.code === 'expired' ? '<div class="warnbox" style="margin-top:8px"><b>' + t('readOnlyTitle') + '</b><br>' + t('readOnlyBody') + '</div>' : '') +
-    '</div>';
+    '</div>' + (st.code === 'trial' ? licCountdownHTML() : '');
   var redeem = MODE === 'account'
     ? '<div class="card"><h3>' + t('redeem') + '</h3><div class="row"><input id="rdc" placeholder="SANAD-XX-XXXX-XXXX-XXXX" style="flex:1;margin:0;direction:ltr" autocapitalize="characters"><button class="btn" onclick="redeemCode()">' + t('redeemBtn') + '</button></div></div>'
     : '<div class="card"><div class="hint">' + t('needLogin') + ' <button class="btn sm" onclick="go(\'account\')">' + t('signUp') + '</button></div></div>';
@@ -1932,8 +2021,13 @@ function adminView() {
     '<div class="row"><button class="btn" onclick="adminGen()">' + t('genCode') + '</button><button class="btn s sm" onclick="go(\'sub\')">' + t('back') + '</button></div>' +
     '<div id="adout" class="hint" style="margin-top:8px"></div></div>' +
     '<div class="card"><h3>' + t('codes') + '</h3><div id="adcodes" class="hint">…</div></div>' +
+    '<div class="card"><h3>' + (lang === 'ar' ? 'الحسابات التجريبية والترخيص' : 'Trial accounts & licensing') + '</h3>' +
+    '<div class="hint">' + (lang === 'ar' ? 'كل حساب تجريبي: مين لسه في التجربة ومين خلص — وتقدر تفعّل أو تمدّد أو تقفل.' : 'Every trial account: who is still in trial and who finished — activate, extend or lock.') + '</div>' +
+    '<div class="row" style="margin-top:6px"><button class="btn s sm" onclick="trialsLoad()">' + (lang === 'ar' ? 'تحديث' : 'Refresh') + '</button></div>' +
+    '<div id="trialbox" class="hint" style="margin-top:8px">…</div></div>' +
     '<div class="card"><h3>' + t('companies') + '</h3><div id="adcos" class="hint">…</div></div>';
   adminLoad();
+  trialsLoad();
 }
 async function adminSetKey() {
   var k1 = ($('#adk1').value || '').trim(), k2 = ($('#adk2').value || '').trim();
@@ -1953,6 +2047,43 @@ async function adminUnlock() {
   var k = $('#adk').value;
   if (await Sub.checkAdmin(k, D.admin && D.admin.hash)) { sessionStorage.setItem('sanad-admin', '1'); adminView(); }
   else toast(t('wrongKey'));
+}
+async function trialsLoad() {
+  var box = document.getElementById('trialbox'); if (!box) return;
+  box.innerHTML = '…';
+  try {
+    var j = await SanadAuth.fs('GET', 'sanad_trials?pageSize=100');
+    var docs = (j && j.documents) || [];
+    if (!docs.length) { box.innerHTML = (lang === 'ar' ? 'مفيش حسابات تجريبية لسه.' : 'No trial accounts yet.'); return; }
+    box.innerHTML = docs.map(function (d) {
+      var uid = d.name.split('/').pop(), f = d.fields || {};
+      var g = function (k) { return f[k] ? (f[k].stringValue !== undefined ? f[k].stringValue : f[k].integerValue) : ''; };
+      var end = g('end'), left = end ? Math.round((new Date(end + 'T00:00:00').getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000) : null;
+      var st = left === null ? g('status') : (left < 0 ? (lang === 'ar' ? 'خلصت' : 'ended') : (lang === 'ar' ? 'باقي ' + left + ' يوم' : left + ' days left'));
+      return '<div style="border-top:1px solid #eef2f6;padding:8px 0">' +
+        '<div class="row between"><b>' + esc(g('company') || g('email') || uid.slice(0, 8)) + '</b><span class="pill ' + (left !== null && left < 0 ? 'no' : 'ok') + '">' + esc(st) + '</span></div>' +
+        '<div class="hint">' + esc(g('email')) + ' · ' + esc(end) + '</div>' +
+        '<div class="row" style="margin-top:6px">' +
+        '<button class="btn g sm" onclick="licSet(\'' + uid + '\',\'active\',30)">' + (lang === 'ar' ? 'تفعيل ٣٠ يوم' : 'Activate 30d') + '</button>' +
+        '<button class="btn s sm" onclick="licSet(\'' + uid + '\',\'trial\',7)">' + (lang === 'ar' ? 'تمديد ٧ أيام' : 'Extend 7d') + '</button>' +
+        '<button class="btn d sm" onclick="licSet(\'' + uid + '\',\'locked\',0)">' + (lang === 'ar' ? 'قفل' : 'Lock') + '</button></div></div>';
+    }).join('');
+  } catch (e) {
+    box.innerHTML = (lang === 'ar' ? 'مش قادر أقرا الحسابات التجريبية — الصلاحية محتاجة القواعد الجديدة تتنشر.' : 'Cannot read trial accounts — needs the new rules published.');
+  }
+}
+async function licSet(uid, status, days) {
+  try {
+    var end = days ? Sub.addDays(today(), days) : today();
+    await SanadAuth.fs('PATCH', 'sanad_lic/' + uid, { fields: {
+      status: Sub.fsVal(status), plan: Sub.fsVal(status === 'trial' ? 'trial' : 'paid'),
+      start: Sub.fsVal(today()), end: Sub.fsVal(end), updated: Sub.fsVal(new Date().toISOString())
+    } });
+    try { await SanadAuth.fs('PATCH', 'sanad_trials/' + uid, { fields: { status: Sub.fsVal(status === 'active' ? 'active' : (status === 'locked' ? 'locked' : 'trial')), end: Sub.fsVal(end) } }); } catch (e) {}
+    toast(lang === 'ar' ? 'اتحدث' : 'Updated'); trialsLoad();
+  } catch (e) {
+    alert(lang === 'ar' ? 'الكتابة على الترخيص محتاجة قواعد Firestore الجديدة تتشر (sanad_lic للأدمن بس).' : 'Writing the license needs the new Firestore rules (admin-only sanad_lic).');
+  }
 }
 async function adminGen() {
   try {
