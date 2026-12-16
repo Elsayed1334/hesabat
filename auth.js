@@ -75,9 +75,29 @@
     var doIt = async function () {
       try {
         var t = await token();
+        var main = JSON.parse(JSON.stringify(data)), split = {}, k, i;
+        for (i = 0; i < SPLIT.length; i++) { k = SPLIT[i]; if (Array.isArray(main[k])) { split[k] = main[k]; delete main[k]; } }
+        var okSplit = true;
+        try {
+          for (i = 0; i < SPLIT.length; i++) {
+            k = SPLIT[i];
+            var arr = split[k] || [], seen = {};
+            FP[k] = FP[k] || {};
+            for (var j = 0; j < arr.length; j++) {
+              var it = arr[j]; if (!it || !it.id) continue;
+              seen[it.id] = 1;
+              var h = fp(it);
+              if (FP[k][it.id] !== h) { await putItem(k, it.id, it); FP[k][it.id] = h; }
+            }
+            Object.keys(FP[k]).forEach(function (id) {
+              if (!seen[id]) { delItem(k, id).catch(function () {}); delete FP[k][id]; }
+            });
+          }
+        } catch (e) { okSplit = false; }
+        if (!okSplit) { for (i = 0; i < SPLIT.length; i++) { k = SPLIT[i]; if (split[k]) main[k] = split[k]; } }
         await fetch(docUrl(), {
           method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(data) }, updated: { integerValue: String(Date.now()) }, app: { stringValue: 'sanad' } } })
+          body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(main) }, updated: { integerValue: String(Date.now()) }, app: { stringValue: 'sanad' } } })
         });
         g.dispatchEvent(new CustomEvent('sanad-sync', { detail: { ok: true } }));
       } catch (e) { g.dispatchEvent(new CustomEvent('sanad-sync', { detail: { ok: false } })); }
@@ -85,6 +105,92 @@
     if (immediate) return doIt();
     pt = setTimeout(doIt, 1200);
   }
+  /* ---------- فصل المستندات الكبيرة في كوليكشنات فرعية ---------- */
+  var SPLIT = ['invoices', 'quotes', 'payments', 'expenses', 'returns', 'vouchers', 'journals'];
+  var FP = {};
+  function colBase(name) {
+    return 'https://firestore.googleapis.com/v1/projects/' + FB.p + '/databases/(default)/documents/' + COLL + '/' + cid() + '/' + name;
+  }
+  async function listCol(name) {
+    var t = await token(), out = [], page = null, guard = 0;
+    do {
+      var u = colBase(name) + '?pageSize=300' + (page ? ('&pageToken=' + encodeURIComponent(page)) : '');
+      var r = await fetch(u, { headers: { Authorization: 'Bearer ' + t } });
+      if (r.status === 404) return out;
+      var j = await r.json();
+      if (!r.ok) throw new Error((j.error && j.error.status) || 'FS');
+      (j.documents || []).forEach(function (d) {
+        var f = d.fields || {};
+        if (f.data && f.data.stringValue) { try { out.push(JSON.parse(f.data.stringValue)); } catch (e) {} }
+      });
+      page = j.nextPageToken || null;
+    } while (page && ++guard < 20);
+    return out;
+  }
+  async function putItem(name, id, obj) {
+    var t = await token();
+    var r = await fetch(colBase(name) + '/' + encodeURIComponent(id), {
+      method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(obj) }, upd: { integerValue: String(Date.now()) } } })
+    });
+    if (!r.ok) { var j = {}; try { j = await r.json(); } catch (e) {} throw new Error((j.error && j.error.status) || 'FS'); }
+  }
+  async function delItem(name, id) {
+    var t = await token();
+    var r = await fetch(colBase(name) + '/' + encodeURIComponent(id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } });
+    if (!r.ok && r.status !== 404) throw new Error('FS');
+  }
+  function fp(o) { try { var s = JSON.stringify(o), h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h + ':' + s.length; } catch (e) { return 'x'; } }
+  function fire(name, detail) { try { g.dispatchEvent(new CustomEvent(name, { detail: detail })); } catch (e) {} }
+
+  async function pullAll() {
+    var main = await pull();
+    if (!main) return null;
+    var res = JSON.parse(JSON.stringify(main)), cols = {}, readable = false, anyDocs = false, i, k;
+    for (i = 0; i < SPLIT.length; i++) {
+      k = SPLIT[i];
+      try { cols[k] = await listCol(k); readable = true; if (cols[k] && cols[k].length) anyDocs = true; }
+      catch (e) { cols[k] = null; }
+    }
+    if (!readable) return res;
+    if (anyDocs) { for (i = 0; i < SPLIT.length; i++) { k = SPLIT[i]; if (cols[k] && cols[k].length) res[k] = cols[k]; } return res; }
+    var hasOld = false;
+    for (i = 0; i < SPLIT.length; i++) { k = SPLIT[i]; if (Array.isArray(main[k]) && main[k].length) { hasOld = true; break; } }
+    if (!hasOld) return res;
+    // الترتيب: اكتب الفرعي → اقراه وتأكد من العدد والمعرّفات → بعدها بس اشيل من الرئيسية
+    var written = {};
+    try {
+      for (i = 0; i < SPLIT.length; i++) {
+        k = SPLIT[i];
+        var arr = Array.isArray(main[k]) ? main[k] : [];
+        if (!arr.length) continue;
+        FP[k] = {};
+        var ids = [];
+        for (var j = 0; j < arr.length; j++) {
+          var it = arr[j]; if (!it || !it.id) continue;
+          await putItem(k, it.id, it); FP[k][it.id] = fp(it); ids.push(String(it.id));
+        }
+        written[k] = ids;
+      }
+      for (i = 0; i < SPLIT.length; i++) {
+        k = SPLIT[i];
+        if (!written[k]) continue;
+        var back = await listCol(k), got = {};
+        for (var b = 0; b < back.length; b++) if (back[b] && back[b].id) got[String(back[b].id)] = 1;
+        for (var w = 0; w < written[k].length; w++) {
+          if (!got[written[k][w]]) throw new Error('MIGRATE_VERIFY_FAIL:' + k + ':' + written[k][w]);
+        }
+        if (back.length < written[k].length) throw new Error('MIGRATE_VERIFY_COUNT:' + k);
+      }
+      await push(res, true);
+    } catch (e) {
+      fire('sanad-migrate', { ok: false, err: String((e && e.message) || e) });
+      return res;
+    }
+    fire('sanad-migrate', { ok: true });
+    return res;
+  }
+
   function msg(code) {
     var M = {
       EMAIL_EXISTS: ['الإيميل مسجل قبل كده — سجّل دخول', 'Email already registered — sign in'],
@@ -149,6 +255,7 @@
     async reset(email) { await idt('accounts:sendOobCode', { requestType: 'PASSWORD_RESET', email: email }); },
     signOut() { A = null; persist(); emit(); },
     pull: pull,
+    pullAll: pullAll,
     push: push,
     cid: cid,
     setCompany: function (c) { if (A) { A.cid = c || A.uid; persist(); } },

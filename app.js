@@ -358,7 +358,7 @@ async function startSession(u) {
   MODE = 'account';
   await resolveTenant(u);
   var remote = null;
-  try { remote = await SanadAuth.pull(); } catch (e) { remote = null; }
+  try { remote = await (SanadAuth.pullAll || SanadAuth.pull).call(SanadAuth); } catch (e) { remote = null; }
   try { await ensureOwnerMember(u); } catch (e) {}
   if (remote) {
     D = normalize(remote);
@@ -1472,6 +1472,7 @@ function setView() {
     (c.logo ? '<img src="' + c.logo + '" style="max-height:70px;max-width:100%;display:block;margin-bottom:8px">' : '') +
     '<label class="btn s sm" style="margin:0">' + t('logoUp') + '<input type="file" accept="image/*" style="display:none" onchange="upLogo(this.files[0])"></label>' +
     (c.logo ? ' <button class="btn d" onclick="D.co.logo=\'\';save();setView()">' + t('removeLogo') + '</button>' : '') + '</div>' +
+    '<div class="card"><div class="row between"><div><b>' + (lang === 'ar' ? 'نسخة احتياطية' : 'Backup') + '</b><div class="hint">' + (lang === 'ar' ? 'تنزيل كل بيانات الشركة كملف JSON على جهازك.' : 'Download all company data as JSON.') + '</div></div><button class="btn s sm" onclick="exportMine()">' + (lang === 'ar' ? 'تصدير JSON' : 'Export JSON') + '</button></div></div>' +
     '<div class="card"><div class="row between"><div><b>' + t('sub') + '</b><div class="hint">' + subLabel(subState()) + '</div></div><button class="btn s sm" onclick="go(\'sub\')">' + t('subStatus') + '</button></div></div>' +
     '<div class="card"><h3>' + t('branches') + '</h3>' +
     D.branches.map(function (b) {
@@ -2974,6 +2975,35 @@ async function memberDel(id) {
   } catch (e) { alert('ERR ' + e.message); }
 }
 
+/* ---------- نسخة احتياطية: تصدير JSON ---------- */
+function dlJson(obj, fn) {
+  try {
+    var b = new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = fn;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); if (a.parentNode) a.parentNode.removeChild(a); }, 1500);
+    toast(lang === 'ar' ? 'اتنزّل الملف' : 'File downloaded');
+  } catch (e) { alert('ERR ' + e.message); }
+}
+function safeName(x) { return String(x || 'company').replace(/[^\w\u0600-\u06FF-]+/g, '-').slice(0, 40); }
+function exportMine() {
+  dlJson({ app: 'sanad', exportedAt: new Date().toISOString(), company: CID, email: MYEMAIL, data: D },
+    'sanad-' + safeName((D.co && D.co.name) || MYEMAIL) + '-' + today() + '.json');
+}
+async function exportCompany(cid) {
+  try {
+    var doc = await SanadAuth.fs('GET', 'sanad/' + cid);
+    var f = (doc && doc.fields) || {};
+    var data = null;
+    try { data = JSON.parse((f.data && f.data.stringValue) || 'null'); } catch (e) {}
+    dlJson({ app: 'sanad', exportedAt: new Date().toISOString(), company: cid, data: data || f },
+      'sanad-' + safeName(cid.slice(0, 8)) + '-' + today() + '.json');
+  } catch (e) {
+    alert(lang === 'ar' ? 'التصدير للشركات التانية محتاج القواعد الجديدة تتشر.' : 'Exporting other companies needs the new rules.');
+  }
+}
+
 /* ---------- لوحة الشركات (أدمن المنصة) ---------- */
 function companiesView() {
   var ap = document.getElementById('app');
@@ -3001,6 +3031,7 @@ async function companiesLoad() {
         '<div class="hint">' + esc(g('email')) + ' · ' + esc(end || '—') + '</div></div>' +
         '<span class="badge ' + (left !== null && left < 0 ? 'no' : 'ok') + '">' + esc(st) + '</span>' +
         '<div class="row" style="gap:6px"><button class="btn g sm" onclick="licSet(\'' + uid + '\',\'active\',30)">' + (lang === 'ar' ? 'تفعيل ٣٠ يوم' : '+30d') + '</button>' +
+        '<button class="btn s sm" onclick="exportCompany(\'' + uid + '\')">' + (lang === 'ar' ? 'تصدير' : 'Export') + '</button>' +
         '<button class="btn d sm" onclick="licSet(\'' + uid + '\',\'locked\',0)">' + (lang === 'ar' ? 'إيقاف' : 'Suspend') + '</button></div></div>';
     }).join('') + '</div></div>';
   } catch (e) {
