@@ -580,50 +580,75 @@ function invForm() {
       return '<option value="' + o[0] + '"' + (Math.abs(n(r) - o[0]) < 1e-9 ? ' selected' : '') + '>' + o[1] + '</option>';
     }).join('');
   };
-  $('#app').innerHTML = '<div class="row between"><h2>' + (d.edit ? t('edit') : t('newI')) + ' · ' + t(d.type === 'S' ? 'saleInv' : 'purchInv') + '</h2>' +
-    '<button class="btn s sm" onclick="go(\'' + (d.type === 'S' ? 'sales' : 'purch') + '\')">' + t('back') + '</button></div>' +
-    '<div class="card"><label>' + t(d.type === 'S' ? 'customer' : 'supplier') + '</label>' +
-    '<select onchange="draft.party=this.value">' + '<option value="">—</option>' + parties.map(function (x) { return '<option value="' + x.id + '"' + (x.id == d.party ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
-    '<div class="grid"><div><label>' + t('no') + ' ' + t('noAuto') + '</label><input value="' + esc(d.no) + '" onchange="draft.no=this.value"></div>' +
-    '<div><label>' + t('date') + '</label><input type="date" value="' + d.date + '" onchange="draft.date=this.value"></div></div>' +
-    (D.branches.length > 1 ? '<label>' + t('branch') + '</label><select onchange="draft.branch=this.value">' + D.branches.map(function (b) { return '<option value="' + b.id + '"' + (b.id === (d.branch || D.co.branch) ? ' selected' : '') + '>' + esc(lang === 'ar' ? b.name : (b.nameEn || b.name)) + '</option>'; }).join('') + '</select>' : '') +
-    '<div class="hint" style="margin:2px 0 6px">' + t('taxMode') + ': ' + (pricesInc() ? t('pricesInc') : t('taxMode') + ' — ' + t('excl')) + ' · <span style="text-decoration:underline;cursor:pointer" onclick="go(\'set\')">' + t('settings') + '</span></div>' +
-    '<h3>' + t('lines') + '</h3>' +
-    d.items.map(function (x, k) {
-      var amt = n(x.q) * n(x.p), vr = lineRate(x);
-      return '<div style="border-top:1px solid #eef2f6;padding-top:8px;margin-top:6px">' +
-        '<label>' + t('item') + '</label><select onchange="setLine(' + k + ',this.value)">' + prodOpts(x.pid) + '</select>' +
-        '<input placeholder="' + t('desc') + '" value="' + esc(x.d) + '" onchange="draft.items[' + k + '].d=this.value">' +
-        (function () {
-          var pr = D.products.filter(function (y) { return y.id == x.pid; })[0];
-          if (!pr || !(pr.units || []).length) return '';
-          return '<label>' + t('unit') + '</label><select onchange="setUnit(' + k + ',this.value)">' +
-            '<option value="">' + esc(pr.unit || t('unitP')) + '</option>' +
-            (pr.units || []).map(function (u) { return '<option value="' + esc(u.n) + '"' + (x.u === u.n ? ' selected' : '') + '>' + esc(u.n) + ' (×' + n(u.f) + ')</option>'; }).join('') +
-            '</select>';
-        })() +
-        '<div class="grid"><div><label>' + t('qty') + '</label><input type="number" step="any" inputmode="decimal" value="' + x.q + '" onchange="draft.items[' + k + '].q=this.value;invForm()"></div>' +
-        '<div><label>' + t('price') + '</label><input type="number" step="any" inputmode="decimal" value="' + x.p + '" onchange="draft.items[' + k + '].p=this.value;invForm()"></div></div>' +
-        (x.f && n(x.f) > 1 ? '<div class="hint">= ' + f(n(x.q) * n(x.f)) + ' ' + esc((D.products.filter(function (y) { return y.id == x.pid; })[0] || {}).unit || '') + ' · ' + t('avgCost') + ': ' + f(n(x.p) / n(x.f)) + '</div>' : '') +
-        (D.warehouses.length > 1 ? '<div><label>' + t('wh') + '</label><select onchange="draft.items[' + k + '].wh=this.value">' + D.warehouses.map(function (w) { return '<option value="' + w.id + '"' + (w.id === (x.wh || defWh()) ? ' selected' : '') + '>' + esc(lang === 'ar' ? w.name : (w.nameEn || w.name)) + '</option>'; }).join('') + '</select></div>' : '') +
-        '<div class="row between"><div style="flex:1"><label>' + t('vatRate') + '</label><select onchange="draft.items[' + k + '].vat=+this.value;invForm()">' + rateOpts(vr) + '</select></div>' +
-        '<div class="amt" style="padding-top:14px">' + f(amt + amt * vr) + '</div></div>' +
-        (d.items.length > 1 ? '<button class="btn d" onclick="draft.items.splice(' + k + ',1);invForm()">' + t('del') + '</button>' : '') + '</div>';
-    }).join('') +
-    '<div style="margin-top:8px"><button class="btn s sm" onclick="draft.items.push({d:\'\',pid:\'\',q:1,p:0,vat:' + vatR() + '});invForm()">' + t('addLine') + '</button></div>' +
-    '<table style="margin-top:10px"><tr><td>' + t('subtotal') + '</td><td class="amt">' + f(T.sub) + '</td></tr>' +
-    '<tr><td>' + t('vat') + '</td><td class="amt">' + f(T.vat) + '</td></tr>' +
-    '<tr><td><b>' + t('total') + '</b></td><td class="amt"><b>' + f(T.total) + '</b></td></tr></table>' +
-    '<label>' + t('payM') + '</label><select onchange="draft.pm=this.value;if(isCredit(this.value)){draft.paid=0;}invForm()">' +
-    (D.co.payMethods || []).map(function (m) { return '<option value="' + esc(m) + '"' + (d.pm === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') +
-    (d.pm && (D.co.payMethods || []).indexOf(d.pm) < 0 ? '<option value="' + esc(d.pm) + '" selected>' + esc(d.pm) + '</option>' : '') + '</select>' +
-    '<label>' + t('paid') + '</label><input type="number" step="any" inputmode="decimal" value="' + (d.paid || 0) + '"' + (isCredit(d.pm) ? ' disabled' : '') + ' onchange="draft.paid=this.value;invForm()">' +
-    '<div class="row between" style="margin-top:4px"><span>' + t('remain') + '</span><b class="amt">' + f(n(T.total - n(d.paid || 0))) + '</b></div>' +
-    '<label>' + t('notes') + '</label><textarea rows="2" onchange="draft.note=this.value">' + esc(d.note) + '</textarea>' +
-    '<div class="row" style="margin-top:6px"><button class="btn" onclick="saveInv()">' + t('save') + '</button>' +
-    '<button class="btn s" onclick="go(\'' + (d.type === 'S' ? 'sales' : 'purch') + '\')">' + t('cancel') + '</button>' +
-    (d.edit ? '<button class="btn s" onclick="printInv(draft.id)">' + t('print') + '</button><button class="btn wa" onclick="waInv(draft.id)">' + t('whatsapp') + '</button><button class="btn d" onclick="delInv()">' + t('del') + '</button>' : '') + '</div></div>';
+  var sec = function (title) { return '<div style="font-size:12.5px;font-weight:700;color:#5b7186;margin:0 0 6px">' + title + '</div>'; };
+  var lines = d.items.map(function (x, k) {
+    var amt = n(x.q) * n(x.p), vr = lineRate(x), pr = D.products.filter(function (y) { return y.id == x.pid; })[0];
+    var lineTotal = pricesInc() ? amt : n(amt + amt * vr);
+    return '<div class="card" style="padding:12px;margin-bottom:8px">' +
+      '<div class="row between" style="margin-bottom:6px"><b style="font-size:13.5px">' + t('item') + ' ' + (k + 1) + '</b>' +
+        (d.items.length > 1 ? '<button class="btn d" style="padding:5px 9px;min-height:32px" onclick="draft.items.splice(' + k + ',1);invForm()">' + t('del') + '</button>' : '') + '</div>' +
+      '<select onchange="setLine(' + k + ',this.value)" style="margin-bottom:6px">' + prodOpts(x.pid) + '</select>' +
+      '<input placeholder="' + t('desc') + '" value="' + esc(x.d) + '" onchange="draft.items[' + k + '].d=this.value" style="margin-bottom:6px">' +
+      (pr && (pr.units || []).length ? '<div class="grid" style="margin-bottom:2px"><div><label>' + t('unit') + '</label><select onchange="setUnit(' + k + ',this.value)">' +
+        '<option value="">' + esc(pr.unit || t('unitP')) + '</option>' +
+        (pr.units || []).map(function (u) { return '<option value="' + esc(u.n) + '"' + (x.u === u.n ? ' selected' : '') + '>' + esc(u.n) + ' (×' + n(u.f) + ')</option>'; }).join('') +
+        '</select></div><div></div></div>' : '') +
+      '<div class="grid">' +
+        '<div><label>' + t('qty') + '</label><input type="number" step="any" inputmode="decimal" value="' + x.q + '" onchange="draft.items[' + k + '].q=this.value;invForm()"></div>' +
+        '<div><label>' + t('price') + '</label><input type="number" step="any" inputmode="decimal" value="' + x.p + '" onchange="draft.items[' + k + '].p=this.value;invForm()"></div>' +
+      '</div>' +
+      '<div class="row between" style="align-items:flex-end;margin-top:2px">' +
+        '<div style="flex:1"><label>' + t('vatRate') + '</label><select onchange="draft.items[' + k + '].vat=+this.value;invForm()">' + rateOpts(vr) + '</select></div>' +
+        '<div style="text-align:end"><div class="hint">' + t('total') + '</div><b class="amt" style="font-size:16px">' + f(lineTotal) + '</b></div>' +
+      '</div>' +
+      (x.f && n(x.f) > 1 ? '<div class="hint">= ' + f(n(x.q) * n(x.f)) + ' ' + esc((pr || {}).unit || '') + ' · ' + t('avgCost') + ': ' + f(n(x.p) / n(x.f)) + '</div>' : '') +
+      '</div>';
+  }).join('');
+
+  var summary = '<div class="card" style="position:sticky;bottom:76px;z-index:8;border-color:#cdeced;background:#f7fdfd">' +
+    '<div class="row between"><span class="hint">' + t('subtotal') + '</span><span class="amt">' + f(T.sub) + '</span></div>' +
+    '<div class="row between"><span class="hint">' + t('vat') + '</span><span class="amt">' + f(T.vat) + '</span></div>' +
+    '<div class="row between" style="border-top:1px solid #cdeced;padding-top:6px;margin-top:4px"><b>' + t('total') + '</b><b class="amt" style="font-size:19px;color:#0b2d5a">' + f(T.total) + ' ' + esc(cur()) + '</b></div>' +
+    '</div>';
+
+  $('#app').innerHTML =
+    '<div class="row between" style="margin-bottom:8px"><h2 style="margin:0;font-size:17px">' + (d.edit ? t('edit') : t('newI')) + ' · ' + t(d.type === 'S' ? 'saleInv' : 'purchInv') + '</h2>' +
+    '<button class="btn s sm" onclick="go(\'' + (d.type === 'S' ? 'sales' : 'purch') + '\')">‹ ' + t('back') + '</button></div>' +
+
+    '<div class="card">' + sec(t(d.type === 'S' ? 'customer' : 'supplier')) +
+      '<select onchange="draft.party=this.value" style="margin-bottom:6px"><option value="">—</option>' +
+      parties.map(function (x) { return '<option value="' + x.id + '"' + (x.id == d.party ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
+      '<div class="grid"><div><label>' + t('no') + '</label><input value="' + esc(d.no) + '" placeholder="' + t('noAuto') + '" onchange="draft.no=this.value"></div>' +
+      '<div><label>' + t('date') + '</label><input type="date" value="' + d.date + '" onchange="draft.date=this.value"></div></div>' +
+      (D.branches.length > 1 ? '<label>' + t('branch') + '</label><select onchange="draft.branch=this.value">' + D.branches.map(function (b) { return '<option value="' + b.id + '"' + (b.id === (d.branch || D.co.branch) ? ' selected' : '') + '>' + esc(lang === 'ar' ? b.name : (b.nameEn || b.name)) + '</option>'; }).join('') + '</select>' : '') +
+    '</div>' +
+
+    '<div style="margin:12px 0 6px" class="row between"><h3 style="margin:0">' + t('lines') + '</h3>' +
+      '<button class="btn s sm" onclick="draft.items.push({d:\'\',pid:\'\',q:1,p:0,vat:' + vatR() + ',wh:defWh(),f:1,u:\'\'});invForm()">' + t('addLine') + '</button></div>' +
+    '<div class="hint" style="margin-bottom:8px">' + t('taxMode') + ': ' + (pricesInc() ? t('pricesInc') : t('excl')) + ' · <span style="text-decoration:underline;cursor:pointer" onclick="go(\'set\')">' + t('settings') + '</span></div>' +
+    lines +
+
+    summary +
+
+    '<div class="card" style="margin-top:10px">' + sec(t('payM')) +
+      '<select onchange="draft.pm=this.value;if(isCredit(this.value)){draft.paid=0;}invForm()">' +
+      (D.co.payMethods || []).map(function (m) { return '<option value="' + esc(m) + '"' + (d.pm === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') +
+      (d.pm && (D.co.payMethods || []).indexOf(d.pm) < 0 ? '<option value="' + esc(d.pm) + '" selected>' + esc(d.pm) + '</option>' : '') + '</select>' +
+      '<div class="grid"><div><label>' + t('paid') + '</label><input type="number" step="any" inputmode="decimal" value="' + (d.paid || 0) + '"' + (isCredit(d.pm) ? ' disabled' : '') + ' onchange="draft.paid=this.value;invForm()"></div>' +
+      '<div><label>' + t('remain') + '</label><input value="' + f(n(T.total - n(d.paid || 0))) + '" disabled></div></div>' +
+      (d.paid && n(d.paid) < T.total ? '<div class="row"><button class="btn s sm" onclick="draft.paid=' + T.total + ';invForm()">' + t('paid') + ': ' + f(T.total) + '</button></div>' : '') +
+    '</div>' +
+
+    '<div class="card">' + sec(t('notes')) + '<textarea rows="2" onchange="draft.note=this.value">' + esc(d.note) + '</textarea></div>' +
+
+    '<div class="card" style="position:sticky;bottom:0;z-index:9;border-top:2px solid #0b2d5a">' +
+      '<button class="btn" style="width:100%" onclick="saveInv()">' + t('save') + '</button>' +
+      '<div class="row" style="margin-top:6px">' +
+        '<button class="btn s sm" onclick="go(\'' + (d.type === 'S' ? 'sales' : 'purch') + '\')">' + t('cancel') + '</button>' +
+        (d.edit ? '<button class="btn s sm" onclick="printInv(draft.id)">' + t('print') + '</button><button class="btn wa sm" onclick="waInv(draft.id)">' + t('whatsapp') + '</button><button class="btn d sm" onclick="delInv()">' + t('del') + '</button>' : '') +
+      '</div></div>';
 }
+
 function setUnit(k, name) {
   var x = draft.items[k], p = D.products.filter(function (y) { return y.id == x.pid; })[0];
   if (!p) return;
