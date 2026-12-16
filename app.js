@@ -205,7 +205,9 @@ function normalize(d) {
   if (!Array.isArray(d.warehouses) || !d.warehouses.length) d.warehouses = [{ id: 'wh1', name: 'المستودع الرئيسي', nameEn: 'Main warehouse', branch: d.branches[0].id }];
   if (!Array.isArray(d.transfers)) d.transfers = [];
   if (!d.co.branch) d.co.branch = d.branches[0].id;
-  if (!Array.isArray(d.co.payMethods) || !d.co.payMethods.length) d.co.payMethods = ['نقدي', 'شبكة', 'تحويل', 'آجل', 'شيك'];
+  // «شيك» اتشال من طرق الدفع. الفواتير القديمة اللي متسجلة بشيك بتفضل زي ما هي (طريقة الدفع محفوظة على الفاتورة نفسها).
+  if (Array.isArray(d.co.payMethods)) d.co.payMethods = d.co.payMethods.filter(function (m) { return !/^\s*شيك\s*$|^\s*che(que|ck)\s*$/i.test(String(m || '')); });
+  if (!Array.isArray(d.co.payMethods) || !d.co.payMethods.length) d.co.payMethods = ['نقدي', 'شبكة', 'تحويل', 'آجل'];
   if (d.co.pricesInc === undefined) d.co.pricesInc = false;
   return d;
 }
@@ -613,7 +615,8 @@ function invForm() {
     '<tr><td>' + t('vat') + '</td><td class="amt">' + f(T.vat) + '</td></tr>' +
     '<tr><td><b>' + t('total') + '</b></td><td class="amt"><b>' + f(T.total) + '</b></td></tr></table>' +
     '<label>' + t('payM') + '</label><select onchange="draft.pm=this.value;if(isCredit(this.value)){draft.paid=0;}invForm()">' +
-    (D.co.payMethods || []).map(function (m) { return '<option value="' + esc(m) + '"' + (d.pm === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select>' +
+    (D.co.payMethods || []).map(function (m) { return '<option value="' + esc(m) + '"' + (d.pm === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') +
+    (d.pm && (D.co.payMethods || []).indexOf(d.pm) < 0 ? '<option value="' + esc(d.pm) + '" selected>' + esc(d.pm) + '</option>' : '') + '</select>' +
     '<label>' + t('paid') + '</label><input type="number" step="any" inputmode="decimal" value="' + (d.paid || 0) + '"' + (isCredit(d.pm) ? ' disabled' : '') + ' onchange="draft.paid=this.value;invForm()">' +
     '<div class="row between" style="margin-top:4px"><span>' + t('remain') + '</span><b class="amt">' + f(n(T.total - n(d.paid || 0))) + '</b></div>' +
     '<label>' + t('notes') + '</label><textarea rows="2" onchange="draft.note=this.value">' + esc(d.note) + '</textarea>' +
