@@ -1,4 +1,4 @@
-const C = 'sanad-v16';
+const C = 'sanad-v17';
 const F = ['./', 'index.html', 'app.js', 'qr.js', 'auth.js', 'sub.js', 'faq.js', 'faq.json', 'payroll.js', 'pricing.html', 'manifest.json',
   'assets/logo-wordmark.png', 'assets/logo-icon.png', 'assets/favicon-32.png',
   'assets/icon-192.png', 'assets/icon-512.png', 'assets/apple-touch-icon.png'];
