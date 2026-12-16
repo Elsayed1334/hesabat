@@ -62,7 +62,7 @@ var I = {
     trFrom: 'من مستودع', trTo: 'إلى مستودع', addBranch: '+ فرع', addWh: '+ مستودع', brReport: 'ملخص الفروع',
     allBranches: 'كل الفروع', allWh: 'كل المستودعات', trSaved: 'تم التحويل', whQty: 'رصيد المستودع',
     delRef: 'مش ممكن الحذف — مستخدم في مستندات', brName: 'اسم الفرع', whName: 'اسم المستودع',
-    barcode: 'الباركود', scan: 'مسح بالكاميرا', scanHint: 'امسح باركود الصنف — أو اكتبه وادوس Enter',
+    barcode: 'الباركود', unitsT: 'وحدات البيع', addUnit: '+ وحدة', unitName: 'اسم الوحدة', unitFactor: 'معامل التحويل (كام وحدة أساسية)', unitPrice: 'سعر الوحدة (اختياري)', baseUnit: 'الوحدة الأساسية', scan: 'مسح بالكاميرا', scanHint: 'امسح باركود الصنف — أو اكتبه وادوس Enter',
     noScanner: 'المتصفح ده مش بيدعم المسح بالكاميرا. اكتب الباركود في الخانة.', camDenied: 'مش قادر أفتح الكاميرا — اسمح بالوصول للكاميرا من إعدادات المتصفح.',
     notFound: 'مفيش صنف بالباركود ده', posWh: 'مستودع البيع', scanning: 'وجّه الكاميرا على الباركود…',
     negStockAsk: 'الكمية أكتر من رصيد المستودع — نكمّل والرصيد يبقى بالسالب؟', pos: 'نقطة بيع', svcItem: 'خدمة (بدون تتبع مخزون)', service: 'خدمة', cart: 'السلة', cartEmpty: 'السلة فاضية — اضغط على صنف.', checkout: 'تحصيل وطباعة إيصال',
@@ -143,7 +143,7 @@ var I = {
     trFrom: 'From warehouse', trTo: 'To warehouse', addBranch: '+ Branch', addWh: '+ Warehouse', brReport: 'Branch summary',
     allBranches: 'All branches', allWh: 'All warehouses', trSaved: 'Transfer saved', whQty: 'Warehouse balance',
     delRef: 'Cannot delete — used in documents', brName: 'Branch name', whName: 'Warehouse name',
-    barcode: 'Barcode', scan: 'Scan with camera', scanHint: 'Scan the item barcode — or type it and press Enter',
+    barcode: 'Barcode', unitsT: 'Selling units', addUnit: '+ Unit', unitName: 'Unit name', unitFactor: 'Factor (base units per unit)', unitPrice: 'Unit price (optional)', baseUnit: 'Base unit', scan: 'Scan with camera', scanHint: 'Scan the item barcode — or type it and press Enter',
     noScanner: 'This browser does not support camera scanning. Type the barcode instead.', camDenied: 'Could not open the camera — allow camera access in your browser settings.',
     notFound: 'No item with that barcode', posWh: 'Selling warehouse', scanning: 'Point the camera at the barcode…',
     negStockAsk: 'Quantity is more than the warehouse balance — continue with negative stock?', pos: 'Point of sale', svcItem: 'Service (no stock tracking)', service: 'Service', cart: 'Cart', cartEmpty: 'Cart is empty — tap an item.', checkout: 'Charge & print receipt',
@@ -354,7 +354,7 @@ function stockCalc() {
   D.invoices.forEach(function (i) {
     (i.items || []).forEach(function (it, idx) {
       if (!it.pid || !valid[it.pid]) return;
-      events.push({ date: i.date, ts: i.ts || '', ord: i.type === 'P' ? 1 : 2, type: i.type, pid: it.pid, wh: it.wh || i.wh || DEF, q: n(it.q), p: n(it.p), invId: i.id, idx: idx });
+      events.push({ date: i.date, ts: i.ts || '', ord: i.type === 'P' ? 1 : 2, type: i.type, pid: it.pid, wh: it.wh || i.wh || DEF, q: n(n(it.q) * n(it.f || 1)), p: n(n(it.p) / n(it.f || 1)), invId: i.id, idx: idx });
     });
   });
   D.adj.forEach(function (a) {
@@ -427,7 +427,7 @@ function prodMoves(pid) {
   D.invoices.forEach(function (i) {
     (i.items || []).forEach(function (it) {
       if (it.pid != pid || !n(it.q)) return;
-      out.push({ date: i.date, type: i.type === 'P' ? 'in' : 'out', qty: i.type === 'P' ? n(it.q) : -n(it.q), cost: n(it.p), ref: i.no, note: partyName(i.type === 'P' ? 'suppliers' : 'clients', i.party), ts: i.ts || '' });
+      out.push({ date: i.date, type: i.type === 'P' ? 'in' : 'out', qty: (i.type === 'P' ? 1 : -1) * n(n(it.q) * n(it.f || 1)), cost: n(n(it.p) / n(it.f || 1)), ref: i.no, note: partyName(i.type === 'P' ? 'suppliers' : 'clients', i.party), ts: i.ts || '' });
     });
   });
   D.adj.forEach(function (a) { if (a.pid == pid) out.push({ date: a.date, type: 'adj', qty: n(a.qty), cost: 0, ref: '', note: a.note || '', ts: a.ts || '' }); });
@@ -546,7 +546,7 @@ function invList(type) {
     '<div class="card">' + (rows || '<div class="empty">' + t('noData') + '</div>') + '</div>';
 }
 function newInv(type) {
-  draft = { id: uid(), type: type, no: '', date: today(), party: '', branch: D.co.branch || (D.branches[0] || {}).id, wh: defWh(), items: [{ d: '', pid: '', q: 1, p: 0, vat: vatR(), wh: defWh() }], paid: 0, note: '', ts: nowISO() };
+  draft = { id: uid(), type: type, no: '', date: today(), party: '', branch: D.co.branch || (D.branches[0] || {}).id, wh: defWh(), items: [{ d: '', pid: '', q: 1, p: 0, vat: vatR(), wh: defWh(), f: 1, u: '' }], paid: 0, note: '', ts: nowISO() };
   invForm();
 }
 function editInv(id) { draft = JSON.parse(JSON.stringify(D.invoices.find(function (i) { return i.id == id; }))); draft.edit = 1; invForm(); }
@@ -575,8 +575,17 @@ function invForm() {
       return '<div style="border-top:1px solid #eef2f6;padding-top:8px;margin-top:6px">' +
         '<label>' + t('item') + '</label><select onchange="setLine(' + k + ',this.value)">' + prodOpts(x.pid) + '</select>' +
         '<input placeholder="' + t('desc') + '" value="' + esc(x.d) + '" onchange="draft.items[' + k + '].d=this.value">' +
+        (function () {
+          var pr = D.products.filter(function (y) { return y.id == x.pid; })[0];
+          if (!pr || !(pr.units || []).length) return '';
+          return '<label>' + t('unit') + '</label><select onchange="setUnit(' + k + ',this.value)">' +
+            '<option value="">' + esc(pr.unit || t('unitP')) + '</option>' +
+            (pr.units || []).map(function (u) { return '<option value="' + esc(u.n) + '"' + (x.u === u.n ? ' selected' : '') + '>' + esc(u.n) + ' (×' + n(u.f) + ')</option>'; }).join('') +
+            '</select>';
+        })() +
         '<div class="grid"><div><label>' + t('qty') + '</label><input type="number" step="any" inputmode="decimal" value="' + x.q + '" onchange="draft.items[' + k + '].q=this.value;invForm()"></div>' +
         '<div><label>' + t('price') + '</label><input type="number" step="any" inputmode="decimal" value="' + x.p + '" onchange="draft.items[' + k + '].p=this.value;invForm()"></div></div>' +
+        (x.f && n(x.f) > 1 ? '<div class="hint">= ' + f(n(x.q) * n(x.f)) + ' ' + esc((D.products.filter(function (y) { return y.id == x.pid; })[0] || {}).unit || '') + ' · ' + t('avgCost') + ': ' + f(n(x.p) / n(x.f)) + '</div>' : '') +
         (D.warehouses.length > 1 ? '<div><label>' + t('wh') + '</label><select onchange="draft.items[' + k + '].wh=this.value">' + D.warehouses.map(function (w) { return '<option value="' + w.id + '"' + (w.id === (x.wh || defWh()) ? ' selected' : '') + '>' + esc(lang === 'ar' ? w.name : (w.nameEn || w.name)) + '</option>'; }).join('') + '</select></div>' : '') +
         '<div class="row between"><div style="flex:1"><label>' + t('vatRate') + '</label><select onchange="draft.items[' + k + '].vat=+this.value;invForm()">' + rateOpts(vr) + '</select></div>' +
         '<div class="amt" style="padding-top:14px">' + f(amt + amt * vr) + '</div></div>' +
@@ -591,6 +600,15 @@ function invForm() {
     '<div class="row" style="margin-top:6px"><button class="btn" onclick="saveInv()">' + t('save') + '</button>' +
     '<button class="btn s" onclick="go(\'' + (d.type === 'S' ? 'sales' : 'purch') + '\')">' + t('cancel') + '</button>' +
     (d.edit ? '<button class="btn s" onclick="printInv(draft.id)">' + t('print') + '</button><button class="btn wa" onclick="waInv(draft.id)">' + t('whatsapp') + '</button><button class="btn d" onclick="delInv()">' + t('del') + '</button>' : '') + '</div></div>';
+}
+function setUnit(k, name) {
+  var x = draft.items[k], p = D.products.filter(function (y) { return y.id == x.pid; })[0];
+  if (!p) return;
+  if (!name) { x.u = ''; x.f = 1; x.p = n(p.sell); invForm(); return; }
+  var u = (p.units || []).filter(function (y) { return y.n === name; })[0];
+  x.u = name; x.f = u ? n(u.f) : 1;
+  x.p = u && n(u.p) ? n(u.p) : n(n(p.sell) * n(x.f));
+  invForm();
 }
 function setLine(k, pid) {
   var l = draft.items[k], p = D.products.find(function (x) { return x.id == pid; });
@@ -647,7 +665,7 @@ function invDoc(inv) {
   var brand = D.co.logo ? '<img src="' + D.co.logo + '" alt="">' : '<div class="coname">' + esc(D.co.name || 'سند') + '</div>';
   var rows = (inv.items || []).map(function (x, i) {
     var a = n(x.q) * n(x.p), vr = lineRate(x);
-    return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.d) + '</td><td>' + f(x.q) + '</td><td>' + f(x.p) + '</td><td>' + f(vr * 100) + '%</td><td>' + f(a + a * vr) + '</td></tr>';
+    return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.d) + (x.u ? ' <small>(' + esc(x.u) + ')</small>' : '') + '</td><td>' + f(x.q) + '</td><td>' + f(x.p) + '</td><td>' + f(vr * 100) + '%</td><td>' + f(a + a * vr) + '</td></tr>';
   }).join('');
   var title = inv.type === 'S' ? t('taxInv') : t('taxInvP');
   var pay = paidOf(inv), rem = remOf(inv);
@@ -805,6 +823,14 @@ function prodForm(id) {
     '<div><label>' + t('sell') + '</label><input id="ps" type="number" step="any" inputmode="decimal" value="' + n(v.sell) + '"></div></div>' +
     '<div class="grid"><div><label>' + t('opening') + '</label><input id="po" type="number" step="any" inputmode="decimal" value="' + n(v.open) + '"></div>' +
     '<div><label>' + t('openingCost') + '</label><input id="poc" type="number" step="any" inputmode="decimal" value="' + n(v.openCost) + '"></div></div>' +
+    '<h3>' + t('unitsT') + '</h3><div class="hint">' + t('baseUnit') + ': ' + esc(v.unit || '') + '</div>' +
+    (ui.punits || (ui.punits = JSON.parse(JSON.stringify(v.units || [])))).map(function (u, k) {
+      return '<div class="grid" style="align-items:end"><div><label>' + t('unitName') + '</label><input value="' + esc(u.n) + '" onchange="ui.punits[' + k + '].n=this.value"></div>' +
+        '<div><label>' + t('unitFactor') + '</label><input inputmode="decimal" value="' + n(u.f) + '" onchange="ui.punits[' + k + '].f=this.value"></div></div>' +
+        '<div class="grid" style="align-items:end"><div><label>' + t('unitPrice') + '</label><input inputmode="decimal" value="' + n(u.p) + '" onchange="ui.punits[' + k + '].p=this.value"></div>' +
+        '<div><button class="btn d" type="button" onclick="ui.punits.splice(' + k + ',1);prodForm(' + (p ? '\'' + p.id + '\'' : 'null') + ')">' + t('del') + '</button></div></div>';
+    }).join('') +
+    '<div class="row" style="margin:6px 0 10px"><button class="btn s sm" type="button" onclick="ui.punits.push({n:\'\',f:1,p:0});prodForm(' + (p ? '\'' + p.id + '\'' : 'null') + ')">' + t('addUnit') + '</button></div>' +
     '<label><input type="checkbox" id="psvc"' + (v.svc ? ' checked' : '') + '> ' + t('svcItem') + '</label>' +
     '<label>' + t('tax') + '</label><select id="pv"><option value="' + vatR() + '"' + (n(v.vatr) === vatR() ? ' selected' : '') + '>' + f(vatR() * 100) + '%</option><option value="0.14"' + (n(v.vatr) === 0.14 ? ' selected' : '') + '>14%</option><option value="0"' + (n(v.vatr) === 0 ? ' selected' : '') + '>' + t('exempt') + '</option></select>' +
     '<div class="row" style="margin-top:8px"><button class="btn" onclick="saveProd(' + (p ? '\'' + p.id + '\'' : 'null') + ')">' + t('addProd') + '</button>' +
@@ -816,7 +842,10 @@ function saveProd(id) {
   if (code && D.products.some(function (p) { return p.code === code && p.id != id; })) return alert(t('dupCode'));
   var bc = ($('#pbc') ? ($('#pbc').value || '').trim() : '');
   if (bc && D.products.some(function (p) { return (p.barcode || '') === bc && p.id != id; })) return alert(t('barcode') + ' ' + bc + ' — ' + t('dupCode'));
-  var o = { id: id || uid(), code: code, name: name, barcode: bc, unit: $('#pu').value, buy: n($('#pb').value), sell: n($('#ps').value), open: n($('#po').value), openCost: n($('#poc').value), reorder: n($('#pr').value), vatr: n($('#pv').value), svc: $('#psvc').checked, openDate: today() };
+  var un = (ui.punits || []).filter(function (u) { return (u.n || '').trim() && n(u.f) > 0; })
+    .map(function (u) { return { n: String(u.n).trim(), f: n(u.f), p: n(u.p) }; });
+  ui.punits = null;
+  var o = { id: id || uid(), code: code, name: name, barcode: bc, units: un, unit: $('#pu').value, buy: n($('#pb').value), sell: n($('#ps').value), open: n($('#po').value), openCost: n($('#poc').value), reorder: n($('#pr').value), vatr: n($('#pv').value), svc: $('#psvc').checked, openDate: today() };
   if (id) { var i = D.products.findIndex(function (p) { return p.id == id; }); var old = D.products[i]; o.openDate = old.openDate || today(); D.products[i] = o; }
   else D.products.push(o);
   save(); go('stock');
