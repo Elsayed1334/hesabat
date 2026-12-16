@@ -195,8 +195,12 @@ body.doconly #printArea{display:block!important;padding:14px}
   .dash>.col>.card{margin:0}
   .chartcard svg{max-height:300px}
   nav.tabs{justify-content:center;padding-inline:12px}
-  nav.tabs button{min-width:104px;font-size:12px}
-  .li{padding:12px 4px}
+  nav.tabs button{flex:0 1 132px;min-width:96px;font-size:12px}
+  .li{padding:13px 4px;gap:20px}
+  .li .t{flex:1;display:flex;align-items:center;gap:16px;min-width:0}
+  .li .t b{flex:1;min-width:0;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .li .t small{flex:0 0 auto;text-align:start;white-space:normal;min-width:170px;font-size:12px;line-height:1.5}
+  .li>div:last-child{display:flex;align-items:center;gap:14px;justify-content:flex-start;min-width:210px}
   .tw table{font-size:13.5px}
 }
 @media(min-width:1400px){
