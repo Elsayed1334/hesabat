@@ -10,7 +10,7 @@
  products:[{id:'p1',code:'CF-1',name:'قهوة عربية فاخرة ١ كجم',unit:'كجم',buy:32,sell:45,open:40,openCost:30,reorder:15,vatr:0.15,openDate:'2026-11-01'},
            {id:'p2',code:'DT-5',name:'تمر سكري فاخر ٥ كجم',unit:'كرتون',buy:55,sell:79,open:25,openCost:52,reorder:10,vatr:0.15,openDate:'2026-11-01'},
            {id:'p3',code:'OL-750',name:'زيت زيتون بكر ٧٥٠ مل',unit:'زجاجة',buy:18,sell:27,open:60,openCost:17,reorder:20,vatr:0.15,openDate:'2026-11-01'},
-           {id:'p4',code:'DLV',name:'توصيل داخل المدينة',unit:'خدمة',buy:0,sell:15,open:0,openCost:0,reorder:0,vatr:0.15}],
+           {id:'p4',code:'DLV',name:'توصيل داخل المدينة',unit:'خدمة',buy:0,sell:15,open:0,openCost:0,reorder:0,vatr:0.15,svc:true}],
  invoices:[
   {id:'inv4',type:'P',no:'BILL-0001',date:'2026-11-28',ts:'2026-11-28T10:15:00+03:00',party:'su1',paid:0,note:'',
    items:[{d:'قهوة عربية فاخرة ١ كجم',pid:'p1',q:30,p:32,vat:0.15},{d:'تمر سكري فاخر ٥ كجم',pid:'p2',q:15,p:55,vat:0.15}]},
@@ -78,6 +78,18 @@ try{
   accView('led'); ok('ledger view', document.getElementById('app').innerHTML.indexOf('دفتر الأستاذ')>=0);
   accView('vat'); ok('vat view', document.getElementById('app').innerHTML.indexOf('إقرار الضريبة')>=0);
   ok('nav has accounting tab', document.getElementById('nav').innerHTML.indexOf('المحاسبة')>=0);
+  go('pos'); ok('pos view renders', document.getElementById('app').innerHTML.indexOf('نقطة بيع')>=0);
+  posAdd('p1',1); posAdd('p1',1); posAdd('p3',1);
+  ok('cart 2 lines', Object.keys(pos.cart).length===2, JSON.stringify(pos.cart));
+  var before=D.invoices.length;
+  ui.posq=''; go('pos'); $('#posm').value='نقداً'; posCheckout();
+  ok('pos created invoice', D.invoices.length===before+1, D.invoices.length);
+  var last=D.invoices[D.invoices.length-1];
+  ok('pos invoice paid full', remOf(last)===0, remOf(last));
+  ok('pos invoice total 117.45', near(tot(last).total, 2*45*1.15+27*1.15), tot(last).total);
+  ok('pos stock moved p1 53', near(stockMap().p1.qty,53), stockMap().p1.qty);
+  go('home'); ok('home chart renders', document.getElementById('app').innerHTML.indexOf('آخر ٦ شهور')>=0);
+  ok('vat reminder shown', document.getElementById('app').innerHTML.indexOf('إقرار ضريبة الشهر الماضي')>=0);
   setLang('en'); accView('tb'); ok('en accounting', document.getElementById('app').innerHTML.indexOf('Trial balance')>=0); setLang('ar');
 }catch(e){ERR.push('EXC: '+e.message+' | '+(e.stack||'').split('\n')[1])}
 var pre=document.createElement('pre');pre.id='res';pre.textContent='===RESULTS===\n'+R.join('\n')+'\n===ERRORS===\n'+(ERR.join('\n')||'none');

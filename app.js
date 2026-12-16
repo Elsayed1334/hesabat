@@ -48,7 +48,9 @@ var I = {
     balanced: 'متوازن', notBalanced: 'غير متوازن — الفرق:', assets: 'الأصول', liab: 'الالتزامات', equity: 'حقوق الملكية',
     retained: 'الأرباح التراكمية', liabEq: 'إجمالي الالتزامات وحقوق الملكية', cashIn: 'المتحصلات النقدية', cashOut: 'المدفوعات النقدية',
     cashNet: 'صافي التغير في النقدية', cost: 'تكلفة المبيعات', monthL: 'الشهر', cashBasis: 'الأساس النقدي', accrualBasis: 'أساس الاستحقاق',
-    cashOpen: 'رصيد افتتاحي نقدي (صندوق/بنك)', cashNote: 'عرض نقدي: بيتحسب على تاريخ التحصيل والدفع، مش تاريخ الفاتورة.', recvCash: 'متحصلات من العملاء', paidSup: 'مدفوعات للموردين',
+    cashOpen: 'رصيد افتتاحي نقدي (صندوق/بنك)', pos: 'نقطة بيع', svcItem: 'خدمة (بدون تتبع مخزون)', service: 'خدمة', cart: 'السلة', cartEmpty: 'السلة فاضية — اضغط على صنف.', checkout: 'تحصيل وطباعة إيصال',
+    walkin: 'عميل نقدي', last6: 'مبيعات ومصروفات آخر ٦ شهور', posBtn: 'نقطة بيع (كاشير)', vatReminder: 'إقرار ضريبة الشهر الماضي جاهز للمراجعة',
+ cashNote: 'عرض نقدي: بيتحسب على تاريخ التحصيل والدفع، مش تاريخ الفاتورة.', recvCash: 'متحصلات من العملاء', paidSup: 'مدفوعات للموردين',
     expPaid: 'مصروفات مدفوعة', cashProfit: 'صافي نقدي',
     confirmDel: 'تأكيد الحذف؟', saved: 'تم الحفظ', needParty: 'اختر الطرف أولاً', needItems: 'أكمل البنود',
     needName: 'اكتب الاسم', needCode: 'اكتب كود الصنف أو اسمه', dupCode: 'الكود مستخدم بالفعل',
@@ -100,7 +102,9 @@ var I = {
     balanced: 'Balanced', notBalanced: 'Out of balance — difference:', assets: 'Assets', liab: 'Liabilities', equity: 'Equity',
     retained: 'Cumulative profit', liabEq: 'Total liabilities & equity', cashIn: 'Cash receipts', cashOut: 'Cash payments',
     cashNet: 'Net change in cash', cost: 'Cost of sales', monthL: 'Month', cashBasis: 'Cash basis', accrualBasis: 'Accrual basis',
-    cashOpen: 'Opening cash (cash/bank)', cashNote: 'Cash view: based on receipt and payment dates, not invoice dates.', recvCash: 'Receipts from customers', paidSup: 'Payments to suppliers',
+    cashOpen: 'Opening cash (cash/bank)', pos: 'Point of sale', svcItem: 'Service (no stock tracking)', service: 'Service', cart: 'Cart', cartEmpty: 'Cart is empty — tap an item.', checkout: 'Charge & print receipt',
+    walkin: 'Walk-in customer', last6: 'Sales & expenses, last 6 months', posBtn: 'Point of sale (cashier)', vatReminder: 'Last month VAT return is ready to review',
+ cashNote: 'Cash view: based on receipt and payment dates, not invoice dates.', recvCash: 'Receipts from customers', paidSup: 'Payments to suppliers',
     expPaid: 'Expenses paid', cashProfit: 'Net cash',
     confirmDel: 'Delete?', saved: 'Saved', needParty: 'Pick the party first', needItems: 'Complete the lines',
     needName: 'Enter a name', needCode: 'Enter item code or name', dupCode: 'Code already used',
@@ -177,6 +181,7 @@ function n4(v) { return Math.round((+v || 0) * 10000) / 10000; }
 function stockCalc() {
   var state = {}, cost = {};
   D.products.forEach(function (p) {
+    if (p.svc) return;
     state[p.id] = { qty: n(p.open), val: n(n(p.open) * n(p.openCost || p.buy)), avg: n(p.openCost || p.buy) };
   });
   var events = [];
@@ -270,7 +275,7 @@ function nav() {
 function go(x) { tab = x; draft = null; ui.q = ''; render(); }
 function render() {
   nav();
-  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, rep: repView, set: setView }[tab];
+  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pos: posView, rep: repView, set: setView }[tab];
   if (v) v();
   window.scrollTo(0, 0);
 }
@@ -300,6 +305,9 @@ function home() {
   var low = lowStock(), due = openInvoices();
   var alerts = '';
   if (low.length) alerts += '<div class="alert warn" onclick="go(\'stock\')"><b>' + t('lowStock') + '</b>: ' + ': <b>' + low.length + '</b> — ' + low.slice(0, 3).map(function (x) { return esc(x.p.name) + ' (' + f(x.qty) + ')'; }).join('، ') + '</div>';
+  var prevM = (function () { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })();
+  var pv = vatReturn(prevM);
+  if (pv.out || pv.inp) alerts += '<div class="alert ok" onclick="go(\'acc\');accView(\'vat\')">' + t('vatReminder') + ' (' + prevM + ') — ' + t('netVat') + ': <b>' + f(pv.net) + '</b></div>';
   if (due.length) alerts += '<div class="alert" onclick="payView()"><b>' + t('dueInv') + '</b>: ' + ': <b>' + due.length + '</b> — ' + f(due.reduce(function (a, i) { return a + remOf(i); }, 0)) + ' ' + cur() + '</div>';
   $('#app').innerHTML =
     '<h2>' + t('month') + '</h2><div class="grid3">' +
@@ -315,7 +323,9 @@ function home() {
     '<div class="card"><div class="row"><button class="btn" onclick="go(\'sales\');newInv(\'S\')">' + t('newSale') + '</button>' +
     '<button class="btn s" onclick="go(\'purch\');newInv(\'P\')">' + t('newPurch') + '</button>' +
     '<button class="btn s" onclick="go(\'exp\')">' + t('newExp') + '</button>' +
-    '<button class="btn s" onclick="payView()">' + t('collect') + '</button></div></div>';
+    '<button class="btn s" onclick="payView()">' + t('collect') + '</button>' +
+    '<button class="btn g" onclick="go(\'pos\')">' + t('posBtn') + '</button></div></div>' +
+    chartHTML();
 }
 
 /* ---------- invoices ---------- */
@@ -541,6 +551,7 @@ function prodForm(id) {
     '<div><label>' + t('sell') + '</label><input id="ps" type="number" step="any" inputmode="decimal" value="' + n(v.sell) + '"></div></div>' +
     '<div class="grid"><div><label>' + t('opening') + '</label><input id="po" type="number" step="any" inputmode="decimal" value="' + n(v.open) + '"></div>' +
     '<div><label>' + t('openingCost') + '</label><input id="poc" type="number" step="any" inputmode="decimal" value="' + n(v.openCost) + '"></div></div>' +
+    '<label><input type="checkbox" id="psvc"' + (v.svc ? ' checked' : '') + '> ' + t('svcItem') + '</label>' +
     '<label>' + t('tax') + '</label><select id="pv"><option value="' + vatR() + '"' + (n(v.vatr) === vatR() ? ' selected' : '') + '>' + f(vatR() * 100) + '%</option><option value="0.14"' + (n(v.vatr) === 0.14 ? ' selected' : '') + '>14%</option><option value="0"' + (n(v.vatr) === 0 ? ' selected' : '') + '>' + t('exempt') + '</option></select>' +
     '<div class="row" style="margin-top:8px"><button class="btn" onclick="saveProd(' + (p ? '\'' + p.id + '\'' : 'null') + ')">' + t('addProd') + '</button>' +
     (p ? '<button class="btn d" onclick="delProd(\'' + p.id + '\')">' + t('del') + '</button>' : '') + '</div></div>';
@@ -549,7 +560,7 @@ function saveProd(id) {
   var code = ($('#pc').value || '').trim(), name = ($('#pn').value || '').trim();
   if (!name) return alert(t('needName'));
   if (code && D.products.some(function (p) { return p.code === code && p.id != id; })) return alert(t('dupCode'));
-  var o = { id: id || uid(), code: code, name: name, unit: $('#pu').value, buy: n($('#pb').value), sell: n($('#ps').value), open: n($('#po').value), openCost: n($('#poc').value), reorder: n($('#pr').value), vatr: n($('#pv').value), openDate: today() };
+  var o = { id: id || uid(), code: code, name: name, unit: $('#pu').value, buy: n($('#pb').value), sell: n($('#ps').value), open: n($('#po').value), openCost: n($('#poc').value), reorder: n($('#pr').value), vatr: n($('#pv').value), svc: $('#psvc').checked, openDate: today() };
   if (id) { var i = D.products.findIndex(function (p) { return p.id == id; }); var old = D.products[i]; o.openDate = old.openDate || today(); D.products[i] = o; }
   else D.products.push(o);
   save(); go('stock');
@@ -1153,6 +1164,88 @@ function printVat() {
     '<tr><td>' + t('inputVat') + '</td><td>' + f(v.inpBase) + '</td><td>' + f(v.inp) + '</td></tr>' +
     '<tr><td><b>' + t('netVat') + '</b></td><td></td><td><b>' + f(v.net) + '</b></td></tr></table></div>';
   window.print();
+}
+
+
+/* ================= نقطة البيع + الرسوم + التنبيهات ================= */
+var pos = { cart: {}, party: '' };
+function walkinClient() {
+  var name = t('walkin');
+  var c = D.clients.find(function (x) { return x.name === name || x.name === 'عميل نقدي' || x.name === 'Walk-in customer'; });
+  if (!c) { c = { id: uid(), name: name, phone: '', vat: '' }; D.clients.push(c); save(); }
+  return c;
+}
+function posView() {
+  var q = (ui.posq || '').toLowerCase();
+  var L = D.products.filter(function (p) { return !q || (p.name + ' ' + (p.code || '')).toLowerCase().indexOf(q) >= 0; });
+  var sm = stockMap(), total = 0, lines = '';
+  Object.keys(pos.cart).forEach(function (pid) {
+    var p = D.products.find(function (x) { return x.id == pid; }); if (!p) return;
+    var qty = pos.cart[pid], line = n(qty * n(p.sell) * (1 + n(p.vatr == null ? vatR() : p.vatr)));
+    total = n(total + line);
+    lines += '<div class="li"><div class="t"><b>' + esc(p.name) + '</b><small>' + f(p.sell) + ' × ' + qty + '</small></div>' +
+      '<div class="row"><button class="btn s sm" onclick="posAdd(\'' + pid + '\',-1)">−</button><b>' + qty + '</b><button class="btn s sm" onclick="posAdd(\'' + pid + '\',1)">+</button><span class="amt">' + f(line) + '</span></div></div>';
+  });
+  $('#app').innerHTML = '<div class="row between"><h2>' + t('pos') + '</h2><button class="btn s sm" onclick="go(\'home\')">' + t('back') + '</button></div>' +
+    '<div class="card"><input placeholder="' + t('search') + '" value="' + esc(ui.posq || '') + '" oninput="ui.posq=this.value;posView()"></div>' +
+    '<div class="card">' + (L.slice(0, 24).map(function (p) {
+      var s = sm[p.id] || { qty: 0 };
+      return '<div class="li" onclick="posAdd(\'' + p.id + '\',1)"><div class="t"><b>' + esc(p.name) + '</b><small>' + f(p.sell) + ' ' + esc(cur()) + ' · ' + (p.svc ? t('service') : t('onHand') + ' ' + f(s.qty)) + '</small></div><button class="btn sm">+</button></div>';
+    }).join('') || '<div class="empty">' + t('noProds') + '</div>') + '</div>' +
+    '<div class="card"><h3>' + t('cart') + '</h3>' + (lines || '<div class="empty">' + t('cartEmpty') + '</div>') +
+    '<div class="row between" style="margin-top:8px"><b>' + t('total') + '</b><b class="amt">' + f(total) + ' ' + esc(cur()) + '</b></div>' +
+    '<div class="row" style="margin-top:8px"><select id="posm" style="flex:1;margin:0"><option>' + t('cash') + '</option><option>' + t('card') + '</option></select>' +
+    '<button class="btn" onclick="posCheckout()">' + t('checkout') + '</button></div></div>';
+}
+function posAdd(pid, d) {
+  pos.cart[pid] = (pos.cart[pid] || 0) + d;
+  if (pos.cart[pid] <= 0) delete pos.cart[pid];
+  posView();
+}
+function posCheckout() {
+  var ids = Object.keys(pos.cart);
+  if (!ids.length) return;
+  var c = walkinClient();
+  var items = ids.map(function (pid) {
+    var p = D.products.find(function (x) { return x.id == pid; });
+    return { d: p.name, pid: pid, q: pos.cart[pid], p: n(p.sell), vat: n(p.vatr == null ? vatR() : p.vatr) };
+  });
+  var inv = { id: uid(), type: 'S', no: '', date: today(), ts: nowISO(), party: c.id, items: items, paid: 0, note: t('pos') };
+  inv.no = 'INV-' + String(++D.seq.S).padStart(4, '0');
+  D.invoices.push(inv);
+  var T = tot(inv);
+  D.payments.push({ id: uid(), invId: inv.id, date: today(), ts: nowISO(), amt: T.total, method: $('#posm').value, note: t('pos') });
+  save();
+  pos = { cart: {}, party: '' };
+  $('#printArea').innerHTML = invDoc(inv);
+  window.print();
+  go('home');
+}
+function last6() {
+  var out = [], d = new Date();
+  for (var i = 5; i >= 0; i--) {
+    var dt = new Date(d.getFullYear(), d.getMonth() - i, 1);
+    var ym = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+    var from = ym + '-01', to = ym + '-31';
+    var m = sums(from, to);
+    out.push({ ym: ym, s: m.s.sub, e: n(m.es), p: m.net });
+  }
+  return out;
+}
+function chartHTML() {
+  var data = last6(), max = 1;
+  data.forEach(function (x) { max = Math.max(max, x.s, x.e, Math.abs(x.p)); });
+  var W = 320, H = 110, bw = W / data.length / 3.2, gap = W / data.length;
+  var bars = '';
+  data.forEach(function (x, i) {
+    var cx = i * gap + gap / 2;
+    bars += '<rect x="' + (cx - bw * 1.5) + '" y="' + (H - (x.s / max) * H) + '" width="' + bw + '" height="' + ((x.s / max) * H) + '" fill="#00a3a8" rx="1"/>';
+    bars += '<rect x="' + (cx - bw * 0.5) + '" y="' + (H - (x.e / max) * H) + '" width="' + bw + '" height="' + ((x.e / max) * H) + '" fill="#b3261e" rx="1"/>';
+    bars += '<text x="' + cx + '" y="' + (H + 12) + '" font-size="7" text-anchor="middle" fill="#5b7186">' + x.ym.slice(5) + '</text>';
+  });
+  return '<div class="card"><h3>' + t('last6') + '</h3><svg viewBox="0 0 ' + W + ' ' + (H + 18) + '" style="width:100%;height:auto;direction:ltr">' + bars + '</svg>' +
+    '<div class="row" style="gap:12px;font-size:12px;color:#5b7186"><span>■ ' + t('salesL') + '</span><span style="color:#b3261e">■ ' + t('expL') + '</span></div>' +
+    '<table style="margin-top:6px">' + data.map(function (x) { return '<tr><td>' + x.ym + '</td><td class="amt">' + f(x.s) + '</td><td class="amt ' + (x.p >= 0 ? 'pos' : 'neg') + '">' + f(x.p) + '</td></tr>'; }).join('') + '</table></div>';
 }
 
 /* ---------- deep links ---------- */
