@@ -2,6 +2,15 @@
 'use strict';
 var K = 'hesabat-data-v1';
 var VATD = 0.15;
+var SUPPORT_WA = '966509384995';   /* رقم واتساب الدعم بالصيغة الدولية بدون + وبدون صفر (افتراضي، بيتغير من الإعدادات) */
+function waNum(s) {           /* تنظيف أي رقم واتساب: يشيل + والرموز والصفر الأول ويفهم الصيغة السعودية المحلية */
+  var p = String(s || '').replace(/[^0-9]/g, '');
+  if (p.slice(0, 2) === '00') p = p.slice(2);
+  p = p.replace(/^0+/, '');
+  if (p.length === 9 && p.charAt(0) === '5') p = '966' + p;
+  return p;
+}
+function supportWa() { return waNum((D && D.co && D.co.support) || SUPPORT_WA); }
 var D = null, tab = 'home', draft = null, ui = { q: '', pstat: '', pv: null, per: null };
 
 /* ---------- i18n ---------- */
@@ -168,6 +177,7 @@ function normalize(d) {
   d.co = d.co || {};
   if (!d.co.vatRate) d.co.vatRate = VATD;
   if (!d.co.cur) d.co.cur = 'SAR';
+  if (d.co.support === undefined || d.co.support === null) d.co.support = SUPPORT_WA;
   ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
   d.seq = d.seq || { S: 0, P: 0 };
   d.lang = d.lang || 'ar';
@@ -176,7 +186,7 @@ function normalize(d) {
 function demoSeed() {
   var t0 = today();
   var d = normalize({
-    co: { name: 'شركة تجريبية', vat: '300000000000003', cur: 'SAR', vatRate: 0.15, cashOpen: 5000 },
+    co: { name: 'شركة تجريبية', vat: '300000000000003', cur: 'SAR', vatRate: 0.15, cashOpen: 5000, support: SUPPORT_WA },
     products: [
       { id: 'dp1', code: 'A-1', name: 'صنف تجريبي أ', unit: 'حبة', buy: 10, sell: 15, open: 50, openCost: 10, reorder: 10, vatr: 0.15, openDate: t0 },
       { id: 'dp2', code: 'A-2', name: 'صنف تجريبي ب', unit: 'حبة', buy: 20, sell: 30, open: 20, openCost: 20, reorder: 5, vatr: 0.15, openDate: t0 }
@@ -993,7 +1003,7 @@ function setView() {
     '<div class="grid"><div><label>' + t('currency') + '</label><input id="cu" value="' + esc(c.cur || 'SAR') + '"></div>' +
     '<div><label>' + t('defaultVat') + ' %</label><input id="cr" type="number" step="any" value="' + n((c.vatRate || VATD) * 100) + '"></div></div>' +
     '<label>' + t('cashOpen') + '</label><input id="ck" type="number" step="any" inputmode="decimal" value="' + n(c.cashOpen) + '">' +
-    '<label>' + t('supportPhone') + '</label><input id="cs" inputmode="tel" value="' + esc(c.support || '') + '">' +
+    '<label>' + t('supportPhone') + '</label><input id="cs" inputmode="tel" value="' + esc(c.support || SUPPORT_WA) + '">' +
     '<div class="row"><button class="btn" onclick="saveCo()">' + t('save') + '</button></div></div>' +
     '<div class="card"><h3>' + t('logoUp') + '</h3>' +
     (c.logo ? '<img src="' + c.logo + '" style="max-height:70px;max-width:100%;display:block;margin-bottom:8px">' : '') +
@@ -1013,7 +1023,7 @@ function saveCo() {
   });
   save(); setView(); alert(t('saved'));
 }
-function setLang(l) { lang = l; D.lang = l; save(); setLangUI(); render(); }
+function setLang(l) { lang = l; D.lang = l; save(); setLangUI(); if (window.SanadFaq) SanadFaq.setLang(l); render(); }
 function upLogo(file) {
   if (!file) return;
   var r = new FileReader();
@@ -1485,20 +1495,29 @@ function subscriptionView() {
   var redeem = MODE === 'account'
     ? '<div class="card"><h3>' + t('redeem') + '</h3><div class="row"><input id="rdc" placeholder="SANAD-XX-XXXX-XXXX-XXXX" style="flex:1;margin:0;direction:ltr" autocapitalize="characters"><button class="btn" onclick="redeemCode()">' + t('redeemBtn') + '</button></div></div>'
     : '<div class="card"><div class="hint">' + t('needLogin') + ' <button class="btn sm" onclick="go(\'account\')">' + t('signUp') + '</button></div></div>';
+  var sl = (window.Sub && window.__stats !== undefined) ? Sub.seatsLeft(window.__stats) : null;
+  var founding = sl === null || sl > 0;
   var cards = plans.map(function (p) {
     var f = (lang === 'ar' ? p.arF : p.enF) || [];
+    var pr = founding ? (p.priceF || p.price) : p.price;
+    var foundingNote = (founding && p.price)
+      ? '<div class="hint" style="margin-top:2px">' + esc(lang === 'ar' ? Sub.FOUNDING.note.ar : Sub.FOUNDING.note.en) +
+        (sl === null ? '' : ' · ' + (lang === 'ar' ? 'فاضل ' + sl + ' مقعد' : sl + ' seats left')) + '</div>' : '';
     return '<div class="card"><div class="row between"><b>' + esc(lang === 'ar' ? p.ar : p.en) + '</b>' +
-      (p.price ? '<span class="amt">' + p.price + ' ' + t('sar') + ' <small style="opacity:.7">/ ' + (p.days > 100 ? t('perYear') : t('perMonth')) + '</small></span>' : '<span class="pill">' + (lang === 'ar' ? 'مجاني' : 'Free') + '</span>') + '</div>' +
+      (p.price ? '<span class="amt">' + pr + ' ' + t('sar') + ' <small style="opacity:.7">/ ' + (p.days > 100 ? t('perYear') : t('perMonth')) + '</small></span>' : '<span class="pill">' + (lang === 'ar' ? 'مجاني' : 'Free') + '</span>') + '</div>' + foundingNote +
       '<ul class="hint" style="margin:8px 0 0;padding-inline-start:18px">' + f.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
       (p.id !== 'free' ? '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="payInfo()">' + t('payBtn') + '</button></div>' : '') + '</div>';
   }).join('');
+  if (window.Sub && window.__stats === undefined) {
+    Sub.getStats().then(function (st) { window.__stats = st || {}; if (tab === 'sub') subscriptionView(); });
+  }
   $('#app').innerHTML = head(t('sub')) + statusCard + redeem +
     '<h3>' + t('plans') + '</h3>' + cards +
     '<div id="paybox"></div>' +
     '<div class="card"><div class="row between"><span class="hint">' + t('admin') + '</span><button class="btn s sm" onclick="go(\'admin\')">' + t('admin') + '</button></div></div>';
 }
 function payInfo() {
-  var phone = String(D.co.support || '').replace(/[^0-9]/g, '');
+  var phone = supportWa();
   $('#paybox').innerHTML = '<div class="card"><h3>' + t('payTitle') + '</h3><div class="hint">' + t('payBody') + '</div>' +
     (phone ? '<a class="btn wa" style="margin-top:8px;display:inline-flex" target="_blank" rel="noopener" href="https://wa.me/' + phone + '?text=' + encodeURIComponent(t('askCode')) + '">' + t('askCode') + '</a>' : '') + '</div>';
 }
@@ -1516,6 +1535,7 @@ async function redeemCode() {
     D.sub = { plan: rec.plan || 'month', start: (D.sub && D.sub.start) || today(), end: Sub.addDays(cur, +rec.days || 30), code: code };
     save();
     if (window.Sub && USER) Sub.writeIndex(USER.uid, USER.email, D.co, D.sub).catch(function () {});
+    if (window.Sub) Sub.bumpActivated().then(function (n) { if (n) window.__stats = { activated: n }; });
     toast(t('redeemOk'));
     subscriptionView();
   } catch (e) { toast(t('redeemBad') + ' (' + e.message + ')'); }

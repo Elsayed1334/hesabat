@@ -4,14 +4,25 @@
 (function (g) {
   var TRIAL_DAYS = 14;
   // مفيش مفتاح إدارة ثابت في الكود: المستخدم بيحدّده أول مرة، وبنخزن الهاش بس.
+  /* الأسعار: باقة المؤسسين لأول ٢٠ عميل مفعّل، وبعدها السعر العادي.
+     العدّاد بيقرا sanad_stats/global (عام للقراءة) وبيزيد مرة مع كل كود تفعيل. */
+  var FOUNDING = {
+    seats: 20,
+    note: { ar: 'سعر المؤسسين — بيرتفع بعد أول ٢٠ عميل', en: 'Founding price — rises after the first 20 customers' }
+  };
   var PLANS = [
-    { id: 'free', ar: 'ضيف (مجاني)', en: 'Guest (free)', price: 0, days: 0,
+    { id: 'free', ar: 'ضيف (مجاني)', en: 'Guest (free)', price: 0, priceF: 0, days: 0,
       arF: ['تجرّب البرنامج كله', 'بيانات تجريبية في الذاكرة', 'مفيش حفظ — بتتصفّر مع إعادة التحميل'], enF: ['Try the whole app', 'Demo data in memory', 'Nothing is saved — resets on reload'] },
-    { id: 'month', ar: 'شهري', en: 'Monthly', price: 29, days: 30,
+    { id: 'month', ar: 'شهري', en: 'Monthly', price: 79, priceF: 49, days: 30,
       arF: ['شركة كاملة على حسابك', 'حفظ ومزامنة على كل الأجهزة', 'فواتير ومخزون وتقارير وضريبة', 'دعم على واتساب'], enF: ['Full company on your account', 'Saved and synced on all devices', 'Invoices, inventory, reports, VAT', 'WhatsApp support'] },
-    { id: 'year', ar: 'سنوي', en: 'Yearly', price: 249, days: 365,
-      arF: ['كل اللي في الشهري', 'وفّر ٢٨٪ مقارنة بالشهري', 'أولوية في الدعم'], enF: ['Everything in Monthly', 'Save 28% vs monthly', 'Priority support'] }
+    { id: 'year', ar: 'سنوي', en: 'Yearly', price: 699, priceF: 399, days: 365,
+      arF: ['كل اللي في الشهري', 'وفّر ٢٦٪ مقارنة بالشهري (٣٢٪ بسعر المؤسسين)', 'أولوية في الدعم'], enF: ['Everything in Monthly', 'Save 26% vs monthly (32% at the founding price)', 'Priority support'] }
   ];
+  var FB_PROJ = 'itqan-ifrs', FB_KEY = 'AIzaSyCWFxI-jWaO6XjdHCC8AAb780wjeWThg8U';
+  function seatsLeft(stats) {
+    var used = stats && +stats.activated ? +stats.activated : 0;
+    return Math.max(0, FOUNDING.seats - used);
+  }
   function sha256(s) {
     return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (b) {
       return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('00' + x.toString(16)).slice(-2); }).join('');
@@ -23,6 +34,22 @@
     return d.toISOString().slice(0, 10);
   }
   function planById(id) { return PLANS.filter(function (p) { return p.id === id; })[0] || null; }
+  function priceFor(p, stats) { return (seatsLeft(stats) > 0 || !stats) ? (p.priceF || p.price) : p.price; }
+  async function getStats() {          /* قراءة عامة بدون تسجيل دخول (لصفحة الأسعار) */
+    try {
+      var r = await fetch('https://firestore.googleapis.com/v1/projects/' + FB_PROJ + '/databases/(default)/documents/sanad_stats/global?key=' + FB_KEY);
+      if (!r.ok) return null;
+      return parseDoc(await r.json());
+    } catch (e) { return null; }
+  }
+  async function bumpActivated() {     /* +١ لكل كود تفعيل بيتستهلك = شركة مفعّلة */
+    try {
+      var doc = await SanadAuth.fs('GET', 'sanad_stats/global');
+      var cur = doc ? (+parseDoc(doc).activated || 0) : 0;
+      await SanadAuth.fs('PATCH', 'sanad_stats/global', { fields: { activated: fsVal(cur + 1) } });
+      return cur + 1;
+    } catch (e) { return null; }
+  }
   function state(sub) {
     if (!sub) return { code: 'none' };
     if (sub.plan === 'legacy') return { code: 'legacy', plan: 'legacy' };
@@ -54,7 +81,8 @@
     return out;
   }
   g.Sub = {
-    TRIAL_DAYS: TRIAL_DAYS, PLANS: PLANS,
+    TRIAL_DAYS: TRIAL_DAYS, PLANS: PLANS, FOUNDING: FOUNDING,
+    seatsLeft: seatsLeft, priceFor: priceFor, getStats: getStats, bumpActivated: bumpActivated,
     sha256: sha256, addDays: addDays, planById: planById, state: state, newCode: newCode,
     parseDoc: parseDoc, fsVal: fsVal,
     async hash(key) { return sha256(String(key || '').trim()); },

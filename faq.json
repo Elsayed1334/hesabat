@@ -1,0 +1,432 @@
+{
+  "_note": "كل أسئلة وأجوبة مساعد سند هنا. عدّل من الملف ده من غير ما تلمس الكود. لو غيّرت الأسعار لازم تعدّلها هنا وفي sub.js وpricing.html مع بعض. support.whatsapp بالصيغة الدولية بدون + وبدون صفر.",
+  "support": {
+    "whatsapp": "966509384995",
+    "display_ar": "٠٥٠٩٣٨٤٩٩٥",
+    "display_en": "+966 50 938 4995"
+  },
+  "greet": {
+    "ar": "أهلاً أنا مساعد سند. اسألني عن البرنامج، الباقات، التجربة المجانية، التفعيل، أو نقل البيانات.",
+    "en": "Hi I'm the Sanad assistant. Ask me about the app, plans, free trial, activation, or moving your data."
+  },
+  "starters": [
+    "what",
+    "pricing",
+    "trial",
+    "activate",
+    "migrate"
+  ],
+  "items": [
+    {
+      "id": "what",
+      "q": {
+        "ar": "إيه هو سند؟",
+        "en": "What is Sanad?"
+      },
+      "a": {
+        "ar": "سند برنامج محاسبي عربي بيشتغل على المتصفح: فواتير بيع وشراء بضريبة القيمة المضافة ورمز QR، أصناف ومخزون، عملاء وموردين، مصروفات، كشوف حساب، محاسبة كاملة (قيود، يومية، أستاذ، ميزان مراجعة، قوائم مالية، إقرار ضريبة شهري)، نقطة بيع وتقارير. شغال على الموبايل والكمبيوتر، وبيشتغل بدون إنترنت.",
+        "en": "Sanad is an Arabic accounting app that runs in the browser: sales and purchase invoices with VAT and a QR code, items and stock, customers and suppliers, expenses, statements, full bookkeeping (journal, ledger, trial balance, financial statements, monthly VAT return), a point of sale and reports. Works on phone and desktop, and works offline."
+      },
+      "kw": [
+        "سند",
+        "برنامج",
+        "ايه",
+        "شنو",
+        "تعريف",
+        "محاسبي",
+        "محاسبه",
+        "about",
+        "sanad",
+        "app",
+        "what",
+        "software",
+        "system"
+      ]
+    },
+    {
+      "id": "pricing",
+      "q": {
+        "ar": "الباقات والأسعار كام؟",
+        "en": "What are the plans and prices?"
+      },
+      "a": {
+        "ar": "في ٣ باقات: ضيف مجاني (تجربة بدون حفظ)، وباقة المؤسسين لأول ٢٠ عميل بـ٤٩ ر.س شهري أو ٣٩٩ ر.س سنوي (وفّر ٣٢٪)، وبعد أول ٢٠ عميل السعر العادي ٧٩ ر.س شهري أو ٦٩٩ ر.س سنوي (وفّر ٢٦٪). سعر المؤسسين بيرتفع بعد أول ٢٠ عميل مفعّل، والتفاصيل والعدّاد في صفحة الأسعار.",
+        "en": "Three plans: free guest (try without saving), a founding plan for the first 20 customers at SAR 49/month or SAR 399/year (save 32%), and after the first 20 the regular price of SAR 79/month or SAR 699/year (save 26%). The founding price rises after the first 20 activated customers; details and the live counter are on the pricing page."
+      },
+      "link": {
+        "href": "./pricing.html",
+        "ar": "افتح صفحة الأسعار",
+        "en": "Open pricing page"
+      },
+      "kw": [
+        "سعر",
+        "اسعار",
+        "بكام",
+        "كام",
+        "باقة",
+        "باقات",
+        "شهري",
+        "سنوي",
+        "اشتراك",
+        "تكلفة",
+        "price",
+        "prices",
+        "cost",
+        "plan",
+        "plans",
+        "subscription",
+        "monthly",
+        "yearly",
+        "much",
+        "charge",
+        "fees",
+        "fee"
+      ]
+    },
+    {
+      "id": "trial",
+      "q": {
+        "ar": "التجربة المجانية إزاي؟",
+        "en": "How does the free trial work?"
+      },
+      "a": {
+        "ar": "١٤ يوم كامل بكل المميزات ومن غير أي دفع، بتبدأ أول ما تعمل حساب. بعد الـ١٤ يوم الحساب بيفتح بوضع قراءة بس — بياناتك بتفضل موجودة ومش بتتمسح، وتقدر تفعّل بكود في أي وقت.",
+        "en": "14 full days with every feature, free, starting when you create an account. After the 14 days the account opens in read-only mode: your data stays and is never deleted, and you can activate with a code at any time."
+      },
+      "kw": [
+        "تجربة",
+        "تجريبي",
+        "مجاني",
+        "مجانا",
+        "14",
+        "اربعتاشر",
+        "trial",
+        "free",
+        "demo",
+        "14-day"
+      ]
+    },
+    {
+      "id": "activate",
+      "q": {
+        "ar": "إزاي أفعّل كود التفعيل؟",
+        "en": "How do I activate a code?"
+      },
+      "a": {
+        "ar": "من جوه البرنامج: الحساب ← الاشتراك ← «عندي كود تفعيل» ← الصق الكود واضغط تفعيل. الكود بيتستخدم مرة واحدة، ومدته بتتضاف على آخر مدة اشتراكك. لو مفيش كود، اضغط «اطلب كود التفعيل» وهنبعتلك على واتساب.",
+        "en": "Inside the app: Account → Subscription → \"I have an activation code\" → paste the code and tap activate. A code is single-use and its period is added to the end of your current subscription. No code yet? Tap \"Ask for an activation code\" and we'll send one on WhatsApp."
+      },
+      "kw": [
+        "كود",
+        "كودات",
+        "تفعيل",
+        "رمز",
+        "اتيفيت",
+        "code",
+        "activate",
+        "activation",
+        "redeem",
+        "voucher",
+        "key"
+      ]
+    },
+    {
+      "id": "guest",
+      "q": {
+        "ar": "إيه الفرق بين الضيف والحساب؟",
+        "en": "What's the difference between guest and an account?"
+      },
+      "a": {
+        "ar": "الضيف: بتجرّب البرنامج كله ببيانات تجريبية في الذاكرة — مفيش حفظ، وأي إعادة تحميل بترجّعك من الأول. الحساب: بيحفظ بياناتك على حسابك وبيزامنها على كل أجهزتك، وبيشيل ١٤ يوم تجربة. تقدر تعمل حساب في أي وقت وبيانات الجهاز بتتنقل معاك.",
+        "en": "Guest: try the whole app with demo data held in memory — nothing is saved, and a reload starts over. Account: your data is saved to your account, synced across your devices, and includes the 14-day trial. You can create an account any time and the data on the device moves with you."
+      },
+      "kw": [
+        "ضيف",
+        "حساب",
+        "فرق",
+        "تسجيل",
+        "دخول",
+        "guest",
+        "account",
+        "difference",
+        "login",
+        "signup",
+        "sign",
+        "register"
+      ]
+    },
+    {
+      "id": "migrate",
+      "q": {
+        "ar": "إزاي أنقل بياناتي؟",
+        "en": "How do I move my data?"
+      },
+      "a": {
+        "ar": "لو عندك بيانات محفوظة على الجهاز من قبل الحساب، البرنامج بينقلها تلقائي أول مرة تدخل بحساب. وللنقل بين جهازين: الإعدادات ← النسخ الاحتياطي ← «تنزيل نسخة احتياطية» على الجهاز القديم، وبعدين في الجهاز الجديد «استرجاع» واختار نفس الملف. نفس الطريقة تنقلك من أي برنامج تاني بعد ما تطلع بياناته Excel/CSV وتستوردها من شاشة الأصناف.",
+        "en": "If you have data saved on this device from before creating an account, it moves over automatically the first time you sign in. Between two devices: Settings → Backup → \"Download backup\" on the old device, then \"Restore\" on the new one and pick the same file. The same route moves you from another app once you export it as Excel/CSV and import it from the items screen."
+      },
+      "kw": [
+        "نقل",
+        "انقل",
+        "نقلبيانات",
+        "استيراد",
+        "تصدير",
+        "جهاز",
+        "migrate",
+        "transfer",
+        "import",
+        "export",
+        "move",
+        "device",
+        "excel",
+        "csv"
+      ]
+    },
+    {
+      "id": "backup",
+      "q": {
+        "ar": "النسخ الاحتياطي إزاي؟",
+        "en": "How does backup work?"
+      },
+      "a": {
+        "ar": "من الإعدادات ← النسخ الاحتياطي: «تنزيل نسخة احتياطية» بينزّل ملف JSON فيه كل بياناتك (فواتير، أصناف، عملاء، قيود، إعدادات)، و«استرجاع» بيرجّع الملف ده. اعمل نسخة بشكل دوري وقبل أي تحديث مهم.",
+        "en": "Settings → Backup: \"Download backup\" saves a JSON file with all your data (invoices, items, customers, entries, settings), and \"Restore\" loads it back. Take one regularly and before any major update."
+      },
+      "kw": [
+        "نسخ",
+        "نسخة",
+        "احتياطي",
+        "باك",
+        "باكاب",
+        "استرجاع",
+        "حفظ",
+        "backup",
+        "restore",
+        "json",
+        "save",
+        "download"
+      ]
+    },
+    {
+      "id": "zatca",
+      "q": {
+        "ar": "هل سند معتمد من هيئة الزكاة والضريبة؟",
+        "en": "Is Sanad ZATCA-certified?"
+      },
+      "a": {
+        "ar": "لأ. سند مش حل فوترة إلكترونية معتمد من هيئة الزكاة والضريبة والجمارك، ومش مربوط بالمرحلة الثانية من الفوترة الإلكترونية. الفاتورة بتطلع ببيانات الضريبة ورمز QR بصيغة المرحلة الأولى، لكن الفاتورة الضريبية النظامية لازم تطلع من نظام معتمد، والالتزام بمتطلبات الهيئة مسؤولية المستخدم.",
+        "en": "No. Sanad is not a ZATCA-certified e-invoicing solution and is not connected to e-invoicing phase 2. Invoices carry VAT data and a phase-1 format QR code, but statutory tax invoices must be issued from an approved system, and compliance with ZATCA requirements remains the user's responsibility."
+      },
+      "kw": [
+        "هيئة",
+        "زكاة",
+        "ضريبة",
+        "معتمد",
+        "امتثال",
+        "فاتورةالكترونية",
+        "zatca",
+        "certified",
+        "einvoicing",
+        "compliance",
+        "tax",
+        "authority"
+      ]
+    },
+    {
+      "id": "qr",
+      "q": {
+        "ar": "رمز QR في الفاتورة؟",
+        "en": "What is the QR code on the invoice?"
+      },
+      "a": {
+        "ar": "الفاتورة بتطلع برمز QR بصيغة المرحلة الأولى من هيئة الزكاة (اسم البائع، الرقم الضريبي، وقت الإصدار، الإجمالي، الضريبة). الرمز بيتولّد جوه البرنامج على جهازك، مفيش أي اتصال بسيرفر.",
+        "en": "Each invoice prints with a phase-1 ZATCA format QR code (seller name, VAT number, issue time, total, VAT). The code is generated inside the app on your device, with no server call."
+      },
+      "kw": [
+        "qr",
+        "رمز",
+        "باركود",
+        "barcode",
+        "كوود"
+      ]
+    },
+    {
+      "id": "support",
+      "q": {
+        "ar": "إزاي أتواصل مع الدعم؟",
+        "en": "How do I reach support?"
+      },
+      "a": {
+        "ar": "الدعم على واتساب: ٠٥٠٩٣٨٤٩٩٥ (دولي +966509384995). بنرد على أسئلة الباقات والتفعيل والمشاكل التقنية.",
+        "en": "Support is on WhatsApp: +966 50 938 4995. We answer questions about plans, activation and technical issues."
+      },
+      "wa": true,
+      "kw": [
+        "دعم",
+        "واتساب",
+        "تواصل",
+        "رقم",
+        "مساعدة",
+        "support",
+        "whatsapp",
+        "contact",
+        "help",
+        "number",
+        "واتس",
+        "واتسأب"
+      ]
+    },
+    {
+      "id": "privacy",
+      "q": {
+        "ar": "بياناتي فين؟ بتتبعت لأي جهة؟",
+        "en": "Where is my data? Is it shared?"
+      },
+      "a": {
+        "ar": "في وضع الضيف البيانات في ذاكرة المتصفح بس. في الحساب بتتحفظ على حسابك في قاعدة بيانات Firebase وبتتزامن بين أجهزتك. مفيش بيع أو مشاركة لأي بيانات مع أي جهة، ومفيش إعلانات جوه البرنامج.",
+        "en": "In guest mode the data lives in browser memory only. With an account it's saved to your account in Firebase and synced across your devices. Nothing is sold or shared with anyone, and there are no ads inside the app."
+      },
+      "kw": [
+        "خصوصية",
+        "بياناتي",
+        "امان",
+        "امن",
+        "سحابة",
+        "سيرفر",
+        "privacy",
+        "secure",
+        "cloud",
+        "server",
+        "ads",
+        "advertising",
+        "share",
+        "stored",
+        "store",
+        "privacy"
+      ]
+    },
+    {
+      "id": "install",
+      "q": {
+        "ar": "فيه تطبيق أندرويد أو آيفون؟",
+        "en": "Is there an Android or iPhone app?"
+      },
+      "a": {
+        "ar": "سند بيتثبت كتطبيق من المتصفح: افتحه واختار «إضافة إلى الشاشة الرئيسية» من قائمة المتصفح — هيظهر كأيقونة على موبايلك ويفتح بدون إنترنت. مفيش نسخة على جوجل بلاي أو آب ستور لسه.",
+        "en": "Sanad installs from the browser: open it and choose \"Add to Home Screen\" from the browser menu — it appears as an icon on your phone and opens offline. There is no Play Store or App Store build yet."
+      },
+      "kw": [
+        "اندرويد",
+        "ايفون",
+        "تطبيق",
+        "تحميل",
+        "تثبيت",
+        "android",
+        "iphone",
+        "ios",
+        "app",
+        "install",
+        "pwa",
+        "play",
+        "store",
+        "phone",
+        "mobile",
+        "موبايل",
+        "جوال",
+        "تليفون",
+        "تحميلالبرنامج"
+      ]
+    },
+    {
+      "id": "features",
+      "q": {
+        "ar": "البرنامج بيعمل إيه بالظبط؟",
+        "en": "What exactly does the app do?"
+      },
+      "a": {
+        "ar": "فواتير بيع وشراء بالضريبة وQR وطباعة PDF وإرسال واتساب، مدفوعات جزئية وكشوف حساب وأعمار ديون، أصناف ومخزون وحد إعادة طلب وجرد، عملاء وموردين، مصروفات، محاسبة كاملة (قيود ويومية وأستاذ وميزان مراجعة وقائمة دخل وميزانية وتدفقات نقدية)، إقرار ضريبة القيمة المضافة الشهري، نقطة بيع، رسوم بيانية وتنبيهات، ونسخ احتياطي واسترجاع.",
+        "en": "Sales and purchase invoices with VAT, QR, PDF print and WhatsApp send; partial payments, statements and aging; items, stock, reorder levels and counts; customers and suppliers; expenses; full bookkeeping (entries, journal, ledger, trial balance, income statement, balance sheet, cash flow); monthly VAT return; point of sale; charts and alerts; backup and restore."
+      },
+      "kw": [
+        "مميزات",
+        "ميزات",
+        "بيعمل",
+        "وظائف",
+        "features",
+        "feature",
+        "does",
+        "includes",
+        "what"
+      ]
+    },
+    {
+      "id": "expire",
+      "q": {
+        "ar": "لو الاشتراك خلص بياناتي بتضيع؟",
+        "en": "Do I lose data when the subscription ends?"
+      },
+      "a": {
+        "ar": "لأ، مفيش أي حذف. بعد انتهاء الاشتراك البرنامج بيفتح بوضع قراءة بس: تشوف وتطبع وتنزّل نسخة احتياطية، لكن مش هتضيف أو تعدّل لحد ما تفعّل. بياناتك بتفضل زي ما هي.",
+        "en": "No, nothing is deleted. After the subscription ends the app opens read-only: you can view, print and download a backup, but not add or edit until you activate. Your data stays as it is."
+      },
+      "kw": [
+        "خلص",
+        "انتهى",
+        "انتهاء",
+        "ضياع",
+        "حذف",
+        "قراءة",
+        "expire",
+        "expired",
+        "lose",
+        "lost",
+        "delete",
+        "readonly",
+        "read"
+      ]
+    },
+    {
+      "id": "lang",
+      "q": {
+        "ar": "فيه نسخة إنجليزية؟",
+        "en": "Is there an English version?"
+      },
+      "a": {
+        "ar": "أيوه، البرنامج عربي وإنجليزي بالكامل، والواجهة بتتحول من زرار EN/ع في أعلى الصفحة، وبتفضل محفوظة معاك.",
+        "en": "Yes, the app is fully Arabic and English. Switch with the EN/ع button at the top of the page, and your choice is remembered."
+      },
+      "kw": [
+        "انجليزي",
+        "عربي",
+        "لغة",
+        "english",
+        "arabic",
+        "language",
+        "translate"
+      ]
+    },
+    {
+      "id": "multi",
+      "q": {
+        "ar": "أقدر أشتغل على أكتر من شركة أو فرع؟",
+        "en": "Can I use more than one company or branch?"
+      },
+      "a": {
+        "ar": "حاليًا الحساب الواحد = شركة واحدة. تعدد الشركات والفروع في الخطة، ولو محتاجه دلوقتي كلّمنا على واتساب نقولك البديل المناسب.",
+        "en": "For now one account is one company. Multi-company and multi-branch are planned; if you need it today, message us on WhatsApp and we'll suggest the best option."
+      },
+      "wa": true,
+      "kw": [
+        "شركة",
+        "شركات",
+        "فرع",
+        "فروع",
+        "company",
+        "companies",
+        "branch",
+        "branches",
+        "multi"
+      ]
+    }
+  ]
+}

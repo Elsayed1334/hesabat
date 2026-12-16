@@ -21,6 +21,15 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // عدّاد المؤسسين: قراءة عامة (صفحة الأسعار بتعرض «فاضل كام مقعد» من غير تسجيل دخول)،
+    // والزيادة بتحصل مرة واحدة مع كل كود تفعيل. العدّاد تسويقي — مش بوابة أمان.
+    match /sanad_stats/{doc} {
+      allow get, list: if true;
+      allow create, update: if request.auth != null
+                            && request.resource.data.activated is int;
+      allow delete: if false;
+    }
+
     // أكواد التفعيل: قراءة لأي مستخدم مسجّل، وإنشاء بشكل سليم فقط،
     // وتحديث مرة واحدة لتسجيل مين استخدم الكود وامتى.
     // ملاحظة: توليد الأكواد محمي بمفتاح الإدارة على العميل — الحماية الكاملة محتاجة Cloud Functions.
