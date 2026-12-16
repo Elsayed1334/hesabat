@@ -60,7 +60,7 @@ var I = {
     cashOpen: 'رصيد افتتاحي نقدي (صندوق/بنك)', supportPhone: 'رقم واتساب الدعم (للدفع والتفعيل)',
     pricesInc: 'الأسعار شاملة الضريبة', pricesIncHint: 'لو مفعّل: السعر اللي بتدخله هو الإجمالي والضريبة بتتستخرج منه. لو مقفول: الضريبة بتتضاف فوق السعر.',
     taxMode: 'نظام الضريبة', excl: 'غير شاملة الضريبة',
-    returns: 'المرتجعات', srL: 'مرتجع بيع', prL: 'مرتجع شراء', newSR: '+ مرتجع بيع', newPR: '+ مرتجع شراء', returnNo: 'رقم المرتجع', reason: 'السبب', refundM: 'طريقة رد المبلغ', refundTo: 'طريقة التسوية', fromInv: 'من الفاتورة', retFromInv: 'مرتجع من الفاتورة', warehouse: 'المستودع', jvNo: 'رقم القيد', voucherNo: 'رقم السند', actions3: 'الإجراءات', vouchers: 'السندات', rv: 'سند قبض', pv: 'سند صرف', newRV: '+ سند قبض', newPV: '+ سند صرف', receivedFrom: 'استلمنا من', paidTo: 'دفعنا إلى', amountWords: 'المبلغ بالحروف', only: 'فقط', noOther: 'لا غير', preparedBy: 'المحاسب', receivedBy: 'المستلم', approvedBy: 'المدير', actions2: 'حفظ وطباعة', needAmount: 'اكتب مبلغ صحيح', jvManual: 'قيد يومية يدوي', jvNew: '+ قيد يدوي', lines: 'الأسطر', line: 'سطر', needLines: 'أضف سطرين على الأقل بحساب ومبلغ', needBalanced: 'القيد مش متوازن: المدين لازم يساوي الدائن',
+    costCenters: 'مراكز التكلفة', cc: 'مركز التكلفة', ccName: 'اسم المركز الجديد', ccNone: 'بدون مركز', ccRev: 'الإيرادات', ccExp: 'المصروفات', ccNet: 'الصافي', ccHint: 'المركز بيتحدد على الفواتير والمصروفات والسندات والقيود، والتقرير بيجمع الإيراد والمصروف لكل مركز.', returns: 'المرتجعات', srL: 'مرتجع بيع', prL: 'مرتجع شراء', newSR: '+ مرتجع بيع', newPR: '+ مرتجع شراء', returnNo: 'رقم المرتجع', reason: 'السبب', refundM: 'طريقة رد المبلغ', refundTo: 'طريقة التسوية', fromInv: 'من الفاتورة', retFromInv: 'مرتجع من الفاتورة', warehouse: 'المستودع', jvNo: 'رقم القيد', voucherNo: 'رقم السند', actions3: 'الإجراءات', vouchers: 'السندات', rv: 'سند قبض', pv: 'سند صرف', newRV: '+ سند قبض', newPV: '+ سند صرف', receivedFrom: 'استلمنا من', paidTo: 'دفعنا إلى', amountWords: 'المبلغ بالحروف', only: 'فقط', noOther: 'لا غير', preparedBy: 'المحاسب', receivedBy: 'المستلم', approvedBy: 'المدير', actions2: 'حفظ وطباعة', needAmount: 'اكتب مبلغ صحيح', jvManual: 'قيد يومية يدوي', jvNew: '+ قيد يدوي', lines: 'الأسطر', line: 'سطر', needLines: 'أضف سطرين على الأقل بحساب ومبلغ', needBalanced: 'القيد مش متوازن: المدين لازم يساوي الدائن',
     quoteNo: 'رقم العرض', convertedTo: 'اتحوّل لفاتورة', convertedShort: 'محوّل', quotes: 'عروض الأسعار', quote: 'عرض سعر', newQ: '+ عرض سعر', validUntil: 'صالح حتى', convertToInv: 'تحويل لفاتورة', converted: 'اتحول لفاتورة', openQ: 'مفتوح', wonQ: 'مقبول', lostQ: 'مرفوض',
     payM: 'طريقة الدفع', payMethods: 'طرق الدفع', addPM: '+ طريقة', remain: 'الباقي', onCredit: 'آجل',
     branch: 'الفرع', branches: 'الفروع', wh: 'المستودع', warehouses: 'المستودعات', transfer: 'تحويل بين المستودعات',
@@ -146,7 +146,7 @@ var I = {
     cashOpen: 'Opening cash (cash/bank)', supportPhone: 'Support WhatsApp number (payments/activation)',
     pricesInc: 'Prices include VAT', pricesIncHint: 'When on: the price you type is the total and VAT is extracted from it. When off: VAT is added on top.',
     taxMode: 'Tax mode', excl: 'VAT excluded',
-    returns: 'Returns', srL: 'Sales return', prL: 'Purchase return', newSR: '+ Sales return', newPR: '+ Purchase return', returnNo: 'Return no', reason: 'Reason', refundM: 'Refund method', refundTo: 'Settlement method', fromInv: 'From invoice', retFromInv: 'Return from invoice', warehouse: 'Warehouse', jvNo: 'Journal no', voucherNo: 'Voucher no', actions3: 'Actions', vouchers: 'Vouchers', rv: 'Receipt voucher', pv: 'Payment voucher', newRV: '+ Receipt voucher', newPV: '+ Payment voucher', receivedFrom: 'Received from', paidTo: 'Paid to', amountWords: 'Amount in words', only: 'Only', noOther: '', preparedBy: 'Accountant', receivedBy: 'Received by', approvedBy: 'Manager', actions2: 'Save and print', needAmount: 'Enter a valid amount', jvManual: 'Manual journal entry', jvNew: '+ Journal entry', lines: 'Lines', line: 'Line', needLines: 'Add at least two lines with an account and amount', needBalanced: 'Entry is not balanced: debit must equal credit',
+    costCenters: 'Cost centers', cc: 'Cost center', ccName: 'New center name', ccNone: 'No center', ccRev: 'Revenue', ccExp: 'Expenses', ccNet: 'Net', ccHint: 'A center is set on invoices, expenses, vouchers and journal lines; this report totals revenue and expenses per center.', returns: 'Returns', srL: 'Sales return', prL: 'Purchase return', newSR: '+ Sales return', newPR: '+ Purchase return', returnNo: 'Return no', reason: 'Reason', refundM: 'Refund method', refundTo: 'Settlement method', fromInv: 'From invoice', retFromInv: 'Return from invoice', warehouse: 'Warehouse', jvNo: 'Journal no', voucherNo: 'Voucher no', actions3: 'Actions', vouchers: 'Vouchers', rv: 'Receipt voucher', pv: 'Payment voucher', newRV: '+ Receipt voucher', newPV: '+ Payment voucher', receivedFrom: 'Received from', paidTo: 'Paid to', amountWords: 'Amount in words', only: 'Only', noOther: '', preparedBy: 'Accountant', receivedBy: 'Received by', approvedBy: 'Manager', actions2: 'Save and print', needAmount: 'Enter a valid amount', jvManual: 'Manual journal entry', jvNew: '+ Journal entry', lines: 'Lines', line: 'Line', needLines: 'Add at least two lines with an account and amount', needBalanced: 'Entry is not balanced: debit must equal credit',
     quoteNo: 'Quotation no', convertedTo: 'Converted to invoice', convertedShort: 'Converted', quotes: 'Quotations', quote: 'Quotation', newQ: '+ Quotation', validUntil: 'Valid until', convertToInv: 'Convert to invoice', converted: 'Converted', openQ: 'Open', wonQ: 'Accepted', lostQ: 'Declined',
     payM: 'Payment method', payMethods: 'Payment methods', addPM: '+ Method', remain: 'Balance due', onCredit: 'On credit',
     branch: 'Branch', branches: 'Branches', wh: 'Warehouse', warehouses: 'Warehouses', transfer: 'Transfer between warehouses',
@@ -205,7 +205,7 @@ function normalize(d) {
   if (!d.co.vatRate) d.co.vatRate = VATD;
   if (!d.co.cur) d.co.cur = 'SAR';
   if (d.co.support === undefined || d.co.support === null) d.co.support = SUPPORT_WA;
-  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes', 'vouchers', 'journals', 'returns'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
+  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes', 'vouchers', 'journals', 'returns', 'costCenters'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
   d.seq = d.seq || { S: 0, P: 0 };
   if (d.seq.Q === undefined) d.seq.Q = 0;
   ['RV', 'PV', 'JV', 'SR', 'PR'].forEach(function (k) { if (d.seq[k] === undefined) d.seq[k] = 0; });
@@ -742,6 +742,7 @@ function invForm() {
       parties.map(function (x) { return '<option value="' + x.id + '"' + (x.id == d.party ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
       '<div class="grid"><div><label>' + t(d.type === 'Q' ? 'quoteNo' : 'no') + '</label><input value="' + esc(d.no) + '" placeholder="' + t('noAuto') + '" onchange="draft.no=this.value"></div>' +
       '<div><label>' + t('date') + '</label><input type="date" value="' + d.date + '" onchange="draft.date=this.value"></div></div>' +
+      ((D.costCenters || []).length ? '<label>' + t('cc') + '</label><select onchange="draft.cc=this.value">' + ccOptions(d.cc) + '</select>' : '') +
       (d.type === 'Q' ? '<label>' + t('validUntil') + '</label><input type="date" value="' + (d.valid || '') + '" onchange="draft.valid=this.value">' : '') +
       (D.branches.length > 1 ? '<label>' + t('branch') + '</label><select onchange="draft.branch=this.value">' + D.branches.map(function (b) { return '<option value="' + b.id + '"' + (b.id === (d.branch || D.co.branch) ? ' selected' : '') + '>' + esc(lang === 'ar' ? b.name : (b.nameEn || b.name)) + '</option>'; }).join('') + '</select>' : '') +
     '</div>' +
@@ -1274,6 +1275,7 @@ function expView() {
     '<div><label>' + t('expCat') + '</label><select id="ec">' + cats.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></div></div>' +
     (D.branches.length > 1 ? '<label>' + t('branch') + '</label><select id="ebr">' + D.branches.map(function (b) { return '<option value="' + b.id + '"' + (b.id === D.co.branch ? ' selected' : '') + '>' + esc(lang === 'ar' ? b.name : (b.nameEn || b.name)) + '</option>'; }).join('') + '</select>' : '') +
     '<label>' + t('expDesc') + '</label><input id="ex">' +
+    ((D.costCenters || []).length ? '<label>' + t('cc') + '</label><select id="ecc">' + ccOptions('') + '</select>' : '') +
     '<label>' + t('expAmt') + '</label><input id="ea" type="number" step="any" inputmode="decimal">' +
     '<label><input type="checkbox" id="ev" checked> ' + t('vatRate') + ' ' + f(vatR() * 100) + '%</label>' +
     '<button class="btn" onclick="addExp()">' + t('addExp') + '</button></div>' +
@@ -1286,7 +1288,7 @@ function expView() {
 function addExp() {
   if (window.Roles && !Roles.guard('write')) return;
   var a = n($('#ea').value); if (!a) return alert(t('needItems'));
-  D.expenses.push({ id: uid(), date: $('#ed').value, cat: $('#ec').value, desc: $('#ex').value, amt: a, vat: $('#ev').checked, branch: ($('#ebr') ? $('#ebr').value : (D.co.branch || '')) });
+  D.expenses.push({ id: uid(), date: $('#ed').value, cat: $('#ec').value, desc: $('#ex').value, amt: a, vat: $('#ev').checked, branch: ($('#ebr') ? $('#ebr').value : (D.co.branch || '')), cc: ($('#ecc') ? $('#ecc').value : '') });
   if (window.Roles) Roles.log(Roles.T('actions').save, $('#ec').value + ' ' + a);
   save(); expView();
 }
@@ -1520,6 +1522,38 @@ function expAcc(cat) {
   ACC[code] = ACC[code] || { ar: cat, en: (I.en.cats[i] || cat), t: 'exp' };
   return code;
 }
+function ccName(id) { var c = (D.costCenters || []).filter(function (x) { return x.id === id; })[0]; return c ? c.name : ''; }
+function ccOptions(sel) {
+  return '<option value="">' + t('ccNone') + '</option>' + (D.costCenters || []).map(function (c) {
+    return '<option value="' + c.id + '"' + (c.id === sel ? ' selected' : '') + '>' + esc(c.name) + '</option>';
+  }).join('');
+}
+function addCC() {
+  var el = $('#ccn'), v = el ? (el.value || '').trim() : '';
+  if (!v) return;
+  D.costCenters.push({ id: uid(), name: v });
+  save(); accView('cc');
+}
+function delCC(id) {
+  if (!confirm(t('confirmDel'))) return;
+  D.costCenters = D.costCenters.filter(function (c) { return c.id !== id; });
+  save(); accView('cc');
+}
+function ccReport(from, to) {
+  var E = entries(from, to), m = {};
+  function row(k) { if (!m[k]) m[k] = { id: k, rev: 0, exp: 0 }; return m[k]; }
+  E.forEach(function (e) {
+    var k = e.cc || '';
+    e.lines.forEach(function (l) {
+      var tp = (ACC[l.acc] || {}).t;
+      if (tp === 'rev') row(k).rev = n(row(k).rev + n(l.cr) - n(l.dr));
+      else if (tp === 'exp') row(k).exp = n(row(k).exp + n(l.dr) - n(l.cr));
+    });
+  });
+  return Object.keys(m).map(function (k) {
+    var r = m[k]; r.name = k ? (ccName(k) || k) : t('ccNone'); r.net = n(r.rev - r.exp); return r;
+  }).sort(function (a, b) { return b.net - a.net; });
+}
 function accName(code) { var a = ACC[code]; return a ? (lang === 'ar' ? a.ar : a.en) : code; }
 function cashAcc(method) {
   var m = String(method || '');
@@ -1529,10 +1563,10 @@ function cashAcc(method) {
 function isCredit(method) { return /آجل|اجل|credit|on account/i.test(String(method || '')); }
 function entries(from, to) {
   var out = [], calc = stockCalc();
-  function push(date, ref, desc, lines) {
+  function push(date, ref, desc, lines, cc) {
     var L = lines.filter(function (l) { return n(l.dr) || n(l.cr); });
     if (!L.length) return;
-    out.push({ date: date, ref: ref, desc: desc, lines: L });
+    out.push({ date: date, ref: ref, desc: desc, lines: L, cc: cc || '' });
   }
   var cashOpen = n(D.co.cashOpen);
   if (cashOpen) push('2000-01-01', '', t('openingM') + ' — ' + t('cashOpen'), [{ acc: '1000', dr: cashOpen }, { acc: '3000', cr: cashOpen }]);
@@ -1543,25 +1577,25 @@ function entries(from, to) {
   D.invoices.forEach(function (i) {
     var T = tot(i), key = i.type === 'S' ? 'clients' : 'suppliers', who = partyName(key, i.party);
     if (i.type === 'S') {
-      push(i.date, i.no, t('saleInv') + ' — ' + who, [{ acc: '1100', dr: T.total }, { acc: '4000', cr: T.sub }, { acc: '2100', cr: T.vat }]);
+      push(i.date, i.no, t('saleInv') + ' — ' + who, [{ acc: '1100', dr: T.total }, { acc: '4000', cr: T.sub }, { acc: '2100', cr: T.vat }], i.cc);
       var cost = 0;
       (i.items || []).forEach(function (it, idx) { cost += n(calc.cost[i.id + '|' + idx] || 0); });
       cost = n(cost);
-      if (cost) push(i.date, i.no, t('cost') + ' — ' + i.no, [{ acc: '5000', dr: cost }, { acc: '1200', cr: cost }]);
+      if (cost) push(i.date, i.no, t('cost') + ' — ' + i.no, [{ acc: '5000', dr: cost }, { acc: '1200', cr: cost }], i.cc);
     } else {
-      push(i.date, i.no, t('purchInv') + ' — ' + who, [{ acc: '1200', dr: T.sub }, { acc: '2110', dr: T.vat }, { acc: '2000', cr: T.total }]);
+      push(i.date, i.no, t('purchInv') + ' — ' + who, [{ acc: '1200', dr: T.sub }, { acc: '2110', dr: T.vat }, { acc: '2000', cr: T.total }], i.cc);
     }
     // المدفوع على الفاتورة نفسها: بينزل على الخزنة/البنك حسب طريقة الدفع
     var pd = n(i.paid || 0);
     if (pd > 0) {
       var ca = cashAcc(i.pm);
-      if (i.type === 'S') push(i.date, i.no, t('paid') + ' — ' + (i.pm || '') + ' — ' + who, [{ acc: ca, dr: pd }, { acc: '1100', cr: pd }]);
-      else push(i.date, i.no, t('paid') + ' — ' + (i.pm || '') + ' — ' + who, [{ acc: '2000', dr: pd }, { acc: ca, cr: pd }]);
+      if (i.type === 'S') push(i.date, i.no, t('paid') + ' — ' + (i.pm || '') + ' — ' + who, [{ acc: ca, dr: pd }, { acc: '1100', cr: pd }], i.cc);
+      else push(i.date, i.no, t('paid') + ' — ' + (i.pm || '') + ' — ' + who, [{ acc: '2000', dr: pd }, { acc: ca, cr: pd }], i.cc);
     }
   });
   D.expenses.forEach(function (e) {
     var a = n(e.amt), v = e.vat ? n(a * vatR()) : 0;
-    push(e.date, '', t('expL') + ' — ' + e.cat + (e.desc ? ' ' + e.desc : ''), [{ acc: expAcc(e.cat), dr: a }, { acc: '2110', dr: v }, { acc: '1000', cr: n(a + v) }]);
+    push(e.date, '', t('expL') + ' — ' + e.cat + (e.desc ? ' ' + e.desc : ''), [{ acc: expAcc(e.cat), dr: a }, { acc: '2110', dr: v }, { acc: '1000', cr: n(a + v) }], e.cc);
   });
   D.payments.forEach(function (pm) {
     var inv = D.invoices.find(function (x) { return x.id == pm.invId; }); if (!inv) return;
@@ -1581,20 +1615,22 @@ function entries(from, to) {
     var cost = 0;
     (r.items || []).forEach(function (it, idx) { cost = n(cost + n(calc.cost['ret|' + r.id + '|' + idx] || 0)); });
     if (r.type === 'SR') {
-      push(r.date, r.no, t('srL') + ' - ' + who, [{ acc: '4000', dr: T.sub }, { acc: '2100', dr: T.vat }, { acc: '1100', cr: T.total }]);
-      if (cost) push(r.date, r.no, t('cost') + ' - ' + r.no, [{ acc: '1200', dr: cost }, { acc: '5000', cr: cost }]);
+      push(r.date, r.no, t('srL') + ' - ' + who, [{ acc: '4000', dr: T.sub }, { acc: '2100', dr: T.vat }, { acc: '1100', cr: T.total }], r.cc);
+      if (cost) push(r.date, r.no, t('cost') + ' - ' + r.no, [{ acc: '1200', dr: cost }, { acc: '5000', cr: cost }], r.cc);
     } else {
-      push(r.date, r.no, t('prL') + ' - ' + who, [{ acc: '2000', dr: T.total }, { acc: '1200', cr: T.sub }, { acc: '2110', cr: T.vat }]);
+      push(r.date, r.no, t('prL') + ' - ' + who, [{ acc: '2000', dr: T.total }, { acc: '1200', cr: T.sub }, { acc: '2110', cr: T.vat }], r.cc);
     }
   });
   (D.vouchers || []).forEach(function (v) {
     var a = n(v.amt); if (!a) return;
     var ca = cashAcc(v.pm), acc2 = v.acc || (v.type === 'RV' ? '1100' : '2000');
-    if (v.type === 'RV') push(v.date, v.no, t('rv') + ' - ' + (v.desc || accName(acc2)), [{ acc: ca, dr: a }, { acc: acc2, cr: a }]);
-    else push(v.date, v.no, t('pv') + ' - ' + (v.desc || accName(acc2)), [{ acc: acc2, dr: a }, { acc: ca, cr: a }]);
+    if (v.type === 'RV') push(v.date, v.no, t('rv') + ' - ' + (v.desc || accName(acc2)), [{ acc: ca, dr: a }, { acc: acc2, cr: a }], v.cc);
+    else push(v.date, v.no, t('pv') + ' - ' + (v.desc || accName(acc2)), [{ acc: acc2, dr: a }, { acc: ca, cr: a }], v.cc);
   });
   (D.journals || []).forEach(function (j) {
-    push(j.date, j.no, j.desc || t('jvManual'), (j.lines || []).map(function (l) { return { acc: l.acc, dr: n(l.dr), cr: n(l.cr) }; }));
+    var jcc = (j.lines || []).map(function (l) { return l.cc || ''; }).filter(Boolean);
+    var jone = (jcc.length && jcc.every(function (x) { return x === jcc[0]; })) ? jcc[0] : '';
+    push(j.date, j.no, j.desc || t('jvManual'), (j.lines || []).map(function (l) { return { acc: l.acc, dr: n(l.dr), cr: n(l.cr) }; }), jone);
   });
   if (window.Payroll) out = out.concat(Payroll.entries());
   out.sort(function (a, b) { return a.date.localeCompare(b.date); });
@@ -1693,7 +1729,7 @@ var accSub = 'tb';
 function accView(sub) {
   if (sub) accSub = sub;
   var P = per();
-  var tabsHtml = [['tb', t('trialBal')], ['is', t('income')], ['bs', t('balanceSheet')], ['cf', t('cashFlow')], ['jv', t('journal')], ['led', t('ledger')], ['vat', t('vatMonth')]]
+  var tabsHtml = [['tb', t('trialBal')], ['is', t('income')], ['bs', t('balanceSheet')], ['cf', t('cashFlow')], ['jv', t('journal')], ['led', t('ledger')], ['cc', t('costCenters')], ['vat', t('vatMonth')]]
     .map(function (x) { return '<button class="chip ' + (accSub === x[0] ? 'on' : '') + '" onclick="accView(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join(' ');
   var body = '';
   if (accSub === 'tb') {
@@ -1767,6 +1803,18 @@ function accView(sub) {
       '<div class="tw"><table><tr><th>' + t('date') + '</th><th>' + t('ref') + '</th><th>' + t('desc') + '</th><th>' + t('debit') + '</th><th>' + t('credit') + '</th><th>' + t('balance') + '</th></tr>' +
       rows.map(function (r) { return '<tr><td>' + esc(r.date) + '</td><td>' + esc(r.ref) + '</td><td>' + esc(r.desc) + '</td><td class="amt">' + (r.dr ? f(r.dr) : '') + '</td><td class="amt">' + (r.cr ? f(r.cr) : '') + '</td><td class="amt">' + f(r.bal) + '</td></tr>'; }).join('') +
       '</table></div></div>';
+  } else if (accSub === 'cc') {
+    var cr = ccReport(P.from, P.to);
+    body = '<div class="card">' + secT(t('costCenters')) +
+      '<div class="row"><input id="ccn" placeholder="' + t('ccName') + '"><button class="btn sm" onclick="addCC()">' + t('addExp') + '</button></div>' +
+      '<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">' +
+        ((D.costCenters || []).map(function (c) { return '<span class="pill">' + esc(c.name) + ' <b style="cursor:pointer" onclick="delCC(\'' + c.id + '\')">×</b></span>'; }).join('') || '<span class="hint">' + t('noData') + '</span>') +
+      '</div></div>' +
+      '<div class="card"><div class="tw"><table><tr><th>' + t('costCenters') + '</th><th>' + t('ccRev') + '</th><th>' + t('ccExp') + '</th><th>' + t('ccNet') + '</th></tr>' +
+        (cr.map(function (r) {
+          return '<tr><td>' + esc(r.name) + '</td><td class="amt">' + (r.rev ? f(r.rev) : '') + '</td><td class="amt">' + (r.exp ? f(r.exp) : '') + '</td><td class="amt ' + (r.net >= 0 ? 'pos' : 'neg') + '">' + f(r.net) + '</td></tr>';
+        }).join('') || '<tr><td colspan="4" class="empty">' + t('noData') + '</td></tr>') +
+      '</table></div><div class="hint">' + t('ccHint') + '</div></div>';
   } else if (accSub === 'vat') {
     var mo = ui.month || today().slice(0, 7), v = vatReturn(mo);
     body = '<div class="card"><label>' + t('monthL') + '</label><input type="month" value="' + mo + '" onchange="ui.month=this.value;accView()">' +
@@ -1783,6 +1831,7 @@ function accView(sub) {
     '<div class="row" style="margin-bottom:8px;overflow-x:auto;flex-wrap:nowrap">' + tabsHtml + '</div>' +
     '<div class="row" style="margin-bottom:8px"><button class="btn sm" onclick="vouchersView(\'RV\')">' + t('vouchers') + '</button>' +
     '<button class="btn s sm" onclick="newJournal()">' + t('jvNew') + '</button></div>' + body;
+  setTimeout(function () { var on = document.querySelector('#app .chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }, 30);
 }
 function printVat() {
   var mo = ui.month || today().slice(0, 7), v = vatReturn(mo);
@@ -1877,6 +1926,7 @@ function voucherForm() {
     '<div class="card">' + secT(t(isRV ? 'rv' : 'pv')) +
       '<div class="grid"><div><label>' + t('voucherNo') + '</label><input value="' + esc(d.no) + '" placeholder="' + t('noAuto') + '" onchange="draft.no=this.value"></div>' +
       '<div><label>' + t('date') + '</label><input type="date" value="' + esc(d.date) + '" onchange="draft.date=this.value"></div></div>' +
+      ((D.costCenters || []).length ? '<label>' + t('cc') + '</label><select onchange="draft.cc=this.value">' + ccOptions(d.cc) + '</select>' : '') +
       '<div class="grid"><div><label>' + t('amount') + '</label><input type="number" step="any" inputmode="decimal" value="' + (d.amt === '' ? '' : n(d.amt)) + '" oninput="draft.amt=this.value;voucherCalc()"></div>' +
       '<div><label>' + t('payM') + '</label><select onchange="draft.pm=this.value">' + methods.map(function (m) { return '<option' + (m === d.pm ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></div></div>' +
       '<div id="vwords" class="hint" style="margin:6px 0 10px"></div>' +
@@ -1974,6 +2024,7 @@ function journalForm() {
     return '<div class="li" style="display:block"><div class="grid" style="grid-template-columns:1fr"><div><label>' + t('account') + '</label><select onchange="draft.lines[' + i + '].acc=this.value">' + opts(l.acc) + '</select></div></div>' +
       '<div class="grid"><div><label>' + t('debit') + '</label><input type="number" step="any" inputmode="decimal" value="' + (l.dr === '' ? '' : n(l.dr)) + '" oninput="draft.lines[' + i + '].dr=this.value;jvTotals()"></div>' +
       '<div><label>' + t('credit') + '</label><input type="number" step="any" inputmode="decimal" value="' + (l.cr === '' ? '' : n(l.cr)) + '" oninput="draft.lines[' + i + '].cr=this.value;jvTotals()"></div></div>' +
+      ((D.costCenters || []).length ? '<label>' + t('cc') + '</label><select onchange="draft.lines[' + i + '].cc=this.value">' + ccOptions(l.cc) + '</select>' : '') +
       '<div class="row" style="justify-content:flex-end"><button class="btn d sm" onclick="jvDelLine(' + i + ')">' + t('del') + '</button></div></div>';
   }).join('');
   $('#app').innerHTML = head((d.edit ? t('edit') : t('newI')) + ' · ' + t('jvManual'),
@@ -2009,7 +2060,7 @@ function saveJournal() {
   d.lines.forEach(function (l) {
     var a = n(l.dr), b = n(l.cr);
     if (!l.acc || (!a && !b)) return;
-    lines.push({ acc: l.acc, dr: a, cr: b }); dr = n(dr + a); cr = n(cr + b);
+    lines.push({ acc: l.acc, dr: a, cr: b, cc: l.cc || '' }); dr = n(dr + a); cr = n(cr + b);
   });
   if (lines.length < 2) return alert(t('needLines'));
   if (Math.abs(dr - cr) > 0.005) return alert(t('needBalanced'));
@@ -2136,6 +2187,7 @@ function returnForm() {
     '<div class="card">' + secT(t(isSR ? 'srL' : 'prL')) +
       '<div class="grid"><div><label>' + t('returnNo') + '</label><input value="' + esc(d.no) + '" placeholder="' + t('noAuto') + '" onchange="draft.no=this.value"></div>' +
       '<div><label>' + t('date') + '</label><input type="date" value="' + esc(d.date) + '" onchange="draft.date=this.value"></div></div>' +
+      ((D.costCenters || []).length ? '<label>' + t('cc') + '</label><select onchange="draft.cc=this.value">' + ccOptions(d.cc) + '</select>' : '') +
       '<label>' + t(isSR ? 'customer' : 'supplier') + '</label><select onchange="draft.party=this.value"><option value="">—</option>' +
         parties.map(function (p) { return '<option value="' + p.id + '"' + (p.id === d.party ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select>' +
       (whs.length > 1 ? '<label>' + t('warehouse') + '</label><select onchange="draft.wh=this.value">' + whs.map(function (w) { return '<option value="' + w.id + '"' + (w.id === d.wh ? ' selected' : '') + '>' + esc(whName(w.id)) + '</option>'; }).join('') + '</select>' : '') +
