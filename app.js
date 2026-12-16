@@ -17,7 +17,7 @@ var D = null, tab = 'home', draft = null, ui = { q: '', pstat: '', pv: null, per
 var I = {
   ar: {
     home: 'الرئيسية', sales: 'المبيعات', purch: 'المشتريات', stock: 'المخزون', exp: 'المصروفات', acc: 'المحاسبة',
-    cl: 'العملاء', su: 'الموردون', rep: 'التقارير', pay: 'الرواتب', set: 'الإعدادات',
+    cl: 'العملاء', su: 'الموردون', rep: 'التقارير', pay: 'الرواتب', emp: 'الموظفين', set: 'الإعدادات',
     tagline: 'شريكك الذكي في إدارة أعمالك',
     month: 'ملخص الشهر الحالي', salesL: 'المبيعات', purchL: 'المشتريات', expL: 'المصروفات', profit: 'صافي الربح',
     recv: 'مستحق من العملاء', pay: 'مستحق للموردين', vatdue: 'صافي ضريبة القيمة المضافة', stockVal: 'قيمة المخزون',
@@ -100,7 +100,7 @@ var I = {
   },
   en: {
     home: 'Home', sales: 'Sales', purch: 'Purchases', stock: 'Inventory', exp: 'Expenses', acc: 'Accounting',
-    cl: 'Customers', su: 'Suppliers', rep: 'Reports', pay: 'Payroll', set: 'Settings',
+    cl: 'Customers', su: 'Suppliers', rep: 'Reports', pay: 'Payroll', emp: 'Employees', set: 'Settings',
     tagline: 'Your smart business partner',
     month: 'This month', salesL: 'Sales', purchL: 'Purchases', expL: 'Expenses', profit: 'Net profit',
     recv: 'Receivable from customers', pay: 'Payable to suppliers', vatdue: 'Net VAT due', stockVal: 'Inventory value',
@@ -520,10 +520,11 @@ var ICON = {
   su: '<path d="M3 16V6h10v10"/><path d="M13 10h4l4 4v2h-8"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
   acc: '<path d="M4 19h16"/><path d="M6 19V9m5 10V5m5 14v-7"/><path d="M3 9l4-4 4 3 5-5"/>',
   rep: '<path d="M4 4v16h16"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="14" width="3" height="4"/>',
+  emp: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.6-5 6-5s6 2 6 5"/><path d="M16 11h4"/><path d="M18 9v4"/>',
   pay: '<circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.4 3.1-5.6 7-5.6s7 2.2 7 5.6"/><path d="M17.5 11.5h3"/>',
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
 };
-var TABS = ['home', 'sales', 'purch', 'stock', 'pay', 'exp', 'cl', 'su', 'acc', 'rep', 'set'];
+var TABS = ['home', 'sales', 'purch', 'stock', 'emp', 'exp', 'cl', 'acc', 'rep', 'set'];
 function nav() {
   var el = $('#nav'); if (!el) return;
   el.innerHTML = TABS.map(function (x) {
@@ -541,7 +542,7 @@ function render() {
     if (!Roles.canTab(tab)) { Roles.deny(); return; }
   }
   if (MODE === 'account' && subState().code === 'expired' && !window.__browseExpired && ['home', 'sales', 'purch', 'stock', 'exp', 'cl', 'su', 'acc', 'pay', 'rep', 'pos'].indexOf(tab) >= 0) { expiredScreen(); return; }
-  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, pos: posView, account: accountView, sub: subscriptionView, admin: adminView, rep: repView, set: setView, team: function () { if (window.Roles) Roles.view(); } }[tab];
+  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: adminView, rep: repView, set: setView, team: function () { if (window.Roles) Roles.view(); } }[tab];
   if (v) v();
   var bn = bannerHTML();
   if (bn) { var ap = $('#app'); if (ap) ap.insertAdjacentHTML('afterbegin', bn); }
@@ -612,6 +613,7 @@ function invList(type) {
       '<div style="text-align:end"><div class="amt">' + f(T.total) + '</div>' + statPill(i) + '</div></div>';
   }).join('');
   $('#app').innerHTML = head(t(type === 'S' ? 'saleInv' : 'purchInv'),
+    '<button class="btn s sm" onclick="go(\'' + (type === 'S' ? 'cl' : 'su') + '\')">' + t(type === 'S' ? 'cl' : 'su') + '</button>' +
     '<button class="btn s sm" onclick="payView(\'' + type + '\')">' + t('collect') + '</button><button class="btn sm" onclick="newInv(\'' + type + '\')">' + t('newI') + '</button>') +
     (D.branches.length > 1 ? '<div class="row" style="gap:6px;margin-bottom:8px">' +
       '<button class="chip ' + (!ui.br ? 'on' : '') + '" onclick="ui.br=null;render()">' + t('allBranches') + '</button>' +

@@ -142,8 +142,9 @@
 
   function subTabs() {
     var list = [['runs', tt('runs')], ['emp', tt('employees')], ['adv', tt('advances')], ['set', tt('pset')]];
-    return '<div class="row" style="gap:6px;margin-bottom:10px">' + list.map(function (x) {
-      return '<button class="chip ' + (PU.t === x[0] ? 'on' : '') + '" onclick="Payroll.tab(\'' + x[0] + '\')">' + esc(x[1]) + '</button>';
+    /* شبكة ٢×٢ ثابتة: مفيش wrap ولا تراكب مع الكارت اللي تحتها */
+    return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px">' + list.map(function (x) {
+      return '<button class="chip ' + (PU.t === x[0] ? 'on' : '') + '" style="justify-content:center;width:100%" onclick="Payroll.tab(\'' + x[0] + '\')">' + esc(x[1]) + '</button>';
     }).join('') + '</div>';
   }
 
