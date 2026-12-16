@@ -60,7 +60,7 @@ var I = {
     cashOpen: 'رصيد افتتاحي نقدي (صندوق/بنك)', supportPhone: 'رقم واتساب الدعم (للدفع والتفعيل)',
     pricesInc: 'الأسعار شاملة الضريبة', pricesIncHint: 'لو مفعّل: السعر اللي بتدخله هو الإجمالي والضريبة بتتستخرج منه. لو مقفول: الضريبة بتتضاف فوق السعر.',
     taxMode: 'نظام الضريبة', excl: 'غير شاملة الضريبة',
-    costCenters: 'مراكز التكلفة', cc: 'مركز التكلفة', ccName: 'اسم المركز الجديد', ccNone: 'بدون مركز', ccRev: 'الإيرادات', ccExp: 'المصروفات', ccNet: 'الصافي', ccHint: 'المركز بيتحدد على الفواتير والمصروفات والسندات والقيود، والتقرير بيجمع الإيراد والمصروف لكل مركز.', returns: 'المرتجعات', srL: 'مرتجع بيع', prL: 'مرتجع شراء', newSR: '+ مرتجع بيع', newPR: '+ مرتجع شراء', returnNo: 'رقم المرتجع', reason: 'السبب', refundM: 'طريقة رد المبلغ', refundTo: 'طريقة التسوية', fromInv: 'من الفاتورة', retFromInv: 'مرتجع من الفاتورة', warehouse: 'المستودع', jvNo: 'رقم القيد', voucherNo: 'رقم السند', actions3: 'الإجراءات', vouchers: 'السندات', rv: 'سند قبض', pv: 'سند صرف', newRV: '+ سند قبض', newPV: '+ سند صرف', receivedFrom: 'استلمنا من', paidTo: 'دفعنا إلى', amountWords: 'المبلغ بالحروف', only: 'فقط', noOther: 'لا غير', preparedBy: 'المحاسب', receivedBy: 'المستلم', approvedBy: 'المدير', actions2: 'حفظ وطباعة', needAmount: 'اكتب مبلغ صحيح', jvManual: 'قيد يومية يدوي', jvNew: '+ قيد يدوي', lines: 'الأسطر', line: 'سطر', needLines: 'أضف سطرين على الأقل بحساب ومبلغ', needBalanced: 'القيد مش متوازن: المدين لازم يساوي الدائن',
+    recurring: 'الفواتير المتكررة', newRec: '+ فاتورة متكررة', recTitle: 'اسم القالب', everyL: 'التكرار', evDay: 'كل يوم', evWeek: 'كل أسبوع', evMonth: 'كل شهر', evYear: 'كل سنة', nextRun: 'الاستحقاق القادم', until: 'حتى', paused: 'موقوف', recActive: 'مفعّل', dueNow: 'مستحق الآن', genNow: 'توليد الآن', recMade: 'اتولّدت فواتير', recNote: 'الفواتير المتكررة بتتولّد أوتوماتيك أول ما تفتح البرنامج في يوم الاستحقاق. تقدر تولّد واحدة يدويًا في أي وقت.', needDate: 'حدد تاريخ الاستحقاق', costCenters: 'مراكز التكلفة', cc: 'مركز التكلفة', ccName: 'اسم المركز الجديد', ccNone: 'بدون مركز', ccRev: 'الإيرادات', ccExp: 'المصروفات', ccNet: 'الصافي', ccHint: 'المركز بيتحدد على الفواتير والمصروفات والسندات والقيود، والتقرير بيجمع الإيراد والمصروف لكل مركز.', returns: 'المرتجعات', srL: 'مرتجع بيع', prL: 'مرتجع شراء', newSR: '+ مرتجع بيع', newPR: '+ مرتجع شراء', returnNo: 'رقم المرتجع', reason: 'السبب', refundM: 'طريقة رد المبلغ', refundTo: 'طريقة التسوية', fromInv: 'من الفاتورة', retFromInv: 'مرتجع من الفاتورة', warehouse: 'المستودع', jvNo: 'رقم القيد', voucherNo: 'رقم السند', actions3: 'الإجراءات', vouchers: 'السندات', rv: 'سند قبض', pv: 'سند صرف', newRV: '+ سند قبض', newPV: '+ سند صرف', receivedFrom: 'استلمنا من', paidTo: 'دفعنا إلى', amountWords: 'المبلغ بالحروف', only: 'فقط', noOther: 'لا غير', preparedBy: 'المحاسب', receivedBy: 'المستلم', approvedBy: 'المدير', actions2: 'حفظ وطباعة', needAmount: 'اكتب مبلغ صحيح', jvManual: 'قيد يومية يدوي', jvNew: '+ قيد يدوي', lines: 'الأسطر', line: 'سطر', needLines: 'أضف سطرين على الأقل بحساب ومبلغ', needBalanced: 'القيد مش متوازن: المدين لازم يساوي الدائن',
     quoteNo: 'رقم العرض', convertedTo: 'اتحوّل لفاتورة', convertedShort: 'محوّل', quotes: 'عروض الأسعار', quote: 'عرض سعر', newQ: '+ عرض سعر', validUntil: 'صالح حتى', convertToInv: 'تحويل لفاتورة', converted: 'اتحول لفاتورة', openQ: 'مفتوح', wonQ: 'مقبول', lostQ: 'مرفوض',
     payM: 'طريقة الدفع', payMethods: 'طرق الدفع', addPM: '+ طريقة', remain: 'الباقي', onCredit: 'آجل',
     branch: 'الفرع', branches: 'الفروع', wh: 'المستودع', warehouses: 'المستودعات', transfer: 'تحويل بين المستودعات',
@@ -146,7 +146,7 @@ var I = {
     cashOpen: 'Opening cash (cash/bank)', supportPhone: 'Support WhatsApp number (payments/activation)',
     pricesInc: 'Prices include VAT', pricesIncHint: 'When on: the price you type is the total and VAT is extracted from it. When off: VAT is added on top.',
     taxMode: 'Tax mode', excl: 'VAT excluded',
-    costCenters: 'Cost centers', cc: 'Cost center', ccName: 'New center name', ccNone: 'No center', ccRev: 'Revenue', ccExp: 'Expenses', ccNet: 'Net', ccHint: 'A center is set on invoices, expenses, vouchers and journal lines; this report totals revenue and expenses per center.', returns: 'Returns', srL: 'Sales return', prL: 'Purchase return', newSR: '+ Sales return', newPR: '+ Purchase return', returnNo: 'Return no', reason: 'Reason', refundM: 'Refund method', refundTo: 'Settlement method', fromInv: 'From invoice', retFromInv: 'Return from invoice', warehouse: 'Warehouse', jvNo: 'Journal no', voucherNo: 'Voucher no', actions3: 'Actions', vouchers: 'Vouchers', rv: 'Receipt voucher', pv: 'Payment voucher', newRV: '+ Receipt voucher', newPV: '+ Payment voucher', receivedFrom: 'Received from', paidTo: 'Paid to', amountWords: 'Amount in words', only: 'Only', noOther: '', preparedBy: 'Accountant', receivedBy: 'Received by', approvedBy: 'Manager', actions2: 'Save and print', needAmount: 'Enter a valid amount', jvManual: 'Manual journal entry', jvNew: '+ Journal entry', lines: 'Lines', line: 'Line', needLines: 'Add at least two lines with an account and amount', needBalanced: 'Entry is not balanced: debit must equal credit',
+    recurring: 'Recurring invoices', newRec: '+ Recurring invoice', recTitle: 'Template name', everyL: 'Repeat', evDay: 'Daily', evWeek: 'Weekly', evMonth: 'Monthly', evYear: 'Yearly', nextRun: 'Next run', until: 'Until', paused: 'Paused', recActive: 'Active', dueNow: 'Due now', genNow: 'Generate now', recMade: 'Invoices generated', recNote: 'Recurring invoices are created the first time the app is opened on the due date. You can also generate one manually.', needDate: 'Set the next run date', costCenters: 'Cost centers', cc: 'Cost center', ccName: 'New center name', ccNone: 'No center', ccRev: 'Revenue', ccExp: 'Expenses', ccNet: 'Net', ccHint: 'A center is set on invoices, expenses, vouchers and journal lines; this report totals revenue and expenses per center.', returns: 'Returns', srL: 'Sales return', prL: 'Purchase return', newSR: '+ Sales return', newPR: '+ Purchase return', returnNo: 'Return no', reason: 'Reason', refundM: 'Refund method', refundTo: 'Settlement method', fromInv: 'From invoice', retFromInv: 'Return from invoice', warehouse: 'Warehouse', jvNo: 'Journal no', voucherNo: 'Voucher no', actions3: 'Actions', vouchers: 'Vouchers', rv: 'Receipt voucher', pv: 'Payment voucher', newRV: '+ Receipt voucher', newPV: '+ Payment voucher', receivedFrom: 'Received from', paidTo: 'Paid to', amountWords: 'Amount in words', only: 'Only', noOther: '', preparedBy: 'Accountant', receivedBy: 'Received by', approvedBy: 'Manager', actions2: 'Save and print', needAmount: 'Enter a valid amount', jvManual: 'Manual journal entry', jvNew: '+ Journal entry', lines: 'Lines', line: 'Line', needLines: 'Add at least two lines with an account and amount', needBalanced: 'Entry is not balanced: debit must equal credit',
     quoteNo: 'Quotation no', convertedTo: 'Converted to invoice', convertedShort: 'Converted', quotes: 'Quotations', quote: 'Quotation', newQ: '+ Quotation', validUntil: 'Valid until', convertToInv: 'Convert to invoice', converted: 'Converted', openQ: 'Open', wonQ: 'Accepted', lostQ: 'Declined',
     payM: 'Payment method', payMethods: 'Payment methods', addPM: '+ Method', remain: 'Balance due', onCredit: 'On credit',
     branch: 'Branch', branches: 'Branches', wh: 'Warehouse', warehouses: 'Warehouses', transfer: 'Transfer between warehouses',
@@ -205,7 +205,7 @@ function normalize(d) {
   if (!d.co.vatRate) d.co.vatRate = VATD;
   if (!d.co.cur) d.co.cur = 'SAR';
   if (d.co.support === undefined || d.co.support === null) d.co.support = SUPPORT_WA;
-  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes', 'vouchers', 'journals', 'returns', 'costCenters'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
+  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes', 'vouchers', 'journals', 'returns', 'costCenters', 'recurring'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
   d.seq = d.seq || { S: 0, P: 0 };
   if (d.seq.Q === undefined) d.seq.Q = 0;
   ['RV', 'PV', 'JV', 'SR', 'PR'].forEach(function (k) { if (d.seq[k] === undefined) d.seq[k] = 0; });
@@ -571,6 +571,7 @@ function render() {
   if (MODE === 'account' && subState().code === 'expired' && !window.__browseExpired && ['home', 'sales', 'purch', 'stock', 'exp', 'cl', 'su', 'acc', 'pay', 'rep', 'pos'].indexOf(tab) >= 0) { expiredScreen(); return; }
   var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: adminView, rep: repView, set: setView, team: function () { if (window.Roles) Roles.view(); } }[tab];
   if (v) v();
+  if (!window.__recRan) { window.__recRan = 1; setTimeout(function () { try { runRecurring(false); } catch (e) {} }, 400); }
   var bn = bannerHTML();
   if (bn) { var ap = $('#app'); if (ap) ap.insertAdjacentHTML('afterbegin', bn); }
   window.scrollTo(0, 0);
@@ -643,6 +644,7 @@ function invList(type) {
   $('#app').innerHTML = head(t(type === 'S' ? 'saleInv' : 'purchInv'),
     (type === 'S' ? '<button class="btn s sm" onclick="quoteList()">' + t('quotes') + '</button>' : '') +
     '<button class="btn s sm" onclick="returnsView(\'' + (type === 'S' ? 'SR' : 'PR') + '\')">' + t('returns') + '</button>' +
+    '<button class="btn s sm" onclick="recurringView(\'' + type + '\')">' + t('recurring') + '</button>' +
     '<button class="btn s sm" onclick="go(\'' + (type === 'S' ? 'cl' : 'su') + '\')">' + t(type === 'S' ? 'cl' : 'su') + '</button>' +
     '<button class="btn s sm" onclick="payView(\'' + type + '\')">' + t('collect') + '</button><button class="btn sm" onclick="newInv(\'' + type + '\')">' + t('newI') + '</button>') +
     (D.branches.length > 1 ? '<div class="row" style="gap:6px;margin-bottom:8px">' +
@@ -2262,6 +2264,153 @@ function printReturn(id, size) {
   setPrintSize(size);
   $('#printArea').innerHTML = returnDoc(r, size);
   window.print();
+}
+
+/* ================= الفواتير المتكررة ================= */
+function recEveryList() { return ['day', 'week', 'month', 'year']; }
+function recEveryLabel(k) {
+  return t({ day: 'evDay', week: 'evWeek', month: 'evMonth', year: 'evYear' }[k] || 'evMonth');
+}
+function addPeriod(dateStr, every) {
+  var p = String(dateStr).split('-'), d = new Date(+p[0], (+p[1]) - 1, +p[2]);
+  if (every === 'day') d.setDate(d.getDate() + 1);
+  else if (every === 'week') d.setDate(d.getDate() + 7);
+  else if (every === 'year') { d.setFullYear(d.getFullYear() + 1); }
+  else {
+    var day = d.getDate();
+    d.setDate(1); d.setMonth(d.getMonth() + 1);
+    var last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(day, last));
+  }
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function recDue(r) { return r.active !== false && r.next && r.next <= today() && (!r.end || r.next <= r.end); }
+function runRecurring(force) {
+  if (window.Roles && Roles.guard && !Roles.canTab('sales')) return 0;
+  var made = 0, guard = 0;
+  (D.recurring || []).forEach(function (r) {
+    if (!force && !recDue(r)) return;
+    while ((force || recDue(r)) && guard < 60) {
+      guard++;
+      var type = r.type === 'P' ? 'P' : 'S';
+      var inv = {
+        id: uid(), type: type, no: (type === 'S' ? 'INV-' : 'BILL-') + String(++D.seq[type]).padStart(4, '0'),
+        date: r.next, ts: nowISO(), party: r.party, branch: r.branch || D.co.branch, wh: r.wh || defWh(),
+        items: JSON.parse(JSON.stringify(r.items || [])), paid: 0, pm: r.pm || (D.co.payMethods || ['نقدي'])[0],
+        note: r.note || '', cc: r.cc || '', recId: r.id
+      };
+      D.invoices.push(inv);
+      made++;
+      r.last = r.next;
+      r.next = addPeriod(r.next, r.every || 'month');
+      if (!force && !recDue(r)) break;
+      if (force && made >= 1) break;
+    }
+  });
+  if (made) { save(); if (!force) toast(t('recMade') + ': ' + made); }
+  return made;
+}
+function recurringView(type) {
+  type = type === 'P' ? 'P' : 'S';
+  var L = (D.recurring || []).filter(function (r) { return (r.type === 'P' ? 'P' : 'S') === type; });
+  var key = type === 'S' ? 'clients' : 'suppliers';
+  var rows = L.map(function (r) {
+    var T = tot(r), due = recDue(r);
+    return '<div class="li" onclick="editRecurring(\'' + r.id + '\')"><div class="t"><b>' + esc(r.title || t('recurring')) + ' · ' + esc(partyName(key, r.party)) + '</b>' +
+      '<small>' + recEveryLabel(r.every) + ' · ' + t('nextRun') + ' <span dir="ltr">' + esc(r.next) + '</span>' +
+      (r.end ? ' · ' + t('until') + ' <span dir="ltr">' + esc(r.end) + '</span>' : '') +
+      (r.active === false ? ' · ' + t('paused') : (due ? ' · <b>' + t('dueNow') + '</b>' : '')) + '</small></div>' +
+      '<div style="text-align:end"><div class="amt">' + f(T.total) + '</div>' +
+      '<span class="pill ' + (r.active === false ? 'no' : (due ? 'warn' : 'ok')) + '">' + (r.active === false ? t('paused') : (due ? t('dueNow') : t('active'))) + '</span></div></div>';
+  }).join('');
+  $('#app').innerHTML = head(t('recurring'),
+    '<button class="btn sm" onclick="newRecurring(\'' + type + '\')">' + t('newRec') + '</button>' +
+    '<button class="btn s sm" onclick="go(\'' + (type === 'S' ? 'sales' : 'purch') + '\')">‹ ' + t('back') + '</button>') +
+    '<div class="row" style="margin-bottom:8px"><button class="chip ' + (type === 'S' ? 'on' : '') + '" onclick="recurringView(\'S\')">' + t('saleInv') + '</button>' +
+    '<button class="chip ' + (type === 'P' ? 'on' : '') + '" onclick="recurringView(\'P\')">' + t('purchInv') + '</button></div>' +
+    '<div class="hint" style="margin-bottom:8px">' + t('recNote') + '</div>' +
+    '<div class="card">' + (rows || '<div class="empty">' + t('noData') + '</div>') + '</div>';
+}
+function newRecurring(type) {
+  type = type === 'P' ? 'P' : 'S';
+  draft = { id: uid(), type: type, title: '', party: '', every: 'month', next: addDaysStr(today(), 1), end: '', active: true,
+    pm: (D.co.payMethods || ['نقدي'])[0], cc: '', wh: defWh(), note: '', items: [{ d: '', pid: '', q: 1, p: 0, vat: vatR(), f: 1, u: '' }] };
+  recurringForm();
+}
+function editRecurring(id) {
+  var r = (D.recurring || []).filter(function (x) { return x.id == id; })[0]; if (!r) return;
+  draft = JSON.parse(JSON.stringify(r)); draft.edit = 1; recurringForm();
+}
+function recLine(i, k, v) {
+  var it = draft.items[i]; it[k] = v;
+  if (k === 'pid') {
+    var p = D.products.filter(function (x) { return x.id == v; })[0];
+    if (p) { it.d = p.name; it.p = n(p.sell); it.u = p.unit || ''; it.vat = n(p.vatr == null ? vatR() : p.vatr); }
+  }
+  recurringForm();
+}
+function recurringForm() {
+  var d = draft, isS = d.type !== 'P';
+  var parties = isS ? D.clients : D.suppliers;
+  var prods = D.products.filter(function (p) { return !p.svc; });
+  var T = tot(d);
+  var lines = d.items.map(function (it, i) {
+    return '<div class="li" style="display:block"><div class="row between"><b>' + t('line') + ' ' + (i + 1) + '</b>' +
+      '<button class="btn d sm" onclick="draft.items.splice(' + i + ',1);recurringForm()">' + t('del') + '</button></div>' +
+      '<label>' + t('item') + '</label><select onchange="recLine(' + i + ',\'pid\',this.value)"><option value="">—</option>' +
+        prods.map(function (p) { return '<option value="' + p.id + '"' + (p.id === it.pid ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select>' +
+      '<label>' + t('desc') + '</label><input value="' + esc(it.d) + '" onchange="recLine(' + i + ',\'d\',this.value)">' +
+      '<div class="grid"><div><label>' + t('qty') + '</label><input type="number" step="any" inputmode="decimal" value="' + n(it.q) + '" oninput="recLine(' + i + ',\'q\',this.value)"></div>' +
+      '<div><label>' + t('price') + '</label><input type="number" step="any" inputmode="decimal" value="' + n(it.p) + '" oninput="recLine(' + i + ',\'p\',this.value)"></div></div></div>';
+  }).join('');
+  $('#app').innerHTML = head((d.edit ? t('edit') : t('newI')) + ' · ' + t('recurring'),
+    '<button class="btn s sm" onclick="recurringView(\'' + d.type + '\')">‹ ' + t('back') + '</button>') +
+    '<div class="card">' + secT(t('recurring')) +
+      '<label>' + t('recTitle') + '</label><input value="' + esc(d.title) + '" onchange="draft.title=this.value">' +
+      '<label>' + t(isS ? 'customer' : 'supplier') + '</label><select onchange="draft.party=this.value"><option value="">—</option>' +
+        parties.map(function (p) { return '<option value="' + p.id + '"' + (p.id === d.party ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select>' +
+      '<div class="grid"><div><label>' + t('everyL') + '</label><select onchange="draft.every=this.value">' +
+        recEveryList().map(function (k) { return '<option value="' + k + '"' + (k === d.every ? ' selected' : '') + '>' + recEveryLabel(k) + '</option>'; }).join('') + '</select></div>' +
+      '<div><label>' + t('nextRun') + '</label><input type="date" value="' + esc(d.next) + '" onchange="draft.next=this.value"></div></div>' +
+      '<div class="grid"><div><label>' + t('until') + '</label><input type="date" value="' + esc(d.end || '') + '" onchange="draft.end=this.value"></div>' +
+      '<div><label>' + t('payM') + '</label><select onchange="draft.pm=this.value">' + (D.co.payMethods || ['نقدي']).filter(function (m) { return !isCredit(m); }).map(function (m) { return '<option' + (m === d.pm ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></div></div>' +
+      ((D.costCenters || []).length ? '<label>' + t('cc') + '</label><select onchange="draft.cc=this.value">' + ccOptions(d.cc) + '</select>' : '') +
+      '<label><input type="checkbox" ' + (d.active === false ? '' : 'checked') + ' onchange="draft.active=this.checked"> ' + t('active') + '</label>' +
+    '</div>' +
+    '<div class="card">' + secT(t('lines')) + lines +
+      '<button class="btn s sm" style="margin-top:6px" onclick="draft.items.push({d:\'\',pid:\'\',q:1,p:0,vat:vatR(),f:1,u:\'\'});recurringForm()">+ ' + t('line') + '</button>' +
+      '<table class="tot" style="margin-top:10px"><tr class="grand"><td>' + t('total') + '</td><td class="amt">' + f(T.total) + ' ' + esc(cur()) + '</td></tr></table>' +
+    '</div>' +
+    '<div class="card">' + secT(t('actions3')) + '<button class="btn" onclick="saveRecurring()">' + t('save') + '</button>' +
+      (d.edit ? '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="runRecurringOne(\'' + d.id + '\')">' + t('genNow') + '</button>' +
+        '<button class="btn d sm" onclick="delRecurring()">' + t('del') + '</button></div>' : '') + '</div>';
+}
+function saveRecurring() {
+  if (window.Roles && !Roles.guard('write')) return;
+  var d = draft;
+  if (!d.party) return alert(t('needParty'));
+  var items = (d.items || []).filter(function (it) { return (it.pid || it.d) && n(it.q) > 0; });
+  if (!items.length) return alert(t('needItems'));
+  if (!d.next) return alert(t('needDate'));
+  var o = JSON.parse(JSON.stringify(d)); delete o.edit; o.items = items;
+  var i = D.recurring.findIndex(function (x) { return x.id == d.id; });
+  if (i >= 0) D.recurring[i] = o; else D.recurring.push(o);
+  save(); var tp = o.type; draft = null; recurringView(tp);
+}
+function delRecurring() {
+  if (!confirm(t('confirmDel'))) return;
+  var tp = draft.type;
+  D.recurring = D.recurring.filter(function (r) { return r.id != draft.id; });
+  save(); draft = null; recurringView(tp);
+}
+function runRecurringOne(id) {
+  var r = (D.recurring || []).filter(function (x) { return x.id == id; })[0]; if (!r) return;
+  var saveNext = r.next;
+  r.next = today(); r.active = true;
+  var made = runRecurring(true);
+  if (!made) { r.next = saveNext; alert(t('noData')); return; }
+  var inv = D.invoices[D.invoices.length - 1];
+  draft = JSON.parse(JSON.stringify(inv)); draft.edit = 1; invForm();
 }
 
 /* ================= نقطة البيع + الرسوم + التنبيهات ================= */
