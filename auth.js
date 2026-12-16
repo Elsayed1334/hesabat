@@ -53,8 +53,9 @@
     } catch (e) { A.ver = false; }
     return !!A.ver;
   }
+  function cid() { return (A && (A.cid || A.uid)) || null; }
   function docUrl() {
-    return 'https://firestore.googleapis.com/v1/projects/' + FB.p + '/databases/(default)/documents/' + COLL + '/' + A.uid;
+    return 'https://firestore.googleapis.com/v1/projects/' + FB.p + '/databases/(default)/documents/' + COLL + '/' + cid();
   }
   async function pull() {
     if (!A) return null;
@@ -149,6 +150,8 @@
     signOut() { A = null; persist(); emit(); },
     pull: pull,
     push: push,
+    cid: cid,
+    setCompany: function (c) { if (A) { A.cid = c || A.uid; persist(); } },
     fs: fs,
     token: token,
     uid: function () { return A ? A.uid : null; },

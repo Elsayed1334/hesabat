@@ -321,6 +321,32 @@ function licDays() {
   var t0 = new Date(); t0.setHours(0, 0, 0, 0);
   return Math.round((new Date(LIC.end + 'T00:00:00').getTime() - t0.getTime()) / 86400000);
 }
+var CID = null, MYROLE = 'owner', MYEMAIL = '', NOTMEMBER = false;
+function fsStr(d, k) { return (d && d.fields && d.fields[k] && d.fields[k].stringValue) || ''; }
+async function resolveTenant(u) {
+  CID = u.uid; MYROLE = 'owner'; MYEMAIL = (u.email || '').toLowerCase(); NOTMEMBER = false;
+  var idx = null;
+  try { idx = await SanadAuth.fs('GET', 'sanad_member_index/' + u.uid); } catch (e) {}
+  if (idx && idx.fields) {
+    var c = fsStr(idx, 'company'), r = fsStr(idx, 'role');
+    if (c) CID = c;
+    if (r) MYROLE = r;
+  }
+  if (window.SanadAuth && SanadAuth.setCompany) SanadAuth.setCompany(CID);
+  if (window.Roles && Roles.setServerRole) Roles.setServerRole(MYROLE);
+  return CID;
+}
+async function ensureOwnerMember(u) {
+  if (!CID || CID !== u.uid) return;
+  try {
+    var m = await SanadAuth.fs('GET', 'sanad/' + CID + '/members/' + u.uid);
+    if (m) return;
+    await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + u.uid, { fields: {
+      role: { stringValue: 'owner' }, email: { stringValue: MYEMAIL },
+      name: { stringValue: (D.co && D.co.name) || '' }, active: { booleanValue: true },
+      addedAt: { stringValue: nowISO() } } });
+  } catch (e) {}
+}
 async function startSession(u) {
   USER = u;
   if (!u) {
@@ -330,8 +356,10 @@ async function startSession(u) {
     setLangUI(); if (deepLinks()) return; render(); return;
   }
   MODE = 'account';
+  await resolveTenant(u);
   var remote = null;
   try { remote = await SanadAuth.pull(); } catch (e) { remote = null; }
+  try { await ensureOwnerMember(u); } catch (e) {}
   if (remote) {
     D = normalize(remote);
     if (!D.sub) { D.sub = { plan: 'legacy', start: today(), end: '' }; try { await SanadAuth.push(D, true); } catch (e) {} }
@@ -575,7 +603,7 @@ function render() {
     if (!Roles.canTab(tab)) { Roles.deny(); return; }
   }
   if (MODE === 'account' && subState().code === 'expired' && !window.__browseExpired && ['home', 'sales', 'purch', 'stock', 'exp', 'cl', 'su', 'acc', 'pay', 'rep', 'pos'].indexOf(tab) >= 0) { expiredScreen(); return; }
-  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: adminView, rep: repView, set: setView, team: function () { if (window.Roles) Roles.view(); } }[tab];
+  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: function () { if (IS_OWNER) return companiesView(); adminView(); }, rep: repView, set: setView, team: function () { teamView(); } }[tab];
   if (v) v();
   if (!window.__recRan) { window.__recRan = 1; setTimeout(function () { try { runRecurring(false); } catch (e) {} }, 400); }
   var bn = bannerHTML();
@@ -2858,6 +2886,128 @@ async function adminSetKey() {
   toast(t('keySaved'));
   adminView();
 }
+/* ---------- الفريق والصلاحيات (أعضاء حقيقيون على Firestore) ---------- */
+var MEMCACHE = null, MEMBUSY = false;
+function roleLabel(r) {
+  var m = { owner: ['مالك / مدير', 'Owner'], accountant: ['محاسب', 'Accountant'], cashier: ['كاشير', 'Cashier'], store: ['أمين مخزن', 'Storekeeper'], viewer: ['مشاهدة فقط', 'Read only'] };
+  var v = m[r] || [r, r];
+  return lang === 'ar' ? v[0] : v[1];
+}
+function roleOptions(sel) {
+  return ['owner', 'accountant', 'cashier', 'store', 'viewer'].map(function (r) {
+    return '<option value="' + r + '"' + (r === sel ? ' selected' : '') + '>' + esc(roleLabel(r)) + '</option>';
+  }).join('');
+}
+function teamView() {
+  if (MODE !== 'account') {
+    var ap0 = document.getElementById('app');
+    ap0.innerHTML = head(t('team') || 'المستخدمون والصلاحيات', '') +
+      '<div class="card"><div class="hint">' + (lang === 'ar'
+        ? 'المستخدمون والصلاحيات بيتظبطوا بعد ما تدخل بحساب. سجّل دخول الأول.'
+        : 'Users and permissions work after you sign in.') + '</div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn" onclick="go(\'account\')">' + t('signIn') + '</button></div></div>';
+    return;
+  }
+  var ap = document.getElementById('app');
+  var canManage = MYROLE === 'owner';
+  ap.innerHTML = head(lang === 'ar' ? 'المستخدمون والصلاحيات' : 'Users & permissions', '<button class="btn s sm" onclick="go(\'set\')">‹ ' + t('back') + '</button>') +
+    '<div class="card"><div class="row between"><div><b>' + esc((D.co && D.co.name) || (lang === 'ar' ? 'شركتي' : 'My company')) + '</b>' +
+    '<div class="hint">' + (lang === 'ar' ? 'دورك: ' : 'Your role: ') + '<b>' + esc(roleLabel(MYROLE)) + '</b> · ' + esc(MYEMAIL) + '</div></div>' +
+    '<span class="badge ok">' + (lang === 'ar' ? 'معزولة' : 'Isolated') + '</span></div></div>' +
+    (canManage ? '<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap">' +
+      '<input id="mmail" type="email" placeholder="' + (lang === 'ar' ? 'إيميل الموظف' : 'Member email') + '" style="flex:1;min-width:180px">' +
+      '<select id="mrole" style="width:auto">' + roleOptions('accountant') + '</select>' +
+      '<button class="btn" onclick="memberAdd()">+ ' + (lang === 'ar' ? 'إضافة عضو' : 'Add member') + '</button></div>' +
+      '<div class="hint" style="margin-top:6px">' + (lang === 'ar'
+        ? 'العضو يسجّل بنفس الإيميل ده على سند، وأول دخول هيفتح على بيانات الشركة على طول بدور محدّد.'
+        : 'The member signs up with this email; their first sign-in opens this company with the chosen role.') + '</div></div>' : '') +
+    '<div id="memlist">' + '<div class="card"><div class="hint">…</div></div>' + '</div>';
+  memberLoad();
+}
+async function memberLoad() {
+  var box = document.getElementById('memlist'); if (!box || MEMBUSY) return;
+  MEMBUSY = true;
+  try {
+    var j = await SanadAuth.fs('GET', 'sanad/' + CID + '/members?pageSize=100');
+    var docs = (j && j.documents) || [];
+    MEMCACHE = docs.map(function (d) {
+      var f = d.fields || {}, g = function (k) { return f[k] ? (f[k].stringValue !== undefined ? f[k].stringValue : (f[k].booleanValue !== undefined ? f[k].booleanValue : f[k].integerValue)) : ''; };
+      return { id: d.name.split('/').pop(), name: g('name'), email: g('email') || d.name.split('/').pop(), role: g('role') || 'viewer', active: g('active') !== false };
+    });
+    if (!MEMCACHE.length) {
+      box.innerHTML = '<div class="card"><div class="empty-state"><div class="es-ico">👥</div><b>' + (lang === 'ar' ? 'لسه مفيش أعضاء' : 'No members yet') + '</b><div class="hint">' + (lang === 'ar' ? 'ضيف أول موظف من الفورم فوق.' : 'Add your first member above.') + '</div></div></div>';
+      return;
+    }
+    box.innerHTML = '<div class="card" style="padding:0"><div class="mlist">' + MEMCACHE.map(function (m) {
+      return '<div class="mrow"><div class="mrow-main"><b>' + esc(m.name || m.email) + '</b><div class="hint">' + esc(m.email) + '</div></div>' +
+        '<span class="badge ' + (m.role === 'owner' ? 'mid' : 'ok') + '">' + esc(roleLabel(m.role)) + '</span>' +
+        (MYROLE === 'owner' && m.role !== 'owner' ? '<button class="btn d sm" onclick="memberDel(\'' + esc(m.id).replace(/'/g, "\\'") + '\')">' + t('del') + '</button>' : '') +
+        '</div>';
+    }).join('') + '</div></div>';
+  } catch (e) {
+    box.innerHTML = '<div class="card"><div class="hint">' + (lang === 'ar'
+      ? 'مش قادر أقرا الأعضاء دلوقتي — الصلاحيات محتاجة قواعد Firestore الجديدة تتشر.'
+      : 'Cannot read members — needs the new Firestore rules published.') + '</div></div>';
+  } finally { MEMBUSY = false; }
+}
+async function memberAdd() {
+  var em = (document.getElementById('mmail').value || '').trim().toLowerCase();
+  var rl = document.getElementById('mrole').value;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast(lang === 'ar' ? 'اكتب إيميل صحيح' : 'Enter a valid email'); return; }
+  try {
+    await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + encodeURIComponent(em), { fields: {
+      role: { stringValue: rl }, email: { stringValue: em }, name: { stringValue: '' },
+      active: { booleanValue: true }, addedAt: { stringValue: nowISO() } } });
+    document.getElementById('mmail').value = '';
+    toast(lang === 'ar' ? 'اتضاف' : 'Added');
+    MEMBUSY = false; memberLoad();
+  } catch (e) {
+    alert(lang === 'ar' ? 'الإضافة محتاجة قواعد Firestore الجديدة تتشر.' : 'Adding needs the new Firestore rules published.');
+  }
+}
+async function memberDel(id) {
+  if (!confirm(lang === 'ar' ? 'أشيل العضو ده؟' : 'Remove this member?')) return;
+  try {
+    await SanadAuth.fs('DELETE', 'sanad/' + CID + '/members/' + encodeURIComponent(id));
+    toast(lang === 'ar' ? 'اتشال' : 'Removed');
+    MEMBUSY = false; memberLoad();
+  } catch (e) { alert('ERR ' + e.message); }
+}
+
+/* ---------- لوحة الشركات (أدمن المنصة) ---------- */
+function companiesView() {
+  var ap = document.getElementById('app');
+  ap.innerHTML = head(lang === 'ar' ? 'الشركات على سند' : 'Companies on SANAD', '<button class="btn s sm" onclick="go(\'home\')">‹ ' + t('home') + '</button>') +
+    '<div class="card"><div class="row between"><div><b>' + (lang === 'ar' ? 'لوحة المنصة' : 'Platform panel') + '</b><div class="hint">' +
+    (lang === 'ar' ? 'كل شركة بياناتها معزولة — من هنا توقف أو تفعّل أي شركة.' : 'Each company is isolated — suspend or activate here.') +
+    '</div></div><button class="btn s sm" onclick="companiesLoad()">' + (lang === 'ar' ? 'تحديث' : 'Refresh') + '</button></div></div>' +
+    '<div id="colist"><div class="card"><div class="hint">…</div></div></div>';
+  companiesLoad();
+}
+async function companiesLoad() {
+  var box = document.getElementById('colist'); if (!box) return;
+  box.innerHTML = '<div class="card"><div class="hint">…</div></div>';
+  try {
+    var j = await SanadAuth.fs('GET', 'sanad_index?pageSize=300');
+    var docs = (j && j.documents) || [];
+    if (!docs.length) { box.innerHTML = '<div class="card"><div class="empty-state"><div class="es-ico">🏢</div><b>' + (lang === 'ar' ? 'مفيش شركات مسجلة' : 'No companies yet') + '</b></div></div>'; return; }
+    box.innerHTML = '<div class="card" style="padding:0"><div class="mlist">' + docs.map(function (d) {
+      var uid = d.name.split('/').pop(), f = d.fields || {};
+      var g = function (k) { return f[k] ? (f[k].stringValue !== undefined ? f[k].stringValue : f[k].integerValue) : ''; };
+      var end = g('end'), plan = g('plan') || 'trial';
+      var left = end ? Math.round((new Date(end + 'T00:00:00').getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000) : null;
+      var st = left === null ? plan : (left < 0 ? (lang === 'ar' ? 'منتهية' : 'expired') : (lang === 'ar' ? 'باقي ' + left + ' يوم' : left + 'd left'));
+      return '<div class="mrow"><div class="mrow-main"><b>' + esc(g('name') || g('email') || uid.slice(0, 8)) + '</b>' +
+        '<div class="hint">' + esc(g('email')) + ' · ' + esc(end || '—') + '</div></div>' +
+        '<span class="badge ' + (left !== null && left < 0 ? 'no' : 'ok') + '">' + esc(st) + '</span>' +
+        '<div class="row" style="gap:6px"><button class="btn g sm" onclick="licSet(\'' + uid + '\',\'active\',30)">' + (lang === 'ar' ? 'تفعيل ٣٠ يوم' : '+30d') + '</button>' +
+        '<button class="btn d sm" onclick="licSet(\'' + uid + '\',\'locked\',0)">' + (lang === 'ar' ? 'إيقاف' : 'Suspend') + '</button></div></div>';
+    }).join('') + '</div></div>';
+  } catch (e) {
+    box.innerHTML = '<div class="card"><div class="hint">' + (lang === 'ar' ? 'مش قادر أقرا الشركات — محتاجة القواعد الجديدة.' : 'Cannot read companies — needs the new rules.') + '</div></div>';
+  }
+}
+
 function adminResetKey() {
   if (!confirm(t('resetKeyAsk'))) return;
   D.admin = null; save(); sessionStorage.removeItem('sanad-admin'); adminView();

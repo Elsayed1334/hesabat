@@ -133,7 +133,12 @@
       '<div class="hint">' + T('noAccessBody') + '</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn s sm" onclick="go(\'home\')">' + t('home') + '</button></div></div>';
   }
 
+  function setServerRole(role) {
+    if (!role || !PERM[role]) return;
+    CUR = { id: 'me', name: CUR.name || '', role: role };
+  }
   window.Roles = {
+    setServerRole: setServerRole,
     view: view, can: can, canTab: canTab, guard: guard, log: log, who: who, roleName: roleName,
     setRole: setRole, setPin: setPin, addUser: addUser, delUser: delUser, switchUser: switchUser,
     restore: restore, deny: deny, T: T,
