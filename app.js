@@ -674,7 +674,7 @@ function invList(type) {
       '<th>' + t('noNo') + '</th><th>' + t(key === 'clients' ? 'cl' : 'su') + '</th><th>' + t('date') + '</th>' +
       '<th class="num">' + t('total') + '</th><th>' + t('status') + '</th><th class="th-act"></th></tr></thead>' +
       '<tbody>' + rows + '</tbody>' +
-      '<tfoot><tr><td colspan="3">' + t('pageTotal') + '</td><td class="num">' + f(sumT) + '</td><td colspan="2"></td></tr></tfoot>' +
+      '<tfoot><tr><td colspan="3">' + t('pageTotal') + '<b class="tm">' + f(sumT) + '</b></td><td class="num">' + f(sumT) + '</td><td colspan="2"></td></tr></tfoot>' +
       '</table></div>'
     : '<div class="tbl-wrap"><div class="empty-state">' + emptySvg + '<p>' + t('emptyT') + '</p><span>' + t('emptyH') + '</span>' +
       '<button class="btn sm" onclick="newInv(\'' + type + '\')">' + t('newI') + '</button></div></div>';
