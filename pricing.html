@@ -69,7 +69,7 @@ footer{text-align:center;color:#7d8fa1;font-size:12px;padding:18px 0 0}
   <p><span class="ar">فواتير بضريبة القيمة المضافة، مخزون ومستودعات، عملاء وموردين، رواتب، تقارير وقوائم مالية — عربي بالكامل، وبياناتك على حسابك، والكاشير بيشتغل بدون إنترنت.</span>
   <span class="en">VAT invoices, stock and warehouses, customers and suppliers, payroll, reports and financial statements — fully Arabic, your data on your account, and the POS works offline.</span></p>
   <div class="cta">
-    <a class="btn" href="./index.html#sub"><span class="ar">ابدأ تجربة ٧ أيام</span><span class="en">Start a 7-day trial</span></a>
+    <a class="btn" href="#" onclick="trialAsk();return false"><span class="ar">ابدأ تجربة ٧ أيام</span><span class="en">Start a 7-day trial</span></a>
     <a class="btn s" href="#plans"><span class="ar">شوف الباقات</span><span class="en">See plans</span></a>
   </div>
   <div class="trust">
@@ -91,7 +91,7 @@ footer{text-align:center;color:#7d8fa1;font-size:12px;padding:18px 0 0}
     <ul><li><span class="ar">تجربة كل البرنامج</span><span class="en">The whole app</span></li>
     <li><span class="ar">حساب خاص بشركتك</span><span class="en">A company account of your own</span></li>
     <li><span class="ar">بدون بطاقة وبدون التزام</span><span class="en">No card, no commitment</span></li></ul>
-    <a class="btn s" href="./index.html#sub"><span class="ar">ابدأ التجربة</span><span class="en">Start the trial</span></a>
+    <a class="btn s" href="#" onclick="trialAsk();return false"><span class="ar">ابدأ التجربة</span><span class="en">Start the trial</span></a>
   </div>
   <div class="card hi">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0"><span class="ar">باقة المؤسسين</span><span class="en">Founding plan</span></h3><span class="badge"><span class="ar">أول ٢٠ عميل</span><span class="en">First 20</span></span></div>
@@ -103,7 +103,7 @@ footer{text-align:center;color:#7d8fa1;font-size:12px;padding:18px 0 0}
     <li><span class="ar">حفظ ومزامنة على كل الأجهزة</span><span class="en">Saved and synced everywhere</span></li>
     <li><span class="ar">فواتير ومخزون وتقارير وضريبة</span><span class="en">Invoices, stock, reports, VAT</span></li>
     <li><span class="ar">دعم وأولوية على واتساب</span><span class="en">WhatsApp support and priority</span></li></ul>
-    <a class="btn" href="./index.html#sub"><span class="ar">ابدأ تجربة ٧ أيام</span><span class="en">Start 7-day trial</span></a>
+    <a class="btn" href="#" onclick="trialAsk();return false"><span class="ar">ابدأ تجربة ٧ أيام</span><span class="en">Start 7-day trial</span></a>
   </div>
   <div class="card">
     <h3><span class="ar">السعر العادي</span><span class="en">Regular price</span></h3>
@@ -113,7 +113,7 @@ footer{text-align:center;color:#7d8fa1;font-size:12px;padding:18px 0 0}
     <ul><li><span class="ar">كل اللي في باقة المؤسسين</span><span class="en">Everything in the founding plan</span></li>
     <li><span class="ar">تحديثات مستمرة</span><span class="en">Ongoing updates</span></li>
     <li><span class="ar">دعم على واتساب</span><span class="en">WhatsApp support</span></li></ul>
-    <a class="btn s" href="./index.html#sub"><span class="ar">ابدأ تجربة ٧ أيام</span><span class="en">Start 7-day trial</span></a>
+    <a class="btn s" href="#" onclick="trialAsk();return false"><span class="ar">ابدأ تجربة ٧ أيام</span><span class="en">Start 7-day trial</span></a>
   </div>
 </div>
 
@@ -184,6 +184,31 @@ function tg(){var h=document.documentElement;var en=h.lang!=='en';h.lang=en?'en'
     .then(function(r){return r.ok?r.json():null;})
     .then(function(j){var v=j&&j.fields&&j.fields.activated&&j.fields.activated.integerValue;if(v!==undefined&&v!==null)apply(+v);})
     .catch(function(){});}catch(e){}
+})();
+</script>
+
+<div id="trialmodal" style="display:none;position:fixed;inset:0;background:#0b2d5acc;z-index:60;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#fff;border-radius:14px;max-width:420px;width:100%;padding:18px">
+    <h3 style="margin:0 0 6px;color:#0b2d5a;font-size:17px"><span class="ar">سيب رقمك وهنفتحلك التجربة</span><span class="en">Leave your number and we'll open your trial</span></h3>
+    <p class="note" style="margin:0 0 10px"><span class="ar">اكتب رقم واتسابك، وهنبعتلك على واتساب الدعم ونفتحلك حساب تجريبي ٧ أيام ببيانات جاهزة.</span><span class="en">Enter your WhatsApp number; we'll message you from support and open a 7-day trial account with ready data.</span></p>
+    <input id="tphone" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" style="width:100%;padding:11px;border:1px solid #c9d6e2;border-radius:10px;font:inherit;margin-bottom:10px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a id="twa" class="btn wa" target="_blank" rel="noopener" href="#"><span class="ar">ابعت على واتساب</span><span class="en">Send on WhatsApp</span></a>
+      <button class="btn s" type="button" onclick="document.getElementById('trialmodal').style.display='none'"><span class="ar">إلغاء</span><span class="en">Cancel</span></button>
+    </div>
+    <div class="note" style="margin-top:8px"><span class="ar">مفيش أي بيانات بتتخزن على الصفحة — الرقم بيروح لواتساب الدعم بس.</span><span class="en">Nothing is stored on this page — the number only goes to support WhatsApp.</span></div>
+  </div>
+</div>
+<script>
+function trialAsk(){ document.getElementById('trialmodal').style.display='flex'; }
+(function(){
+  var inp=document.getElementById('tphone'), a=document.getElementById('twa');
+  function upd(){
+    var p=(inp.value||'').replace(/[^0-9]/g,'').replace(/^0+/,'');
+    var msg='مرحبًا، عايز أفتح حساب تجريبي ٧ أيام على سند. رقمي: '+(p||'—');
+    a.href='https://wa.me/966509384995?text='+encodeURIComponent(msg);
+  }
+  inp.addEventListener('input',upd); upd();
 })();
 </script>
 </body></html>
