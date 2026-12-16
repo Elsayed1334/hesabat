@@ -1,1 +1,19 @@
-{"name":"حسابات - برنامج محاسبي","short_name":"حسابات","lang":"ar","dir":"rtl","start_url":"./index.html","display":"standalone","background_color":"#0f766e","theme_color":"#0f766e","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "name": "سند - برنامج محاسبي",
+  "short_name": "سند",
+  "description": "برنامج محاسبي عربي: فواتير ضريبية بـQR، أصناف ومخزون، عملاء وموردين، تقارير. يعمل بدون إنترنت.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f7fa",
+  "theme_color": "#0b2d5a",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
