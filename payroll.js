@@ -1,0 +1,454 @@
+/* سند — الرواتب: موظفين، مسير رواتب، خصومات، سلف، تأمينات GOSI، ملف بنكي، إيصال راتب.
+   كله على الجهاز زي باقي البرنامج: مفيش سيرفر ومفيش إرسال بيانات. */
+(function () {
+  'use strict';
+
+  var T = {
+    ar: {
+      pay: 'الرواتب', runs: 'مسيرات الرواتب', employees: 'الموظفون', advances: 'السلف', pset: 'إعدادات الراتب',
+      newRun: '+ مسير جديد', newEmp: '+ موظف', newAdv: '+ سلفة',
+      name: 'الاسم', job: 'الوظيفة', nat: 'الجنسية', saudi: 'سعودي', nonsaudi: 'غير سعودي', iqama: 'الهوية / الإقامة',
+      joinDate: 'تاريخ المباشرة', basic: 'الراتب الأساسي', housing: 'بدل السكن', transport: 'بدل النقل',
+      otherAllow: 'بدلات أخرى', allow: 'البدلات', salary: 'إجمالي الراتب', bank: 'البنك', iban: 'رقم الآيبان (IBAN)',
+      active: 'على رأس العمل', month: 'الشهر', gross: 'الإجمالي', bonus: 'مكافأة', ded: 'خصومات', advDed: 'خصم سلفة',
+      gosiEmp: 'تأمينات الموظف', gosiCo: 'تأمينات الشركة', net: 'الصافي', total: 'الإجمالي',
+      post: 'ترحيل المسير', posted: 'مُرحّل', draft: 'مسودة', paid: 'مدفوع', payNow: 'تسجيل الدفع',
+      printRun: 'طباعة المسير', payslips: 'إيصالات الرواتب', bankFile: 'ملف بنكي (CSV)', status: 'الحالة',
+      noRuns: 'مفيش مسيرات لسه. اضغط «+ مسير جديد» عشان تعمل مسير الشهر.', noEmps: 'مفيش موظفين. ضيف الموظفين الأول.',
+      noAdv: 'مفيش سلف مسجّلة.',
+      gosiRates: 'نسب التأمينات الاجتماعية (GOSI)', gosiBase: 'وعاء حساب التأمينات', basicOnly: 'الأساسي فقط', basicHousing: 'الأساسي + بدل السكن',
+      gosiNote: 'النسب دي افتراضية وقابلة للتعديل — راجع النسب السارية عند المؤسسة العامة للتأمينات الاجتماعية قبل الاعتماد، والنسب بتتطبق على الموظف السعودي؛ غير السعودي عليه فرع المخاطر المهنية بس.',
+      advNote: 'السلفة بتتخصم من المسير على أقساط. المتبقي بيتحسب من السلف المسجّلة ناقص اللي اتخصم في المسيرات المُرحّلة.',
+      empNote: 'الراتب بيتحسب من الأساسي + البدلات. تقدر تعدّل أي بند جوه المسير من غير ما تغيّر بيانات الموظف.',
+      deleteAsk: 'متأكد من الحذف؟', postAsk: 'ترحيل المسير بيسجّل القيود في المحاسبة. نكمّل؟',
+      payAsk: 'تسجيل دفع صافي الرواتب من الخزنة/البنك؟', runExists: 'فيه مسير للشهر ده بالفعل.',
+      outstanding: 'المتبقي من السلف', amount: 'المبلغ', date: 'التاريخ', note: 'ملاحظة', actions: 'إجراءات',
+      installment: 'قسط الخصم الشهري', method: 'طريقة الدفع', cash: 'نقدي', bankTr: 'تحويل بنكي',
+      edit: 'تعديل', del: 'حذف', save: 'حفظ', cancel: 'إلغاء', back: 'رجوع', count: 'عدد الموظفين',
+      needEmp: 'ضيف موظف واحد على الأقل الأول.', empInactive: 'موقوف', paidOn: 'تاريخ الدفع',
+      totalsRow: 'إجمالي المسير', print: 'طباعة', gosiTotal: 'إجمالي التأمينات', netTotal: 'صافي المستحق',
+      empCount: 'موظف', noLines: 'مفيش بنود في المسير.', locked: 'المسير مُرحّل — التعديل مقفول.',
+      wpsNote: 'الملف CSV فيه: الاسم، الآيبان، البنك، الأساسي، البدلات، الخصومات، الصافي، الشهر — جاهز للرفع على بوابة البنك (راجع قالب بنكك).',
+      slipNote: 'إيصال راتب — مش مستند ضريبي.', monthly: 'شهري'
+    },
+    en: {
+      pay: 'Payroll', runs: 'Payroll runs', employees: 'Employees', advances: 'Advances', pset: 'Payroll settings',
+      newRun: '+ New run', newEmp: '+ Employee', newAdv: '+ Advance',
+      name: 'Name', job: 'Job', nat: 'Nationality', saudi: 'Saudi', nonsaudi: 'Non-Saudi', iqama: 'ID / Iqama',
+      joinDate: 'Start date', basic: 'Basic salary', housing: 'Housing allowance', transport: 'Transport allowance',
+      otherAllow: 'Other allowances', allow: 'Allowances', salary: 'Total salary', bank: 'Bank', iban: 'IBAN',
+      active: 'Active', month: 'Month', gross: 'Gross', bonus: 'Bonus', ded: 'Deductions', advDed: 'Advance deduction',
+      gosiEmp: 'Employee GOSI', gosiCo: 'Employer GOSI', net: 'Net', total: 'Total',
+      post: 'Post run', posted: 'Posted', draft: 'Draft', paid: 'Paid', payNow: 'Record payment',
+      printRun: 'Print run', payslips: 'Payslips', bankFile: 'Bank file (CSV)', status: 'Status',
+      noRuns: 'No payroll runs yet. Tap "+ New run" to create this month.', noEmps: 'No employees yet. Add employees first.',
+      noAdv: 'No advances recorded.',
+      gosiRates: 'GOSI rates', gosiBase: 'GOSI calculation base', basicOnly: 'Basic only', basicHousing: 'Basic + housing',
+      gosiNote: 'These rates are editable defaults. Check the rates currently in force at GOSI before relying on them. They apply to Saudi employees; non-Saudis carry the occupational hazard branch only.',
+      advNote: 'An advance is recovered in instalments deducted from payroll. The outstanding balance is advances recorded minus what posted runs deducted.',
+      empNote: 'Pay is basic + allowances. You can change any line inside a run without changing the employee record.',
+      deleteAsk: 'Delete for sure?', postAsk: 'Posting records the accounting entries. Continue?',
+      payAsk: 'Record the net payroll payment from cash/bank?', runExists: 'A run already exists for that month.',
+      outstanding: 'Advances outstanding', amount: 'Amount', date: 'Date', note: 'Note', actions: 'Actions',
+      installment: 'Monthly instalment', method: 'Payment method', cash: 'Cash', bankTr: 'Bank transfer',
+      edit: 'Edit', del: 'Delete', save: 'Save', cancel: 'Cancel', back: 'Back', count: 'Employees',
+      needEmp: 'Add at least one employee first.', empInactive: 'Inactive', paidOn: 'Paid on',
+      totalsRow: 'Run totals', print: 'Print', gosiTotal: 'Total GOSI', netTotal: 'Net payable',
+      empCount: 'employees', noLines: 'No lines in this run.', locked: 'This run is posted — editing is locked.',
+      wpsNote: 'The CSV has: name, IBAN, bank, basic, allowances, deductions, net, month — ready to upload to your bank portal (check your bank template).',
+      slipNote: 'Payslip — not a tax document.', monthly: 'Monthly'
+    }
+  };
+  function tt(k) { var d = T[lang] || T.ar; return d[k] !== undefined ? d[k] : (T.ar[k] || k); }
+  function uid(p) { return p + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3); }
+  function emp(id) { return (D.employees || []).filter(function (e) { return e.id === id; })[0] || null; }
+  function pset() {
+    D.pay = D.pay || {};
+    if (D.pay.gosiEmp === undefined) D.pay.gosiEmp = 0.0975;
+    if (D.pay.gosiCo === undefined) D.pay.gosiCo = 0.1175;
+    if (D.pay.gosiOther === undefined) D.pay.gosiOther = 0.02;
+    if (!D.pay.base) D.pay.base = 'basic_housing';
+    return D.pay;
+  }
+  function advOutstanding(empId) {
+    var out = 0, used = 0;
+    (D.advances || []).forEach(function (a) { if (a.empId === empId) out += n(a.amount); });
+    (D.payrolls || []).forEach(function (p) {
+      if (p.status !== 'posted') return;
+      (p.lines || []).forEach(function (l) { if (l.empId === empId) used += n(l.adv); });
+    });
+    return n(Math.max(0, out - used));
+  }
+  function gosiFor(e, line) {
+    var s = pset(), base = n(line.basic || 0);
+    if (s.base !== 'basic') base = n(base + n(line.housing || 0));
+    /* مهم: ممنوع n() على النسبة نفسها — n بيدوّر لرقمين عشريين فبيحوّل 9.75% لـ10%. */
+    if (e.nat === 'other') return { emp: 0, co: n(base * (+s.gosiOther || 0)) };
+    return { emp: n(base * (+s.gosiEmp || 0)), co: n(base * (+s.gosiCo || 0)) };
+  }
+  function recalc(line) {
+    line.gross = n(n(line.basic) + n(line.allow) + n(line.bonus));
+    var e = emp(line.empId) || {};
+    var g = gosiFor(e, line);
+    line.gosiEmp = g.emp; line.gosiCo = g.co;
+    line.net = n(n(line.gross) - n(line.ded) - n(line.gosiEmp) - n(line.adv));
+    return line;
+  }
+  function totals(p) {
+    var t = { basic: 0, allow: 0, gross: 0, bonus: 0, ded: 0, adv: 0, ge: 0, gc: 0, net: 0 };
+    (p.lines || []).forEach(function (l) {
+      /* بنعيد حساب الإجمالي من المكوّنات — مش بنثق في قيمة مخزّنة ممكن تكون قديمة */
+      var g = n(n(l.basic) + n(l.allow) + n(l.bonus));
+      t.basic += n(l.basic); t.allow += n(l.allow);
+      t.gross += g; t.bonus += n(l.bonus); t.ded += n(l.ded); t.adv += n(l.adv);
+      t.ge += n(l.gosiEmp); t.gc += n(l.gosiCo);
+      t.net += n(g - n(l.ded) - n(l.gosiEmp) - n(l.adv));
+    });
+    Object.keys(t).forEach(function (k) { t[k] = n(t[k]); });
+    return t;
+  }
+
+  /* ---------- ledger ---------- */
+  function entries() {
+    var out = [];
+    (D.advances || []).forEach(function (a) {
+      var e = emp(a.empId), who = e ? e.name : '';
+      if (!n(a.amount)) return;
+      out.push({ date: a.date || today(), ref: '', desc: tt('advances') + ' — ' + who,
+        lines: [{ acc: '1120', dr: n(a.amount) }, { acc: cashAcc(a.method), cr: n(a.amount) }] });
+    });
+    (D.payrolls || []).forEach(function (p) {
+      if (p.status !== 'posted') return;
+      var t = totals(p);
+      if (!t.gross && !t.gc) return;
+      var lines = [
+        { acc: '6100', dr: n(t.gross - t.ded) },
+        { acc: '6150', dr: n(t.gc) },
+        { acc: '2130', cr: n(t.ge + t.gc) },
+        { acc: '2140', cr: n(t.net) },
+        { acc: '1120', cr: n(t.adv) }
+      ].filter(function (l) { return n(l.dr) || n(l.cr); });
+      out.push({ date: p.date || today(), ref: p.month, desc: tt('pay') + ' ' + p.month, lines: lines });
+      if (p.paid && n(t.net)) {
+        out.push({ date: p.paidOn || p.date || today(), ref: p.month, desc: tt('pay') + ' ' + p.month + ' — ' + tt('paid'),
+          lines: [{ acc: '2140', dr: n(t.net) }, { acc: cashAcc(p.method), cr: n(t.net) }] });
+      }
+    });
+    return out;
+  }
+
+  /* ---------- UI ---------- */
+  var PU = { t: 'runs', open: null, form: null };
+
+  function subTabs() {
+    var list = [['runs', tt('runs')], ['emp', tt('employees')], ['adv', tt('advances')], ['set', tt('pset')]];
+    return '<div class="row" style="gap:6px;margin-bottom:10px">' + list.map(function (x) {
+      return '<button class="chip ' + (PU.t === x[0] ? 'on' : '') + '" onclick="Payroll.tab(\'' + x[0] + '\')">' + esc(x[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function view() {
+    var ap = document.getElementById('app'); if (!ap) return;
+    var body = '';
+    if (PU.form && PU.form.kind === 'emp') body = empForm();
+    else if (PU.form && PU.form.kind === 'adv') body = advForm();
+    else if (PU.open) body = runDetail();
+    else if (PU.t === 'emp') body = empList();
+    else if (PU.t === 'adv') body = advList();
+    else if (PU.t === 'set') body = setForm();
+    else body = runList();
+    ap.innerHTML = head(tt('pay'), '') + subTabs() + body;
+    window.scrollTo(0, 0);
+  }
+
+  function runList() {
+    var runs = (D.payrolls || []).slice().sort(function (a, b) { return String(b.month).localeCompare(String(a.month)); });
+    var add = '<div class="card"><div class="row between"><div><b>' + tt('newRun') + '</b><div class="hint">' + tt('monthly') + '</div></div>' +
+      '<button class="btn" onclick="Payroll.newRun()">' + tt('newRun') + '</button></div></div>';
+    if (!(D.employees || []).length) return add + '<div class="card"><div class="empty">' + tt('noEmps') + '</div></div>';
+    if (!runs.length) return add + '<div class="card"><div class="empty">' + tt('noRuns') + '</div></div>';
+    return add + runs.map(function (p) {
+      var t = totals(p);
+      return '<div class="card" onclick="Payroll.openRun(\'' + p.id + '\')" style="cursor:pointer">' +
+        '<div class="row between"><b>' + esc(p.month) + '</b>' +
+        '<span class="pill ' + (p.status === 'posted' ? 'ok' : '') + '">' + (p.status === 'posted' ? tt('posted') : tt('draft')) + '</span></div>' +
+        '<div class="hint" style="margin-top:4px">' + (p.lines || []).length + ' ' + tt('empCount') + ' · ' + tt('gross') + ': ' + f(t.gross) + ' · ' + tt('net') + ': ' + f(t.net) + '</div>' +
+        (p.paid ? '<div class="pill ok" style="margin-top:6px">' + tt('paid') + ' — ' + esc(p.paidOn || '') + '</div>' : '') +
+        '</div>';
+    }).join('');
+  }
+
+  function runDetail() {
+    var p = (D.payrolls || []).filter(function (x) { return x.id === PU.open; })[0];
+    if (!p) { PU.open = null; return runList(); }
+    var t = totals(p), locked = p.status === 'posted';
+    var lines = (p.lines || []).map(function (l, i) {
+      var e = emp(l.empId) || {};
+      var row = '<div class="card" style="padding:10px">' +
+        '<div class="row between"><b>' + esc(l.name) + '</b><span class="amt">' + f(l.net) + '</span></div>' +
+        '<div class="hint">' + esc(e.job || '') + (e.nat === 'other' ? ' · ' + tt('nonsaudi') : '') + '</div>';
+      if (locked) {
+        row += '<div class="hint" style="margin-top:6px">' + tt('basic') + ': ' + f(l.basic) + ' · ' + tt('allow') + ': ' + f(l.allow) +
+          ' · ' + tt('bonus') + ': ' + f(l.bonus) + ' · ' + tt('ded') + ': ' + f(l.ded) + ' · ' + tt('advDed') + ': ' + f(l.adv) +
+          ' · ' + tt('gosiEmp') + ': ' + f(l.gosiEmp) + '</div>';
+      } else {
+        row += '<div class="grid" style="margin-top:6px">' +
+          '<div><label>' + tt('basic') + '</label><input inputmode="decimal" value="' + l.basic + '" oninput="Payroll.editLine(' + i + ',\'basic\',this.value)"></div>' +
+          '<div><label>' + tt('allow') + '</label><input inputmode="decimal" value="' + l.allow + '" oninput="Payroll.editLine(' + i + ',\'allow\',this.value)"></div>' +
+          '<div><label>' + tt('bonus') + '</label><input inputmode="decimal" value="' + l.bonus + '" oninput="Payroll.editLine(' + i + ',\'bonus\',this.value)"></div>' +
+          '<div><label>' + tt('ded') + '</label><input inputmode="decimal" value="' + l.ded + '" oninput="Payroll.editLine(' + i + ',\'ded\',this.value)"></div>' +
+          '<div><label>' + tt('advDed') + '</label><input inputmode="decimal" value="' + l.adv + '" oninput="Payroll.editLine(' + i + ',\'adv\',this.value)"></div>' +
+          '</div>';
+      }
+      row += '<div class="hint" style="margin-top:4px">' + tt('gosiEmp') + ': ' + f(l.gosiEmp) + ' · ' + tt('gosiCo') + ': ' + f(l.gosiCo) + '</div></div>';
+      return row;
+    }).join('');
+    var actions = locked
+      ? '<div class="row">' + (p.paid ? '<span class="pill ok">' + tt('paid') + '</span>' :
+          '<button class="btn g" onclick="Payroll.payRun()">' + tt('payNow') + '</button>') +
+        '<button class="btn s" onclick="Payroll.printRun()">' + tt('printRun') + '</button>' +
+        '<button class="btn s" onclick="Payroll.slips()">' + tt('payslips') + '</button>' +
+        '<button class="btn s" onclick="Payroll.bankFile()">' + tt('bankFile') + '</button></div>'
+      : '<div class="row"><button class="btn" onclick="Payroll.postRun()">' + tt('post') + '</button>' +
+        '<button class="btn s" onclick="Payroll.printRun()">' + tt('printRun') + '</button>' +
+        '<button class="btn d" onclick="Payroll.delRun()">' + tt('del') + '</button></div>';
+    return '<div class="row between" style="margin-bottom:8px"><button class="btn s sm" onclick="Payroll.closeRun()">‹ ' + tt('back') + '</button>' +
+      '<b>' + esc(p.month) + '</b></div>' +
+      '<div class="card"><div class="row between"><span>' + tt('totalsRow') + '</span><span class="amt">' + f(t.net) + '</span></div>' +
+      '<div class="hint" style="margin-top:6px">' + tt('gross') + ': ' + f(t.gross) + ' · ' + tt('bonus') + ': ' + f(t.bonus) + ' · ' + tt('ded') + ': ' + f(t.ded) +
+      ' · ' + tt('advDed') + ': ' + f(t.adv) + ' · ' + tt('gosiTotal') + ': ' + f(t.ge + t.gc) + '</div>' +
+      '<div style="margin-top:10px">' + actions + '</div>' +
+      (locked ? '<div class="hint" style="margin-top:8px">' + tt('locked') + '</div>' : '') + '</div>' +
+      (lines || '<div class="card"><div class="empty">' + tt('noLines') + '</div></div>');
+  }
+
+  function empList() {
+    var list = D.employees || [];
+    var add = '<div class="row" style="margin-bottom:8px"><button class="btn" onclick="Payroll.editEmp()">' + tt('newEmp') + '</button></div>';
+    if (!list.length) return add + '<div class="card"><div class="empty">' + tt('noEmps') + '</div></div>';
+    return add + list.map(function (e) {
+      var sal = n(n(e.basic) + n(e.housing) + n(e.transport) + n(e.other));
+      return '<div class="card"><div class="row between"><b>' + esc(e.name) + '</b><span class="amt">' + f(sal) + '</span></div>' +
+        '<div class="hint">' + esc(e.job || '') + ' · ' + (e.nat === 'other' ? tt('nonsaudi') : tt('saudi')) + (e.active === false ? ' · ' + tt('empInactive') : '') + '</div>' +
+        '<div class="hint">' + tt('outstanding') + ': ' + f(advOutstanding(e.id)) + (e.iban ? ' · IBAN: ' + esc(e.iban) : '') + '</div>' +
+        '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="Payroll.editEmp(\'' + e.id + '\')">' + tt('edit') + '</button>' +
+        '<button class="btn d" onclick="Payroll.delEmp(\'' + e.id + '\')">' + tt('del') + '</button></div></div>';
+    }).join('');
+  }
+
+  function empForm() {
+    var e = PU.form.id ? emp(PU.form.id) : { name: '', job: '', nat: 'sa', iqama: '', joinDate: today(), basic: 0, housing: 0, transport: 0, other: 0, bank: '', iban: '', active: true };
+    return '<div class="card"><h3>' + (PU.form.id ? tt('edit') : tt('newEmp')) + '</h3>' +
+      '<label>' + tt('name') + '</label><input id="pe_name" value="' + esc(e.name) + '">' +
+      '<div class="grid"><div><label>' + tt('job') + '</label><input id="pe_job" value="' + esc(e.job) + '"></div>' +
+      '<div><label>' + tt('nat') + '</label><select id="pe_nat"><option value="sa"' + (e.nat !== 'other' ? ' selected' : '') + '>' + tt('saudi') + '</option><option value="other"' + (e.nat === 'other' ? ' selected' : '') + '>' + tt('nonsaudi') + '</option></select></div></div>' +
+      '<div class="grid"><div><label>' + tt('iqama') + '</label><input id="pe_iq" value="' + esc(e.iqama) + '" inputmode="numeric"></div>' +
+      '<div><label>' + tt('joinDate') + '</label><input id="pe_jd" type="date" value="' + esc(e.joinDate) + '"></div></div>' +
+      '<div class="grid"><div><label>' + tt('basic') + '</label><input id="pe_basic" inputmode="decimal" value="' + n(e.basic) + '"></div>' +
+      '<div><label>' + tt('housing') + '</label><input id="pe_hou" inputmode="decimal" value="' + n(e.housing) + '"></div>' +
+      '<div><label>' + tt('transport') + '</label><input id="pe_tr" inputmode="decimal" value="' + n(e.transport) + '"></div>' +
+      '<div><label>' + tt('otherAllow') + '</label><input id="pe_oth" inputmode="decimal" value="' + n(e.other) + '"></div></div>' +
+      '<div class="grid"><div><label>' + tt('bank') + '</label><input id="pe_bank" value="' + esc(e.bank) + '"></div>' +
+      '<div><label>' + tt('iban') + '</label><input id="pe_iban" dir="ltr" value="' + esc(e.iban) + '" placeholder="SA00 0000 0000 0000 0000 0000"></div></div>' +
+      '<label style="display:flex;align-items:center;gap:6px;margin:6px 0"><input type="checkbox" id="pe_act"' + (e.active === false ? '' : ' checked') + '>' + tt('active') + '</label>' +
+      '<div class="hint">' + tt('empNote') + '</div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn" onclick="Payroll.saveEmp()">' + tt('save') + '</button>' +
+      '<button class="btn s" onclick="Payroll.cancel()">' + tt('cancel') + '</button></div></div>';
+  }
+
+  function advList() {
+    var list = (D.advances || []).slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    var add = '<div class="row" style="margin-bottom:8px"><button class="btn" onclick="Payroll.newAdv()">' + tt('newAdv') + '</button></div>';
+    var note = '<div class="hint" style="margin-bottom:8px">' + tt('advNote') + '</div>';
+    if (!list.length) return add + note + '<div class="card"><div class="empty">' + tt('noAdv') + '</div></div>';
+    return add + note + list.map(function (a) {
+      var e = emp(a.empId) || {};
+      return '<div class="card"><div class="row between"><b>' + esc(e.name || '—') + '</b><span class="amt">' + f(a.amount) + '</span></div>' +
+        '<div class="hint">' + esc(a.date) + ' · ' + (a.method === 'bank' ? tt('bankTr') : tt('cash')) + ' · ' + tt('installment') + ': ' + f(a.installment) + '</div>' +
+        (a.note ? '<div class="hint">' + esc(a.note) + '</div>' : '') +
+        '<div class="hint">' + tt('outstanding') + ': ' + f(advOutstanding(a.empId)) + '</div>' +
+        '<div class="row" style="margin-top:8px"><button class="btn d" onclick="Payroll.delAdv(\'' + a.id + '\')">' + tt('del') + '</button></div></div>';
+    }).join('');
+  }
+
+  function advForm() {
+    var emps = (D.employees || []).filter(function (e) { return e.active !== false; });
+    if (!emps.length) return '<div class="card"><div class="empty">' + tt('needEmp') + '</div></div>';
+    return '<div class="card"><h3>' + tt('newAdv') + '</h3>' +
+      '<label>' + tt('name') + '</label><select id="pa_emp">' + emps.map(function (e) { return '<option value="' + e.id + '">' + esc(e.name) + '</option>'; }).join('') + '</select>' +
+      '<div class="grid"><div><label>' + tt('amount') + '</label><input id="pa_amt" inputmode="decimal" value=""></div>' +
+      '<div><label>' + tt('installment') + '</label><input id="pa_inst" inputmode="decimal" value=""></div></div>' +
+      '<div class="grid"><div><label>' + tt('date') + '</label><input id="pa_date" type="date" value="' + today() + '"></div>' +
+      '<div><label>' + tt('method') + '</label><select id="pa_m"><option value="cash">' + tt('cash') + '</option><option value="bank">' + tt('bankTr') + '</option></select></div></div>' +
+      '<label>' + tt('note') + '</label><input id="pa_note">' +
+      '<div class="row" style="margin-top:10px"><button class="btn" onclick="Payroll.saveAdv()">' + tt('save') + '</button>' +
+      '<button class="btn s" onclick="Payroll.cancel()">' + tt('cancel') + '</button></div></div>';
+  }
+
+  function setForm() {
+    var s = pset();
+    return '<div class="card"><h3>' + tt('gosiRates') + '</h3>' +
+      '<div class="grid"><div><label>' + tt('gosiEmp') + ' %</label><input id="pp_ge" inputmode="decimal" value="' + n(s.gosiEmp * 100) + '"></div>' +
+      '<div><label>' + tt('gosiCo') + ' %</label><input id="pp_gc" inputmode="decimal" value="' + n(s.gosiCo * 100) + '"></div></div>' +
+      '<div><label>' + tt('gosiCo') + ' — ' + tt('nonsaudi') + ' %</label><input id="pp_go" inputmode="decimal" value="' + n(s.gosiOther * 100) + '"></div>' +
+      '<label>' + tt('gosiBase') + '</label><select id="pp_base"><option value="basic"' + (s.base === 'basic' ? ' selected' : '') + '>' + tt('basicOnly') + '</option><option value="basic_housing"' + (s.base !== 'basic' ? ' selected' : '') + '>' + tt('basicHousing') + '</option></select>' +
+      '<div class="hint">' + tt('gosiNote') + '</div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn" onclick="Payroll.saveSet()">' + tt('save') + '</button></div></div>';
+  }
+
+  /* ---------- actions ---------- */
+  function newRun() {
+    if (!(D.employees || []).filter(function (e) { return e.active !== false; }).length) { toast(tt('needEmp')); return; }
+    var m = new Date().toISOString().slice(0, 7);
+    var ex = (D.payrolls || []).filter(function (p) { return p.month === m; })[0];
+    if (ex) { PU.open = ex.id; PU.t = 'runs'; view(); return; }
+    var lines = (D.employees || []).filter(function (e) { return e.active !== false; }).map(function (e) {
+      var l = { empId: e.id, name: e.name, basic: n(e.basic), allow: n(n(e.housing) + n(e.transport) + n(e.other)), housing: n(e.housing), bonus: 0, ded: 0, adv: 0 };
+      var out = advOutstanding(e.id);
+      if (out > 0) {
+        var inst = 0;
+        (D.advances || []).forEach(function (a) { if (a.empId === e.id && n(a.installment) > inst) inst = n(a.installment); });
+        l.adv = n(Math.min(out, inst || out));
+      }
+      return recalc(l);
+    });
+    var p = { id: uid('pr'), month: m, date: today(), status: 'draft', lines: lines, ts: nowISO() };
+    D.payrolls = D.payrolls || []; D.payrolls.push(p); save();
+    PU.open = p.id; PU.t = 'runs'; view();
+  }
+  function openRun(id) { PU.open = id; view(); }
+  function closeRun() { PU.open = null; view(); }
+  function editLine(i, k, v) {
+    var p = (D.payrolls || []).filter(function (x) { return x.id === PU.open; })[0]; if (!p) return;
+    var l = p.lines[i]; if (!l) return;
+    l[k] = n(v); recalc(l);
+    // تحديث الأرقام من غير ما نعيد بناء الحقول (عشان التركيز ما يضيعش)
+    var cards = document.querySelectorAll('#app .card');
+    var box = cards[1 + i];
+    if (box) {
+      var amt = box.querySelector('.amt'); if (amt) amt.textContent = f(l.net);
+      var hs = box.querySelectorAll('.hint');
+      var last = hs[hs.length - 1];
+      if (last) last.textContent = tt('gosiEmp') + ': ' + f(l.gosiEmp) + ' · ' + tt('gosiCo') + ': ' + f(l.gosiCo);
+    }
+    var tot = document.querySelector('#app .card .row.between .amt');
+    if (tot) tot.textContent = f(totals(p).net);
+    save();
+  }
+  function postRun() {
+    var p = (D.payrolls || []).filter(function (x) { return x.id === PU.open; })[0]; if (!p) return;
+    if (!confirm(tt('postAsk'))) return;
+    p.status = 'posted'; p.date = p.date || today(); save(); toast(tt('posted')); view();
+  }
+  function payRun() {
+    var p = (D.payrolls || []).filter(function (x) { return x.id === PU.open; })[0]; if (!p) return;
+    if (!confirm(tt('payAsk'))) return;
+    var m = prompt(tt('method') + ': 1 = ' + tt('cash') + ' / 2 = ' + tt('bankTr'), '1');
+    if (m === null) return;
+    p.paid = true; p.paidOn = today(); p.method = (String(m).trim() === '2' ? 'bank' : 'cash');
+    save(); toast(tt('paid')); view();
+  }
+  function delRun() {
+    if (!confirm(tt('deleteAsk'))) return;
+    D.payrolls = (D.payrolls || []).filter(function (x) { return x.id !== PU.open; });
+    PU.open = null; save(); view();
+  }
+  function editEmp(id) { PU.form = { kind: 'emp', id: id || null }; view(); }
+  function saveEmp() {
+    var o = {
+      name: ($('#pe_name').value || '').trim(), job: ($('#pe_job').value || '').trim(),
+      nat: $('#pe_nat').value, iqama: ($('#pe_iq').value || '').trim(), joinDate: $('#pe_jd').value || today(),
+      basic: n($('#pe_basic').value), housing: n($('#pe_hou').value), transport: n($('#pe_tr').value), other: n($('#pe_oth').value),
+      bank: ($('#pe_bank').value || '').trim(), iban: ($('#pe_iban').value || '').replace(/\s+/g, '').toUpperCase(),
+      active: $('#pe_act').checked
+    };
+    if (!o.name) { toast(tt('name')); return; }
+    if (PU.form.id) { var e = emp(PU.form.id); Object.keys(o).forEach(function (k) { e[k] = o[k]; }); }
+    else { o.id = uid('em'); D.employees = D.employees || []; D.employees.push(o); }
+    PU.form = null; save(); view();
+  }
+  function delEmp(id) {
+    if (!confirm(tt('deleteAsk'))) return;
+    D.employees = (D.employees || []).filter(function (e) { return e.id !== id; });
+    D.advances = (D.advances || []).filter(function (a) { return a.empId !== id; });
+    save(); view();
+  }
+  function newAdv() { PU.form = { kind: 'adv' }; view(); }
+  function saveAdv() {
+    var a = { id: uid('av'), empId: $('#pa_emp').value, amount: n($('#pa_amt').value), installment: n($('#pa_inst').value),
+      date: $('#pa_date').value || today(), method: $('#pa_m').value, note: ($('#pa_note').value || '').trim() };
+    if (!a.amount) { toast(tt('amount')); return; }
+    D.advances = D.advances || []; D.advances.push(a);
+    PU.form = null; PU.t = 'adv'; save(); view();
+  }
+  function delAdv(id) {
+    if (!confirm(tt('deleteAsk'))) return;
+    D.advances = (D.advances || []).filter(function (a) { return a.id !== id; }); save(); view();
+  }
+  function saveSet() {
+    var s = pset();
+    s.gosiEmp = n($('#pp_ge').value) / 100; s.gosiCo = n($('#pp_gc').value) / 100;
+    s.gosiOther = n($('#pp_go').value) / 100; s.base = $('#pp_base').value;
+    (D.payrolls || []).forEach(function (p) { if (p.status !== 'posted') (p.lines || []).forEach(recalc); });
+    save(); toast(tt('save')); view();
+  }
+  function cancel() { PU.form = null; view(); }
+  function tab(t) { PU.t = t; PU.form = null; PU.open = null; view(); }
+
+  /* ---------- مستندات ---------- */
+  function curRun() { return (D.payrolls || []).filter(function (x) { return x.id === PU.open; })[0]; }
+  function docHead(title) {
+    return '<div class="doc" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"><div class="dh"><div><div class="coname">' + esc(D.co.name || '') + '</div>' +
+      '<div class="small">' + (D.co.vat ? 'VAT: ' + esc(D.co.vat) : '') + '</div></div>' +
+      '<div style="text-align:end"><h2>' + esc(title) + '</h2><div class="small">' + esc(today()) + '</div></div></div>';
+  }
+  function printRun() {
+    var p = curRun(); if (!p) return;
+    var t = totals(p);
+    var rows = (p.lines || []).map(function (l) {
+      return '<tr><td>' + esc(l.name) + '</td><td>' + f(l.basic) + '</td><td>' + f(l.allow) + '</td><td>' + f(l.bonus) + '</td><td>' + f(l.gosiEmp) + '</td><td>' + f(l.ded) + '</td><td>' + f(l.adv) + '</td><td>' + f(l.net) + '</td></tr>';
+    }).join('');
+    var html = docHead(tt('pay') + ' — ' + p.month) +
+      '<table class="items" style="width:100%"><tr><th>' + tt('name') + '</th><th>' + tt('basic') + '</th><th>' + tt('allow') + '</th><th>' + tt('bonus') + '</th><th>' + tt('gosiEmp') + '</th><th>' + tt('ded') + '</th><th>' + tt('advDed') + '</th><th>' + tt('net') + '</th></tr>' +
+      rows + '<tr class="grand"><td><b>' + tt('total') + '</b></td><td>' + f(t.basic) + '</td><td>' + f(t.allow) + '</td><td>' + f(t.bonus) + '</td><td>' + f(t.ge) + '</td><td>' + f(t.ded) + '</td><td>' + f(t.adv) + '</td><td><b>' + f(t.net) + '</b></td></tr></table>' +
+      '<div class="thanks">' + esc(D.co.name || '') + ' · ' + tt('pay') + ' ' + esc(p.month) + '</div></div>';
+    document.getElementById('printArea').innerHTML = html;
+    window.print();
+  }
+  function slips() {
+    var p = curRun(); if (!p) return;
+    var html = (p.lines || []).map(function (l) {
+      var e = emp(l.empId) || {};
+      return docHead(tt('slipNote')) +
+        '<div class="buyer"><b>' + esc(l.name) + '</b> · ' + esc(e.job || '') + ' · ' + esc(e.iqama || '') + '</div>' +
+        '<table class="items" style="width:100%"><tr><th>' + tt('basic') + '</th><th>' + tt('allow') + '</th><th>' + tt('bonus') + '</th><th>' + tt('gosiEmp') + '</th><th>' + tt('ded') + '</th><th>' + tt('advDed') + '</th><th>' + tt('net') + '</th></tr>' +
+        '<tr><td>' + f(l.basic) + '</td><td>' + f(l.allow) + '</td><td>' + f(l.bonus) + '</td><td>' + f(l.gosiEmp) + '</td><td>' + f(l.ded) + '</td><td>' + f(l.adv) + '</td><td><b>' + f(l.net) + '</b></td></tr></table>' +
+        '<div class="thanks">' + tt('pay') + ' ' + esc(p.month) + ' · ' + tt('slipNote') + '</div>' +
+        '<div style="page-break-after:always"></div>';
+    }).join('');
+    document.getElementById('printArea').innerHTML = html;
+    window.print();
+  }
+  function bankFile() {
+    var p = curRun(); if (!p) return;
+    var head = ['name', 'iban', 'bank', 'basic', 'allowances', 'deductions', 'gosi_employee', 'advance', 'net', 'month'];
+    var rows = (p.lines || []).map(function (l) {
+      var e = emp(l.empId) || {};
+      return [l.name, e.iban || '', e.bank || '', l.basic, l.allow, l.ded, l.gosiEmp, l.adv, l.net, p.month];
+    });
+    var csv = '\ufeff' + [head].concat(rows).map(function (r) {
+      return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\r\n');
+    dl('wps-' + p.month + '.csv', csv, 'text/csv;charset=utf-8');
+    toast(tt('wpsNote'));
+  }
+
+  window.Payroll = {
+    view: view, entries: entries, tab: tab,
+    newRun: newRun, openRun: openRun, closeRun: closeRun, editLine: editLine, postRun: postRun, payRun: payRun, delRun: delRun,
+    editEmp: editEmp, saveEmp: saveEmp, delEmp: delEmp, cancel: cancel,
+    newAdv: newAdv, saveAdv: saveAdv, delAdv: delAdv, saveSet: saveSet,
+    printRun: printRun, slips: slips, bankFile: bankFile,
+    outstanding: advOutstanding
+  };
+})();

@@ -17,7 +17,7 @@ var D = null, tab = 'home', draft = null, ui = { q: '', pstat: '', pv: null, per
 var I = {
   ar: {
     home: 'الرئيسية', sales: 'المبيعات', purch: 'المشتريات', stock: 'المخزون', exp: 'المصروفات', acc: 'المحاسبة',
-    cl: 'العملاء', su: 'الموردون', rep: 'التقارير', set: 'الإعدادات',
+    cl: 'العملاء', su: 'الموردون', rep: 'التقارير', pay: 'الرواتب', set: 'الإعدادات',
     tagline: 'شريكك الذكي في إدارة أعمالك',
     month: 'ملخص الشهر الحالي', salesL: 'المبيعات', purchL: 'المشتريات', expL: 'المصروفات', profit: 'صافي الربح',
     recv: 'مستحق من العملاء', pay: 'مستحق للموردين', vatdue: 'صافي ضريبة القيمة المضافة', stockVal: 'قيمة المخزون',
@@ -90,7 +90,7 @@ var I = {
   },
   en: {
     home: 'Home', sales: 'Sales', purch: 'Purchases', stock: 'Inventory', exp: 'Expenses', acc: 'Accounting',
-    cl: 'Customers', su: 'Suppliers', rep: 'Reports', set: 'Settings',
+    cl: 'Customers', su: 'Suppliers', rep: 'Reports', pay: 'Payroll', set: 'Settings',
     tagline: 'Your smart business partner',
     month: 'This month', salesL: 'Sales', purchL: 'Purchases', expL: 'Expenses', profit: 'Net profit',
     recv: 'Receivable from customers', pay: 'Payable to suppliers', vatdue: 'Net VAT due', stockVal: 'Inventory value',
@@ -178,7 +178,7 @@ function normalize(d) {
   if (!d.co.vatRate) d.co.vatRate = VATD;
   if (!d.co.cur) d.co.cur = 'SAR';
   if (d.co.support === undefined || d.co.support === null) d.co.support = SUPPORT_WA;
-  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
+  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
   d.seq = d.seq || { S: 0, P: 0 };
   d.lang = d.lang || 'ar';
   return d;
@@ -403,9 +403,10 @@ var ICON = {
   su: '<path d="M3 16V6h10v10"/><path d="M13 10h4l4 4v2h-8"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
   acc: '<path d="M4 19h16"/><path d="M6 19V9m5 10V5m5 14v-7"/><path d="M3 9l4-4 4 3 5-5"/>',
   rep: '<path d="M4 4v16h16"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="14" width="3" height="4"/>',
+  pay: '<circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.4 3.1-5.6 7-5.6s7 2.2 7 5.6"/><path d="M17.5 11.5h3"/>',
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
 };
-var TABS = ['home', 'sales', 'purch', 'stock', 'exp', 'cl', 'su', 'acc', 'rep', 'set'];
+var TABS = ['home', 'sales', 'purch', 'stock', 'exp', 'cl', 'su', 'acc', 'pay', 'rep', 'set'];
 function nav() {
   var el = $('#nav'); if (!el) return;
   el.innerHTML = TABS.map(function (x) {
@@ -415,7 +416,7 @@ function nav() {
 function go(x) { tab = x; draft = null; ui.q = ''; render(); }
 function render() {
   nav(); syncChip();
-  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pos: posView, account: accountView, sub: subscriptionView, admin: adminView, rep: repView, set: setView }[tab];
+  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, pos: posView, account: accountView, sub: subscriptionView, admin: adminView, rep: repView, set: setView }[tab];
   if (v) v();
   var bn = bannerHTML();
   if (bn) { var ap = $('#app'); if (ap) ap.insertAdjacentHTML('afterbegin', bn); }
@@ -1051,13 +1052,18 @@ var ACC = {
   '1010': { ar: 'البنك', en: 'Bank', t: 'asset' },
   '1100': { ar: 'العملاء', en: 'Accounts receivable', t: 'asset' },
   '1200': { ar: 'المخزون', en: 'Inventory', t: 'asset' },
+  '1120': { ar: 'سلف الموظفين', en: 'Employee advances', t: 'asset' },
   '2110': { ar: 'ضريبة المدخلات', en: 'Input VAT', t: 'asset' },
   '2000': { ar: 'الموردون', en: 'Accounts payable', t: 'liab' },
   '2100': { ar: 'ضريبة المخرجات', en: 'Output VAT', t: 'liab' },
+  '2130': { ar: 'تأمينات اجتماعية مستحقة', en: 'GOSI payable', t: 'liab' },
+  '2140': { ar: 'رواتب مستحقة', en: 'Salaries payable', t: 'liab' },
   '3000': { ar: 'رأس المال / أرصدة افتتاحية', en: 'Capital / opening', t: 'eq' },
   '4000': { ar: 'المبيعات', en: 'Sales', t: 'rev' },
   '5000': { ar: 'تكلفة المبيعات', en: 'Cost of sales', t: 'exp' },
-  '5900': { ar: 'فروق جرد المخزون', en: 'Inventory adjustments', t: 'exp' }
+  '5900': { ar: 'فروق جرد المخزون', en: 'Inventory adjustments', t: 'exp' },
+  '6100': { ar: 'الرواتب والأجور', en: 'Salaries and wages', t: 'exp' },
+  '6150': { ar: 'تأمينات صاحب العمل', en: 'Employer GOSI', t: 'exp' }
 };
 function expAcc(cat) {
   var cats = t('cats'), i = cats.indexOf(cat);
@@ -1114,6 +1120,7 @@ function entries(from, to) {
     if (a.qty > 0) push(a.date, '', t('adjustM') + ': ' + p.name, [{ acc: '1200', dr: val }, { acc: '5900', cr: val }]);
     else push(a.date, '', t('adjustM') + ': ' + p.name, [{ acc: '5900', dr: -val }, { acc: '1200', cr: -val }]);
   });
+  if (window.Payroll) out = out.concat(Payroll.entries());
   out.sort(function (a, b) { return a.date.localeCompare(b.date); });
   return out.filter(function (e) { return (!from || e.date >= from) && (!to || e.date <= to); });
 }
