@@ -1109,7 +1109,7 @@ function accView(sub) {
     var E = entries(P.from, P.to);
     body = '<div class="card">' + (E.map(function (e) {
       return '<div style="border-bottom:1px solid #eef2f6;padding:8px 0"><div class="row between"><b>' + esc(e.date) + ' · ' + esc(e.ref) + '</b><small>' + esc(e.desc) + '</small></div>' +
-        '<table style="margin-top:4px">' + e.lines.map(function (l) {
+        '<table style="margin-top:4px"><tr><th>' + t('account') + '</th><th>' + t('debit') + '</th><th>' + t('credit') + '</th></tr>' + e.lines.map(function (l) {
           return '<tr><td>' + esc(accName(l.acc)) + '</td><td class="amt">' + (n(l.dr) ? f(l.dr) : '') + '</td><td class="amt">' + (n(l.cr) ? f(l.cr) : '') + '</td></tr>';
         }).join('') + '</table></div>';
     }).join('') || '<div class="empty">' + t('noData') + '</div>') + '</div>';
