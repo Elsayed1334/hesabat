@@ -61,7 +61,11 @@ var I = {
     branch: 'الفرع', branches: 'الفروع', wh: 'المستودع', warehouses: 'المستودعات', transfer: 'تحويل بين المستودعات',
     trFrom: 'من مستودع', trTo: 'إلى مستودع', addBranch: '+ فرع', addWh: '+ مستودع', brReport: 'ملخص الفروع',
     allBranches: 'كل الفروع', allWh: 'كل المستودعات', trSaved: 'تم التحويل', whQty: 'رصيد المستودع',
-    delRef: 'مش ممكن الحذف — مستخدم في مستندات', brName: 'اسم الفرع', whName: 'اسم المستودع', pos: 'نقطة بيع', svcItem: 'خدمة (بدون تتبع مخزون)', service: 'خدمة', cart: 'السلة', cartEmpty: 'السلة فاضية — اضغط على صنف.', checkout: 'تحصيل وطباعة إيصال',
+    delRef: 'مش ممكن الحذف — مستخدم في مستندات', brName: 'اسم الفرع', whName: 'اسم المستودع',
+    barcode: 'الباركود', scan: 'مسح بالكاميرا', scanHint: 'امسح باركود الصنف — أو اكتبه وادوس Enter',
+    noScanner: 'المتصفح ده مش بيدعم المسح بالكاميرا. اكتب الباركود في الخانة.', camDenied: 'مش قادر أفتح الكاميرا — اسمح بالوصول للكاميرا من إعدادات المتصفح.',
+    notFound: 'مفيش صنف بالباركود ده', posWh: 'مستودع البيع', scanning: 'وجّه الكاميرا على الباركود…',
+    negStockAsk: 'الكمية أكتر من رصيد المستودع — نكمّل والرصيد يبقى بالسالب؟', pos: 'نقطة بيع', svcItem: 'خدمة (بدون تتبع مخزون)', service: 'خدمة', cart: 'السلة', cartEmpty: 'السلة فاضية — اضغط على صنف.', checkout: 'تحصيل وطباعة إيصال',
     account: 'الحساب', signIn: 'تسجيل الدخول', signUp: 'إنشاء حساب', signOut: 'تسجيل خروج', guest: 'متابعة كضيف',
     email: 'الإيميل', password: 'كلمة السر', forgot: 'نسيت كلمة السر؟', googleBtn: 'الدخول بحساب Google', syncNow: 'مزامنة الآن',
     savedOnAccount: 'محفوظ على حسابك', demoBanner: 'دي بيانات تجريبية للتجربة — مش هتتحفظ. عايز تحفظ شغلك؟',
@@ -138,7 +142,11 @@ var I = {
     branch: 'Branch', branches: 'Branches', wh: 'Warehouse', warehouses: 'Warehouses', transfer: 'Transfer between warehouses',
     trFrom: 'From warehouse', trTo: 'To warehouse', addBranch: '+ Branch', addWh: '+ Warehouse', brReport: 'Branch summary',
     allBranches: 'All branches', allWh: 'All warehouses', trSaved: 'Transfer saved', whQty: 'Warehouse balance',
-    delRef: 'Cannot delete — used in documents', brName: 'Branch name', whName: 'Warehouse name', pos: 'Point of sale', svcItem: 'Service (no stock tracking)', service: 'Service', cart: 'Cart', cartEmpty: 'Cart is empty — tap an item.', checkout: 'Charge & print receipt',
+    delRef: 'Cannot delete — used in documents', brName: 'Branch name', whName: 'Warehouse name',
+    barcode: 'Barcode', scan: 'Scan with camera', scanHint: 'Scan the item barcode — or type it and press Enter',
+    noScanner: 'This browser does not support camera scanning. Type the barcode instead.', camDenied: 'Could not open the camera — allow camera access in your browser settings.',
+    notFound: 'No item with that barcode', posWh: 'Selling warehouse', scanning: 'Point the camera at the barcode…',
+    negStockAsk: 'Quantity is more than the warehouse balance — continue with negative stock?', pos: 'Point of sale', svcItem: 'Service (no stock tracking)', service: 'Service', cart: 'Cart', cartEmpty: 'Cart is empty — tap an item.', checkout: 'Charge & print receipt',
     account: 'Account', signIn: 'Sign in', signUp: 'Create account', signOut: 'Sign out', guest: 'Continue as guest',
     email: 'Email', password: 'Password', forgot: 'Forgot password?', googleBtn: 'Continue with Google', syncNow: 'Sync now',
     savedOnAccount: 'Saved to your account', demoBanner: 'These are demo numbers — nothing is saved. Want to keep your work?',
@@ -786,6 +794,8 @@ function prodForm(id) {
   $('#app').innerHTML = '<div class="row between"><h2>' + (p ? t('edit') : t('newProd')) + '</h2><button class="btn s sm" onclick="go(\'stock\')">' + t('back') + '</button></div>' +
     '<div class="card"><div class="grid"><div><label>' + t('code') + '</label><input id="pc" value="' + esc(v.code) + '"></div>' +
     '<div><label>' + t('name') + '</label><input id="pn" value="' + esc(v.name) + '"></div></div>' +
+    '<label>' + t('barcode') + '</label><div class="row"><input id="pbc" dir="ltr" inputmode="numeric" value="' + esc(v.barcode || '') + '" style="flex:1;margin:0">' +
+    '<button class="btn s sm" type="button" onclick="scanBarcode(function(c){var e=document.getElementById(\'pbc\');if(e)e.value=c;})">' + t('scan') + '</button></div>' +
     '<div class="grid"><div><label>' + t('unit') + '</label><input id="pu" value="' + esc(v.unit || '') + '"></div>' +
     '<div><label>' + t('reorder') + '</label><input id="pr" type="number" step="any" inputmode="decimal" value="' + n(v.reorder) + '"></div></div>' +
     '<div class="grid"><div><label>' + t('buy') + '</label><input id="pb" type="number" step="any" inputmode="decimal" value="' + n(v.buy) + '"></div>' +
@@ -801,7 +811,9 @@ function saveProd(id) {
   var code = ($('#pc').value || '').trim(), name = ($('#pn').value || '').trim();
   if (!name) return alert(t('needName'));
   if (code && D.products.some(function (p) { return p.code === code && p.id != id; })) return alert(t('dupCode'));
-  var o = { id: id || uid(), code: code, name: name, unit: $('#pu').value, buy: n($('#pb').value), sell: n($('#ps').value), open: n($('#po').value), openCost: n($('#poc').value), reorder: n($('#pr').value), vatr: n($('#pv').value), svc: $('#psvc').checked, openDate: today() };
+  var bc = ($('#pbc') ? ($('#pbc').value || '').trim() : '');
+  if (bc && D.products.some(function (p) { return (p.barcode || '') === bc && p.id != id; })) return alert(t('barcode') + ' ' + bc + ' — ' + t('dupCode'));
+  var o = { id: id || uid(), code: code, name: name, barcode: bc, unit: $('#pu').value, buy: n($('#pb').value), sell: n($('#ps').value), open: n($('#po').value), openCost: n($('#poc').value), reorder: n($('#pr').value), vatr: n($('#pv').value), svc: $('#psvc').checked, openDate: today() };
   if (id) { var i = D.products.findIndex(function (p) { return p.id == id; }); var old = D.products[i]; o.openDate = old.openDate || today(); D.products[i] = o; }
   else D.products.push(o);
   save(); go('stock');
@@ -1482,7 +1494,7 @@ function printVat() {
 
 
 /* ================= نقطة البيع + الرسوم + التنبيهات ================= */
-var pos = { cart: {}, party: '' };
+var pos = { cart: {}, party: '', wh: null };
 function walkinClient() {
   var name = t('walkin');
   var c = D.clients.find(function (x) { return x.name === name || x.name === 'عميل نقدي' || x.name === 'Walk-in customer'; });
@@ -1491,7 +1503,7 @@ function walkinClient() {
 }
 function posView() {
   var q = (ui.posq || '').toLowerCase();
-  var L = D.products.filter(function (p) { return !q || (p.name + ' ' + (p.code || '')).toLowerCase().indexOf(q) >= 0; });
+  var L = D.products.filter(function (p) { return !q || (p.name + ' ' + (p.code || '') + ' ' + (p.barcode || '')).toLowerCase().indexOf(q) >= 0; });
   var sm = stockMap(), total = 0, lines = '';
   Object.keys(pos.cart).forEach(function (pid) {
     var p = D.products.find(function (x) { return x.id == pid; }); if (!p) return;
@@ -1501,7 +1513,11 @@ function posView() {
       '<div class="row"><button class="btn s sm" onclick="posAdd(\'' + pid + '\',-1)">−</button><b>' + qty + '</b><button class="btn s sm" onclick="posAdd(\'' + pid + '\',1)">+</button><span class="amt">' + f(line) + '</span></div></div>';
   });
   $('#app').innerHTML = '<div class="row between"><h2>' + t('pos') + '</h2><button class="btn s sm" onclick="go(\'home\')">' + t('back') + '</button></div>' +
-    '<div class="card"><input placeholder="' + t('search') + '" value="' + esc(ui.posq || '') + '" oninput="ui.posq=this.value;posView()"></div>' +
+    '<div class="card"><input placeholder="' + t('search') + '" value="' + esc(ui.posq || '') + '" oninput="ui.posq=this.value;posView()">' +
+    '<div class="row" style="margin-top:6px"><input id="posbc" dir="ltr" inputmode="numeric" placeholder="' + t('scanHint') + '" style="flex:1;margin:0" onkeydown="if(event.key===\'Enter\'){event.preventDefault();posBarcode(this.value);this.value=\'\';}">' +
+    '<button class="btn s sm" type="button" onclick="scanBarcode(function(c){posBarcode(c);})">' + t('scan') + '</button></div>' +
+    (D.warehouses.length > 1 ? '<label style="margin-top:8px">' + t('posWh') + '</label><select onchange="pos.wh=this.value">' + D.warehouses.map(function (w) { return '<option value="' + w.id + '"' + (w.id === (pos.wh || defWh()) ? ' selected' : '') + '>' + esc(lang === 'ar' ? w.name : (w.nameEn || w.name)) + '</option>'; }).join('') + '</select>' : '') +
+    '</div>' +
     '<div class="card">' + (L.slice(0, 24).map(function (p) {
       var s = sm[p.id] || { qty: 0 };
       return '<div class="li" onclick="posAdd(\'' + p.id + '\',1)"><div class="t"><b>' + esc(p.name) + '</b><small>' + f(p.sell) + ' ' + esc(cur()) + ' · ' + (p.svc ? t('service') : t('onHand') + ' ' + f(s.qty)) + '</small></div><button class="btn sm">+</button></div>';
@@ -1511,6 +1527,45 @@ function posView() {
     '<div class="row" style="margin-top:8px"><select id="posm" style="flex:1;margin:0"><option>' + t('cash') + '</option><option>' + t('card') + '</option></select>' +
     '<button class="btn" onclick="posCheckout()">' + t('checkout') + '</button></div></div>';
 }
+function posBarcode(code) {
+  var c = String(code || '').trim();
+  if (!c) return;
+  var p = D.products.filter(function (x) { return (x.barcode && x.barcode === c) || (x.code && x.code.toLowerCase() === c.toLowerCase()); })[0];
+  if (!p) { toast(t('notFound') + ': ' + c); return; }
+  posAdd(p.id, 1);
+}
+function scanBarcode(cb) {
+  /* مسح بالكاميرا عبر BarcodeDetector (Chrome على أندرويد/كروم بوك). المتصفحات اللي مش بتدعمه
+     بتشوف رسالة تكتب الباركود — مفيش مكتبة خارجية ومفيش رفع صور لأي جهة. */
+  if (!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert(t('noScanner')); return; }
+  var det;
+  try { det = new window.BarcodeDetector(); } catch (e) { alert(t('noScanner')); return; }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (stream) {
+    var box = document.createElement('div');
+    box.id = 'scanbox';
+    box.style.cssText = 'position:fixed;inset:0;background:#000c;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px';
+    box.innerHTML = '<div style="color:#fff;font:600 13px system-ui">' + esc(t('scanning')) + '</div>' +
+      '<video id="scanvid" autoplay playsinline muted style="width:100%;max-width:420px;border-radius:12px;background:#000"></video>' +
+      '<button id="scanx" style="background:#fff;color:#0b2d5a;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700">' + esc(t('back')) + '</button>';
+    document.body.appendChild(box);
+    var v = document.getElementById('scanvid');
+    v.srcObject = stream;
+    var stop = function () {
+      try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+      if (box.parentNode) box.parentNode.removeChild(box);
+    };
+    document.getElementById('scanx').onclick = stop;
+    var done = false;
+    var tick = function () {
+      if (done) return;
+      det.detect(v).then(function (codes) {
+        if (codes && codes.length && codes[0].rawValue) { done = true; stop(); try { cb(codes[0].rawValue); } catch (e) {} return; }
+        requestAnimationFrame(tick);
+      }).catch(function () { requestAnimationFrame(tick); });
+    };
+    v.onloadedmetadata = function () { tick(); };
+  }).catch(function () { alert(t('camDenied')); });
+}
 function posAdd(pid, d) {
   pos.cart[pid] = (pos.cart[pid] || 0) + d;
   if (pos.cart[pid] <= 0) delete pos.cart[pid];
@@ -1519,18 +1574,26 @@ function posAdd(pid, d) {
 function posCheckout() {
   var ids = Object.keys(pos.cart);
   if (!ids.length) return;
+  var calc0 = stockCalc(), wh0 = pos.wh || defWh(), short = [];
+  ids.forEach(function (pid) {
+    var p = D.products.find(function (x) { return x.id == pid; });
+    if (!p || p.svc) return;
+    var avail = n((calc0.byWh[pid + '|' + wh0] || { qty: 0 }).qty);
+    if (n(pos.cart[pid]) > avail) short.push(p.name + ': ' + t('onHand') + ' ' + f(avail));
+  });
+  if (short.length && !confirm(t('negStockAsk') + '\n' + short.join('\n'))) return;
   var c = walkinClient();
   var items = ids.map(function (pid) {
     var p = D.products.find(function (x) { return x.id == pid; });
-    return { d: p.name, pid: pid, q: pos.cart[pid], p: n(p.sell), vat: n(p.vatr == null ? vatR() : p.vatr) };
+    return { d: p.name, pid: pid, q: pos.cart[pid], p: n(p.sell), vat: n(p.vatr == null ? vatR() : p.vatr), wh: pos.wh || defWh() };
   });
-  var inv = { id: uid(), type: 'S', no: '', date: today(), ts: nowISO(), party: c.id, items: items, paid: 0, note: t('pos') };
+  var inv = { id: uid(), type: 'S', no: '', date: today(), ts: nowISO(), party: c.id, branch: D.co.branch, items: items, paid: 0, note: t('pos') };
   inv.no = 'INV-' + String(++D.seq.S).padStart(4, '0');
   D.invoices.push(inv);
   var T = tot(inv);
   D.payments.push({ id: uid(), invId: inv.id, date: today(), ts: nowISO(), amt: T.total, method: $('#posm').value, note: t('pos') });
   save();
-  pos = { cart: {}, party: '' };
+  pos = { cart: {}, party: '', wh: pos.wh };
   $('#printArea').innerHTML = invDoc(inv);
   window.print();
   go('home');
