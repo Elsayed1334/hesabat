@@ -459,12 +459,15 @@ var ICON = {
   pay: '<circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.4 3.1-5.6 7-5.6s7 2.2 7 5.6"/><path d="M17.5 11.5h3"/>',
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
 };
-var TABS = ['home', 'sales', 'purch', 'stock', 'exp', 'cl', 'su', 'acc', 'pay', 'rep', 'set'];
+var TABS = ['home', 'sales', 'purch', 'stock', 'pay', 'exp', 'cl', 'su', 'acc', 'rep', 'set'];
 function nav() {
   var el = $('#nav'); if (!el) return;
   el.innerHTML = TABS.map(function (x) {
     return '<button class="' + (x === tab ? 'on' : '') + '" onclick="go(\'' + x + '\')"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + ICON[x] + '</svg></span>' + t(x) + '</button>';
   }).join('');
+  // خلّي التبويب النشط ظاهر في الشريط (الشريط بيتحرك أفقيًا)
+  var on = el.querySelector('button.on');
+  if (on) { var target = on.offsetLeft - (el.clientWidth / 2) + (on.clientWidth / 2); el.scrollLeft = Math.max(0, target); }
 }
 function go(x) { tab = x; draft = null; ui.q = ''; render(); }
 function render() {
