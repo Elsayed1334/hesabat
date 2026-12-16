@@ -58,7 +58,8 @@ var I = {
     retained: 'الأرباح التراكمية', liabEq: 'إجمالي الالتزامات وحقوق الملكية', cashIn: 'المتحصلات النقدية', cashOut: 'المدفوعات النقدية',
     cashNet: 'صافي التغير في النقدية', cost: 'تكلفة المبيعات', monthL: 'الشهر', cashBasis: 'الأساس النقدي', accrualBasis: 'أساس الاستحقاق',
     cashOpen: 'رصيد افتتاحي نقدي (صندوق/بنك)', supportPhone: 'رقم واتساب الدعم (للدفع والتفعيل)',
-    payM: 'طريقة الدفع', payMethods: 'طرق الدفع', addPM: '+ طريقة', remain: 'الباقي', credit: 'آجل',
+    pricesInc: 'الأسعار شاملة الضريبة', pricesIncHint: 'لو مفعّل: السعر اللي بتدخله هو الإجمالي والضريبة بتتستخرج منه. لو مقفول: الضريبة بتتضاف فوق السعر.',
+    taxMode: 'نظام الضريبة', excl: 'غير شاملة الضريبة', payM: 'طريقة الدفع', payMethods: 'طرق الدفع', addPM: '+ طريقة', remain: 'الباقي', credit: 'آجل',
     branch: 'الفرع', branches: 'الفروع', wh: 'المستودع', warehouses: 'المستودعات', transfer: 'تحويل بين المستودعات',
     trFrom: 'من مستودع', trTo: 'إلى مستودع', addBranch: '+ فرع', addWh: '+ مستودع', brReport: 'ملخص الفروع',
     allBranches: 'كل الفروع', allWh: 'كل المستودعات', trSaved: 'تم التحويل', whQty: 'رصيد المستودع',
@@ -140,7 +141,8 @@ var I = {
     retained: 'Cumulative profit', liabEq: 'Total liabilities & equity', cashIn: 'Cash receipts', cashOut: 'Cash payments',
     cashNet: 'Net change in cash', cost: 'Cost of sales', monthL: 'Month', cashBasis: 'Cash basis', accrualBasis: 'Accrual basis',
     cashOpen: 'Opening cash (cash/bank)', supportPhone: 'Support WhatsApp number (payments/activation)',
-    payM: 'Payment method', payMethods: 'Payment methods', addPM: '+ Method', remain: 'Balance due', credit: 'On credit',
+    pricesInc: 'Prices include VAT', pricesIncHint: 'When on: the price you type is the total and VAT is extracted from it. When off: VAT is added on top.',
+    taxMode: 'Tax mode', excl: 'VAT excluded', payM: 'Payment method', payMethods: 'Payment methods', addPM: '+ Method', remain: 'Balance due', credit: 'On credit',
     branch: 'Branch', branches: 'Branches', wh: 'Warehouse', warehouses: 'Warehouses', transfer: 'Transfer between warehouses',
     trFrom: 'From warehouse', trTo: 'To warehouse', addBranch: '+ Branch', addWh: '+ Warehouse', brReport: 'Branch summary',
     allBranches: 'All branches', allWh: 'All warehouses', trSaved: 'Transfer saved', whQty: 'Warehouse balance',
@@ -204,6 +206,7 @@ function normalize(d) {
   if (!Array.isArray(d.transfers)) d.transfers = [];
   if (!d.co.branch) d.co.branch = d.branches[0].id;
   if (!Array.isArray(d.co.payMethods) || !d.co.payMethods.length) d.co.payMethods = ['نقدي', 'شبكة', 'تحويل', 'آجل', 'شيك'];
+  if (d.co.pricesInc === undefined) d.co.pricesInc = false;
   return d;
 }
 function demoSeed() {
@@ -323,10 +326,20 @@ function monthStart() { return today().slice(0, 8) + '01'; }
 
 /* ---------- totals & stock ---------- */
 function lineRate(l) { return typeof l.vat === 'number' ? l.vat : (l.vat ? vatR() : 0); }
+function pricesInc() { return !!(D && D.co && D.co.pricesInc); }
 function tot(inv) {
-  var sub = 0, vat = 0;
-  (inv.items || []).forEach(function (x) { var a = n(x.q) * n(x.p); sub += a; vat += a * lineRate(x); });
-  return { sub: n(sub), vat: n(vat), total: n(sub + vat) };
+  /* شاملة: السعر المدخل هو الإجمالي والضريبة بتتستخرج (سعر × النسبة ÷ (١+النسبة)) — مرة واحدة على مستوى البند.
+     غير شاملة: الضريبة بتتضاف فوق السعر (الوضع الافتراضي والقديم). */
+  var sub = 0, vat = 0, inc = pricesInc();
+  (inv.items || []).forEach(function (x) {
+    var a = n(x.q) * n(x.p), r = lineRate(x);
+    if (inc) {
+      var gross = a, net = n(gross / (1 + r));
+      sub += net; vat += n(gross - net);
+    } else { sub += a; vat += n(a * r); }
+  });
+  sub = n(sub); vat = n(vat);
+  return { sub: sub, vat: vat, total: n(sub + vat) };
 }
 function partyName(kind, id) { var p = (D[kind] || []).find(function (x) { return x.id == id; }); return p ? p.name : '—'; }
 function paidOf(inv) {
@@ -572,6 +585,7 @@ function invForm() {
     '<div class="grid"><div><label>' + t('no') + ' ' + t('noAuto') + '</label><input value="' + esc(d.no) + '" onchange="draft.no=this.value"></div>' +
     '<div><label>' + t('date') + '</label><input type="date" value="' + d.date + '" onchange="draft.date=this.value"></div></div>' +
     (D.branches.length > 1 ? '<label>' + t('branch') + '</label><select onchange="draft.branch=this.value">' + D.branches.map(function (b) { return '<option value="' + b.id + '"' + (b.id === (d.branch || D.co.branch) ? ' selected' : '') + '>' + esc(lang === 'ar' ? b.name : (b.nameEn || b.name)) + '</option>'; }).join('') + '</select>' : '') +
+    '<div class="hint" style="margin:2px 0 6px">' + t('taxMode') + ': ' + (pricesInc() ? t('pricesInc') : t('taxMode') + ' — ' + t('excl')) + ' · <span style="text-decoration:underline;cursor:pointer" onclick="go(\'set\')">' + t('settings') + '</span></div>' +
     '<h3>' + t('lines') + '</h3>' +
     d.items.map(function (x, k) {
       var amt = n(x.q) * n(x.p), vr = lineRate(x);
@@ -1196,6 +1210,9 @@ function setView() {
         (D.warehouses.length > 1 ? '<button class="btn d" onclick="delWh(\'' + w.id + '\')">×</button>' : '') + '</div>';
     }).join('') +
     '<div class="row"><button class="btn s sm" onclick="addWh()">' + t('addWh') + '</button></div></div>' +
+    '<div class="card"><h3>' + t('taxMode') + '</h3>' +
+    '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="pinc"' + (D.co.pricesInc ? ' checked' : '') + ' onchange="D.co.pricesInc=this.checked;save();setView()"> ' + t('pricesInc') + '</label>' +
+    '<div class="hint" style="margin-top:6px">' + t('pricesIncHint') + '</div></div>' +
     '<div class="card"><h3>' + t('payMethods') + '</h3>' +
     (D.co.payMethods || []).map(function (m, k) {
       return '<div class="row between" style="margin-bottom:6px"><input style="flex:1;margin:0" value="' + esc(m) + '" onchange="renPM(' + k + ',this.value)">' +
