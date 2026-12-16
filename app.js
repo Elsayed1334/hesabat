@@ -254,7 +254,7 @@ function save() {
     if (window.SanadAuth) SanadAuth.push(D);
     if (window.Sub && USER && Date.now() - (window.__idx || 0) > 60000) {
       window.__idx = Date.now();
-      Sub.writeIndex(USER.uid, USER.email, D.co, D.sub).catch(function () {});
+      Sub.writeIndex(CID || USER.uid, USER.email, D.co, D.sub, (MEMCACHE && MEMCACHE.length) || 1).catch(function () {});
     }
   } else if (MODE === 'guest-local') {
     try { localStorage.setItem(LEGACY, JSON.stringify(D)); } catch (e) { alert('storage full'); }
@@ -2991,19 +2991,6 @@ function exportMine() {
   dlJson({ app: 'sanad', exportedAt: new Date().toISOString(), company: CID, email: MYEMAIL, data: D },
     'sanad-' + safeName((D.co && D.co.name) || MYEMAIL) + '-' + today() + '.json');
 }
-async function exportCompany(cid) {
-  try {
-    var doc = await SanadAuth.fs('GET', 'sanad/' + cid);
-    var f = (doc && doc.fields) || {};
-    var data = null;
-    try { data = JSON.parse((f.data && f.data.stringValue) || 'null'); } catch (e) {}
-    dlJson({ app: 'sanad', exportedAt: new Date().toISOString(), company: cid, data: data || f },
-      'sanad-' + safeName(cid.slice(0, 8)) + '-' + today() + '.json');
-  } catch (e) {
-    alert(lang === 'ar' ? 'التصدير للشركات التانية محتاج القواعد الجديدة تتشر.' : 'Exporting other companies needs the new rules.');
-  }
-}
-
 /* ---------- لوحة الشركات (أدمن المنصة) ---------- */
 function companiesView() {
   var ap = document.getElementById('app');
@@ -3027,11 +3014,11 @@ async function companiesLoad() {
       var end = g('end'), plan = g('plan') || 'trial';
       var left = end ? Math.round((new Date(end + 'T00:00:00').getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000) : null;
       var st = left === null ? plan : (left < 0 ? (lang === 'ar' ? 'منتهية' : 'expired') : (lang === 'ar' ? 'باقي ' + left + ' يوم' : left + 'd left'));
+      var mem = g('members') || 1, upd = String(g('updated') || '').slice(0, 10);
       return '<div class="mrow"><div class="mrow-main"><b>' + esc(g('name') || g('email') || uid.slice(0, 8)) + '</b>' +
-        '<div class="hint">' + esc(g('email')) + ' · ' + esc(end || '—') + '</div></div>' +
+        '<div class="hint">' + esc(g('email')) + ' · ' + esc(end || '—') + ' · ' + mem + (lang === 'ar' ? ' عضو' : ' members') + (upd ? (' · ' + (lang === 'ar' ? 'آخر نشاط ' : 'last ') + esc(upd)) : '') + '</div></div>' +
         '<span class="badge ' + (left !== null && left < 0 ? 'no' : 'ok') + '">' + esc(st) + '</span>' +
         '<div class="row" style="gap:6px"><button class="btn g sm" onclick="licSet(\'' + uid + '\',\'active\',30)">' + (lang === 'ar' ? 'تفعيل ٣٠ يوم' : '+30d') + '</button>' +
-        '<button class="btn s sm" onclick="exportCompany(\'' + uid + '\')">' + (lang === 'ar' ? 'تصدير' : 'Export') + '</button>' +
         '<button class="btn d sm" onclick="licSet(\'' + uid + '\',\'locked\',0)">' + (lang === 'ar' ? 'إيقاف' : 'Suspend') + '</button></div></div>';
     }).join('') + '</div></div>';
   } catch (e) {

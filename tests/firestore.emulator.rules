@@ -11,9 +11,9 @@ service cloud.firestore {
     function memberDoc(cid) { return /databases/$(database)/documents/sanad/$(cid)/members/$(myEmail()); }
     function isMember(cid) { return hasEmail() && exists(memberDoc(cid)); }
     function roleOf(cid) { return get(memberDoc(cid)).data.role; }
-    function canRead(cid) { return isOwnerOf(cid) || isPlatformAdmin() || isMember(cid); }
+    function canRead(cid) { return isOwnerOf(cid) || isMember(cid); }
     function canWrite(cid) {
-      return isOwnerOf(cid) || isPlatformAdmin() ||
+      return isOwnerOf(cid) ||
         (isMember(cid) && roleOf(cid) in ['owner', 'accountant', 'cashier', 'store']);
     }
 
@@ -25,16 +25,16 @@ service cloud.firestore {
       match /members/{email} {
         allow get: if canRead(cid) || (signedIn() && email == myEmail());
         allow list: if canRead(cid);
-        allow create, update, delete: if isOwnerOf(cid) || isPlatformAdmin();
+        allow create, update, delete: if isOwnerOf(cid);
       }
       // كوليكشنات البيانات: أعضاء الشركة يقراوا، والكتابة حسب الدور
-      match /invoices/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid) || isPlatformAdmin(); }
-      match /quotes/{doc}     { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid) || isPlatformAdmin(); }
-      match /payments/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid) || isPlatformAdmin(); }
-      match /expenses/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid) || isPlatformAdmin(); }
-      match /returns/{doc}    { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid) || isPlatformAdmin(); }
-      match /vouchers/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid) || isPlatformAdmin(); }
-      match /journals/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid) || isPlatformAdmin(); }
+      match /invoices/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid); }
+      match /quotes/{doc}     { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid); }
+      match /payments/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid); }
+      match /expenses/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid); }
+      match /returns/{doc}    { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid); }
+      match /vouchers/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid); }
+      match /journals/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid); }
     }
 
     match /sanad_member_index/{uid} {
@@ -52,7 +52,7 @@ service cloud.firestore {
     }
 
     match /sanad_index/{cid} {
-      allow get: if signedIn() && (request.auth.uid == cid || isPlatformAdmin());
+      allow get: if signedIn() && request.auth.uid == cid;
       allow list: if isPlatformAdmin();
       allow create, update: if signedIn() && request.auth.uid == cid;
       allow delete: if false;

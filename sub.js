@@ -113,9 +113,15 @@
       if (!j || !j.documents) return [];
       return j.documents.map(function (d) { var o = parseDoc(d); o.uid = d.name.split('/').pop(); return o; });
     },
-    async writeIndex(uid, email, co, sub) {
+    async writeIndex(uid, email, co, sub, members) {
       await SanadAuth.fs('PATCH', 'sanad_index/' + uid, {
-        fields: { name: fsVal((co && co.name) || ''), email: fsVal(email || ''), plan: fsVal((sub && sub.plan) || 'none'), end: fsVal((sub && sub.end) || ''), created: fsVal((sub && sub.start) || new Date().toISOString().slice(0, 10)) }
+        fields: {
+          name: fsVal((co && co.name) || ''), email: fsVal(email || ''),
+          plan: fsVal((sub && sub.plan) || 'none'), end: fsVal((sub && sub.end) || ''),
+          created: fsVal((sub && sub.start) || new Date().toISOString().slice(0, 10)),
+          members: { integerValue: String(members || 1) },
+          updated: fsVal(new Date().toISOString().slice(0, 19))
+        }
       });
     }
   };
