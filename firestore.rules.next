@@ -1,0 +1,88 @@
+rules_version = '2';
+// ⚠️ لا تنشر الملف ده قبل ما كود النسخة الجديدة (الحساب التجريبي + الترخيص) ينزل لايف.
+// الملف الحالي firestore.rules هو اللي شغال دلوقتي — ده البديل الجاي.
+//
+// الفكرة:
+// - sanad/{uid}: بيانات الشركة. صاحب الحساب بس يقرا ويكتب (والمستخدمين اللي في members بصلاحية).
+// - sanad_lic/{uid}: الترخيص (trial/active/locked). العميل يقرا ومش يكتب أبدًا؛ الكتابة للأدمن بس.
+// - sanad_trials/{uid}: فهرس الحسابات التجريبية للأدمن. العميل ينشئ وثيقته هو بس.
+// - sanad_admins/{uid}: قائمة الأدمن. بتتعمل بإيدك في الكونسول — مفيش مفتاح في الكود.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/sanad_admins/$(request.auth.uid));
+    }
+    function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function memberRole(uid) {
+      return get(/databases/$(database)/documents/sanad/$(uid)/members/$(request.auth.uid)).data.role;
+    }
+    function canRead(uid) {
+      return isOwner(uid) || isAdmin() ||
+        (request.auth != null && exists(/databases/$(database)/documents/sanad/$(uid)/members/$(request.auth.uid)));
+    }
+    function canWrite(uid) {
+      return isOwner(uid) || isAdmin() ||
+        (request.auth != null && exists(/databases/$(database)/documents/sanad/$(uid)/members/$(request.auth.uid))
+          && memberRole(uid) in ['owner', 'admin', 'accountant', 'cashier']);
+    }
+
+    // بيانات الشركة — معزولة تمامًا لكل حساب
+    match /sanad/{uid} {
+      allow get, list: if canRead(uid);
+      allow create: if isOwner(uid) && request.resource.data.app == 'sanad';
+      allow update: if canWrite(uid) && request.resource.data.app == 'sanad';
+      allow delete: if false;
+
+      // مستخدمو الحساب وأدوارهم — صاحب الحساب أو أدمن النظام بس
+      match /members/{mid} {
+        allow read: if canRead(uid);
+        allow write: if isOwner(uid) || isAdmin();
+      }
+    }
+
+    // الترخيص — القراءة لصاحب الحساب، الكتابة للأدمن بس (ممنوع أي ترقية من المتصفح)
+    match /sanad_lic/{uid} {
+      allow get, list: if isOwner(uid) || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // فهرس الحسابات التجريبية — العميل ينشئ وثيقته، الأدمن يقرا الكل ويعدّل الحالة
+    match /sanad_trials/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(uid) && request.resource.data.status == 'trial';
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // أكواد التفعيل (زي ما هي)
+    match /sanad_codes/{code} {
+      allow get: if request.auth != null;
+      allow list: if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.data.plan is string
+                    && request.resource.data.days is int
+                    && request.resource.data.usedBy == null;
+      allow update: if request.auth != null
+                    && resource.data.usedBy == null
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy','usedEmail','usedAt'])
+                    && request.resource.data.usedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // عدّاد المؤسسين (قراءة عامة لصفحة الأسعار)
+    match /sanad_stats/{doc} {
+      allow get, list: if true;
+      allow create, update: if request.auth != null && request.resource.data.activated is int;
+      allow delete: if false;
+    }
+
+    // قائمة الأدمن: كل واحد يقرا وثيقته بس (عشان الواجهة تعرف إنه أدمن)، والكتابة من الكونسول فقط
+    match /sanad_admins/{uid} {
+      allow get: if isOwner(uid);
+      allow list, write: if false;
+    }
+  }
+}
