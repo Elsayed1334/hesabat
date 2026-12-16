@@ -490,7 +490,11 @@ function nav() {
 function go(x) { tab = x; draft = null; ui.q = ''; render(); }
 function render() {
   nav(); syncChip();
-  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, pos: posView, account: accountView, sub: subscriptionView, admin: adminView, rep: repView, set: setView }[tab];
+  if (window.Roles) {
+    if (!window.__rolesInit) { window.__rolesInit = 1; Roles.restore(); }
+    if (!Roles.canTab(tab)) { Roles.deny(); return; }
+  }
+  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, pos: posView, account: accountView, sub: subscriptionView, admin: adminView, rep: repView, set: setView, team: function () { if (window.Roles) Roles.view(); } }[tab];
   if (v) v();
   var bn = bannerHTML();
   if (bn) { var ap = $('#app'); if (ap) ap.insertAdjacentHTML('afterbegin', bn); }
@@ -667,6 +671,7 @@ function setLine(k, pid) {
   invForm();
 }
 function saveInv() {
+  if (window.Roles && !Roles.guard('write')) return;
   var d = draft;
   if (!d.party) return alert(t('needParty'));
   if (!d.items.length || d.items.some(function (x) { return !x.d && !n(x.p); })) return alert(t('needItems'));
@@ -680,6 +685,7 @@ function saveInv() {
   var o = JSON.parse(JSON.stringify(d)); delete o.edit;
   var i = D.invoices.findIndex(function (x) { return x.id == d.id; });
   if (i >= 0) D.invoices[i] = o; else D.invoices.push(o);
+  if (window.Roles) Roles.log(Roles.T('actions').save, o.no + ' — ' + o.date);
   save(); draft = null; render();
 }
 function delInv() {
@@ -849,6 +855,7 @@ function transferForm() {
     '<div class="row" style="margin-top:10px"><button class="btn" onclick="saveTransfer()">' + t('save') + '</button></div></div>';
 }
 function saveTransfer() {
+  if (window.Roles && !Roles.guard('write')) return;
   var t0 = ui.trd; if (!t0) return;
   if (t0.from === t0.to) { toast(t('trFrom') + ' = ' + t('trTo')); return; }
   var items = (t0.items || []).filter(function (x) { return x.pid && n(x.q) > 0; });
@@ -860,6 +867,7 @@ function saveTransfer() {
   }
   D.transfers.push({ id: uid('tr'), date: t0.date || today(), ts: nowISO(), from: t0.from, to: t0.to, note: t0.note || '',
     items: items.map(function (x) { return { pid: x.pid, q: n(x.q) }; }) });
+  if (window.Roles) Roles.log(Roles.T('actions').transfer, whName(t0.from) + ' → ' + whName(t0.to));
   ui.tr = null; ui.trd = null; save(); toast(t('trSaved')); stockView();
 }
 function prodForm(id) {
@@ -890,6 +898,7 @@ function prodForm(id) {
     (p ? '<button class="btn d" onclick="delProd(\'' + p.id + '\')">' + t('del') + '</button>' : '') + '</div></div>';
 }
 function saveProd(id) {
+  if (window.Roles && !Roles.guard('write')) return;
   var code = ($('#pc').value || '').trim(), name = ($('#pn').value || '').trim();
   if (!name) return alert(t('needName'));
   if (code && D.products.some(function (p) { return p.code === code && p.id != id; })) return alert(t('dupCode'));
@@ -1122,11 +1131,13 @@ function expView() {
     }).join('') || '<div class="empty">' + t('noData') + '</div>') + '</div>';
 }
 function addExp() {
+  if (window.Roles && !Roles.guard('write')) return;
   var a = n($('#ea').value); if (!a) return alert(t('needItems'));
   D.expenses.push({ id: uid(), date: $('#ed').value, cat: $('#ec').value, desc: $('#ex').value, amt: a, vat: $('#ev').checked, branch: ($('#ebr') ? $('#ebr').value : (D.co.branch || '')) });
+  if (window.Roles) Roles.log(Roles.T('actions').save, $('#ec').value + ' ' + a);
   save(); expView();
 }
-function delExp(id) { if (!confirm(t('confirmDel'))) return; D.expenses = D.expenses.filter(function (e) { return e.id != id; }); save(); expView(); }
+function delExp(id) { if (window.Roles && !Roles.guard('del')) return; if (!confirm(t('confirmDel'))) return; D.expenses = D.expenses.filter(function (e) { return e.id != id; }); save(); expView(); }
 
 /* ---------- reports ---------- */
 function repView() {
@@ -1238,6 +1249,7 @@ function setView() {
         (D.warehouses.length > 1 ? '<button class="btn d" onclick="delWh(\'' + w.id + '\')">×</button>' : '') + '</div>';
     }).join('') +
     '<div class="row"><button class="btn s sm" onclick="addWh()">' + t('addWh') + '</button></div></div>' +
+    (window.Roles && Roles.can('team') ? '<div class="card"><div class="row between"><div><b>' + Roles.T('team') + '</b><div class="hint">' + Roles.T('who') + ': ' + esc(Roles.who()) + '</div></div><button class="btn s sm" onclick="go(\'team\')">' + Roles.T('team') + '</button></div></div>' : '') +
     '<div class="card"><h3>' + t('taxMode') + '</h3>' +
     '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="pinc"' + (D.co.pricesInc ? ' checked' : '') + ' onchange="D.co.pricesInc=this.checked;save();setView()"> ' + t('pricesInc') + '</label>' +
     '<div class="hint" style="margin-top:6px">' + t('pricesIncHint') + '</div></div>' +
@@ -1688,6 +1700,7 @@ function posAdd(pid, d) {
   posView();
 }
 function posCheckout() {
+  if (window.Roles && !Roles.guard('pos')) return;
   var ids = Object.keys(pos.cart);
   if (!ids.length) return;
   var calc0 = stockCalc(), wh0 = pos.wh || defWh(), short = [];
@@ -1709,6 +1722,7 @@ function posCheckout() {
   var T = tot(inv);
   D.payments.push({ id: uid(), invId: inv.id, date: today(), ts: nowISO(), amt: T.total, method: $('#posm').value, note: t('pos') });
   save();
+  if (window.Roles) Roles.log(Roles.T('actions').save, inv.no + ' — POS');
   pos = { cart: {}, party: '', wh: pos.wh };
   $('#printArea').innerHTML = invDoc(inv);
   window.print();
