@@ -1956,7 +1956,9 @@ function journalForm() {
       '<div id="jvtot" class="hint" style="margin-top:8px"></div>' +
     '</div>' +
     '<div class="card"><button class="btn" onclick="saveJournal()">' + t('save') + '</button>' +
-      (d.edit ? '<div class="row" style="margin-top:8px"><button class="btn d sm" onclick="delJournal()">' + t('del') + '</button></div>' : '') + '</div>';
+      (d.edit ? '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="printJournal(\'' + d.id + '\',\'A4\')">' + t('print') + ' A4</button>' +
+        '<button class="btn s sm" onclick="printJournal(\'' + d.id + '\',\'A5\')">' + t('print') + ' A5</button>' +
+        '<button class="btn d sm" onclick="delJournal()">' + t('del') + '</button></div>' : '') + '</div>';
   jvTotals();
 }
 function jvAddLine() { draft.lines.push({ acc: '', dr: '', cr: '' }); journalForm(); }
@@ -1986,6 +1988,33 @@ function saveJournal() {
   if (i >= 0) D.journals[i] = o; else D.journals.push(o);
   if (window.Roles) Roles.log(Roles.T('actions').save, o.no);
   save(); draft = null; accView('jv');
+}
+function journalDoc(j, size) {
+  size = (size || 'A4').toUpperCase();
+  var brand = D.co.logo ? '<img src="' + D.co.logo + '" alt="">' : '<div class="coname">' + esc(D.co.name || 'سند') + '</div>';
+  var dr = 0, cr = 0;
+  var rows = (j.lines || []).map(function (l) {
+    dr = n(dr + n(l.dr)); cr = n(cr + n(l.cr));
+    return '<tr><td>' + esc(accName(l.acc)) + ' <small>(' + esc(l.acc) + ')</small></td><td class="amt">' + (n(l.dr) ? f(l.dr) : '') + '</td><td class="amt">' + (n(l.cr) ? f(l.cr) : '') + '</td></tr>';
+  }).join('');
+  return '<div class="doc ' + (size === 'A5' ? 'a5' : 'a4') + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' +
+    '<div class="dh"><div>' + brand + '</div><div style="text-align:end"><h2>' + t('jvManual') + '</h2><div class="small">' +
+    t('jvNo') + ': <b>' + esc(j.no) + '</b><br>' + t('date') + ': <span dir="ltr">' + esc(j.date) + '</span></div></div></div>' +
+    (j.desc ? '<div class="small" style="margin:2px 0 6px"><b>' + t('desc') + ':</b> ' + esc(j.desc) + '</div>' : '') +
+    '<table class="items"><thead><tr><th>' + t('account') + '</th><th>' + t('debit') + '</th><th>' + t('credit') + '</th></tr></thead><tbody>' + rows +
+    '<tr><td><b>' + t('total') + '</b></td><td class="amt"><b>' + f(dr) + '</b></td><td class="amt"><b>' + f(cr) + '</b></td></tr></tbody></table>' +
+    '<div class="row between" style="margin-top:26px;gap:10px">' +
+      '<div class="small" style="text-align:center;flex:1">' + t('preparedBy') + '<div style="margin-top:22px;border-top:1px solid #999">&nbsp;</div></div>' +
+      '<div class="small" style="text-align:center;flex:1">' + t('approvedBy') + '<div style="margin-top:22px;border-top:1px solid #999">&nbsp;</div></div>' +
+    '</div>' +
+    '<div class="thanks">' + t('genBy') + '</div></div>';
+}
+function printJournal(id, size) {
+  var j = (D.journals || []).filter(function (x) { return x.id == id; })[0]; if (!j) return;
+  size = (size || 'A4').toUpperCase();
+  setPrintSize(size);
+  $('#printArea').innerHTML = journalDoc(j, size);
+  window.print();
 }
 function delJournal() {
   if (!confirm(t('confirmDel'))) return;
