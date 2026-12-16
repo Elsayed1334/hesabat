@@ -150,6 +150,7 @@
     pull: pull,
     push: push,
     fs: fs,
+    token: token,
     uid: function () { return A ? A.uid : null; },
     email: function () { return A ? A.email : ''; },
     msg: msg

@@ -529,6 +529,10 @@ function home() {
   var prevM = (function () { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })();
   var pv = vatReturn(prevM);
   if (pv.out || pv.inp) alerts += '<div class="alert ok" onclick="go(\'acc\');accView(\'vat\')">' + t('vatReminder') + ' (' + prevM + ') — ' + t('netVat') + ': <b>' + f(pv.net) + '</b></div>';
+  if (window.Payroll && Payroll.expiring) {
+    var exd = Payroll.expiring();
+    if (exd.length) alerts += '<div class="alert warn" onclick="go(\'pay\')"><b>' + t('pay') + '</b>: ' + exd.length + ' — ' + (lang === 'ar' ? 'أوراق موظفين قربت تنتهي أو منتهية' : 'employee documents expiring or expired') + '</div>';
+  }
   if (due.length) alerts += '<div class="alert" onclick="payView()"><b>' + t('dueInv') + '</b>: ' + ': <b>' + due.length + '</b> — ' + f(due.reduce(function (a, i) { return a + remOf(i); }, 0)) + ' ' + cur() + '</div>';
   $('#app').innerHTML =
     '<h2>' + t('month') + '</h2><div class="grid3">' +

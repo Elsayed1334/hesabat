@@ -5,7 +5,7 @@
 
   var T = {
     ar: {
-      pay: 'الرواتب', runs: 'مسيرات الرواتب', employees: 'الموظفون', advances: 'السلف', pset: 'إعدادات الراتب',
+      docs: 'الأوراق', pay: 'الرواتب', runs: 'مسيرات الرواتب', employees: 'الموظفون', advances: 'السلف', pset: 'إعدادات الراتب',
       newRun: '+ مسير جديد', newEmp: '+ موظف', newAdv: '+ سلفة',
       name: 'الاسم', job: 'الوظيفة', nat: 'الجنسية', saudi: 'سعودي', nonsaudi: 'غير سعودي', iqama: 'الهوية / الإقامة',
       joinDate: 'تاريخ المباشرة', basic: 'الراتب الأساسي', housing: 'بدل السكن', transport: 'بدل النقل',
@@ -32,7 +32,7 @@
       slipNote: 'إيصال راتب — مش مستند ضريبي.', monthly: 'شهري'
     },
     en: {
-      pay: 'Payroll', runs: 'Payroll runs', employees: 'Employees', advances: 'Advances', pset: 'Payroll settings',
+      docs: 'Documents', pay: 'Payroll', runs: 'Payroll runs', employees: 'Employees', advances: 'Advances', pset: 'Payroll settings',
       newRun: '+ New run', newEmp: '+ Employee', newAdv: '+ Advance',
       name: 'Name', job: 'Job', nat: 'Nationality', saudi: 'Saudi', nonsaudi: 'Non-Saudi', iqama: 'ID / Iqama',
       joinDate: 'Start date', basic: 'Basic salary', housing: 'Housing allowance', transport: 'Transport allowance',
@@ -163,8 +163,11 @@
 
   function runList() {
     var runs = (D.payrolls || []).slice().sort(function (a, b) { return String(b.month).localeCompare(String(a.month)); });
+    var ex = (window.Payroll && Payroll.expiring ? Payroll.expiring() : []).slice(0, 4);
+    var expCard = ex.length ? '<div class="card" style="border-color:#f0d79a;background:#fff8e6"><b>' + tt('expiring') + '</b>' +
+      ex.map(function (x) { return '<div class="hint" onclick="Payroll.docsView(\'' + x.emp.id + '\')" style="cursor:pointer;margin-top:4px">' + esc(x.emp.name) + ' — ' + esc(x.doc.kind) + ' · ' + (x.days < 0 ? 'منتهية' : tt('expSoon') + ' ' + x.days + ' ' + tt('days')) + '</div>'; }).join('') + '</div>' : '';
     var add = '<div class="card"><div class="row between"><div><b>' + tt('newRun') + '</b><div class="hint">' + tt('monthly') + '</div></div>' +
-      '<button class="btn" onclick="Payroll.newRun()">' + tt('newRun') + '</button></div></div>';
+      '<button class="btn" onclick="Payroll.newRun()">' + tt('newRun') + '</button></div></div>' + expCard;
     if (!(D.employees || []).length) return add + '<div class="card"><div class="empty">' + tt('noEmps') + '</div></div>';
     if (!runs.length) return add + '<div class="card"><div class="empty">' + tt('noRuns') + '</div></div>';
     return add + runs.map(function (p) {
@@ -231,7 +234,8 @@
       return '<div class="card"><div class="row between"><b>' + esc(e.name) + '</b><span class="amt">' + f(sal) + '</span></div>' +
         '<div class="hint">' + esc(e.job || '') + ' · ' + (e.nat === 'other' ? tt('nonsaudi') : tt('saudi')) + (e.active === false ? ' · ' + tt('empInactive') : '') + '</div>' +
         '<div class="hint">' + tt('outstanding') + ': ' + f(advOutstanding(e.id)) + (e.iban ? ' · IBAN: ' + esc(e.iban) : '') + '</div>' +
-        '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="Payroll.editEmp(\'' + e.id + '\')">' + tt('edit') + '</button>' +
+        '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="Payroll.docsView(\'' + e.id + '\')">' + tt('docs') + ' (' + ((e.docs || []).length) + ')</button>' +
+        '<button class="btn s sm" onclick="Payroll.editEmp(\'' + e.id + '\')">' + tt('edit') + '</button>' +
         '<button class="btn d" onclick="Payroll.delEmp(\'' + e.id + '\')">' + tt('del') + '</button></div></div>';
     }).join('');
   }
@@ -451,4 +455,89 @@
     printRun: printRun, slips: slips, bankFile: bankFile,
     outstanding: advOutstanding
   };
+})();
+
+/* ---------- ملف الموظف: المستندات والأوراق ---------- */
+(function () {
+  'use strict';
+  var ST = { bucket: 'itqan-ifrs.firebasestorage.app' };
+  function tt2(k) {
+    var ar = {
+      docs: 'الأوراق والمستندات', addDoc: 'إضافة ورقة', kind: 'نوع الورقة', issue: 'تاريخ الإصدار', expiry: 'تاريخ الانتهاء',
+      open: 'عرض', noDocs: 'مفيش أوراق مرفوعة للموظف ده.', expiring: 'أوراق قربت تنتهي',
+      expSoon: 'تنتهي خلال', days: 'يوم', uploading: 'بيتم الرفع…', uploadFail: 'الرفع مش متاح دلوقتي — التخزين لسه بيتفعّل. البيانات اللي كتبتها اتحفظت.',
+      kinds: ['إقامة / هوية', 'جواز سفر', 'عقد عمل', 'شهادة', 'تأمين طبي', 'أخرى']
+    };
+    var en = {
+      docs: 'Documents', addDoc: 'Add document', kind: 'Document type', issue: 'Issued', expiry: 'Expires',
+      open: 'Open', noDocs: 'No documents uploaded for this employee.', expiring: 'Documents expiring',
+      expSoon: 'expires in', days: 'days', uploading: 'Uploading…', uploadFail: 'Upload is not available yet — storage is still being enabled. What you typed was saved.',
+      kinds: ['ID / Iqama', 'Passport', 'Employment contract', 'Certificate', 'Medical insurance', 'Other']
+    };
+    return (lang === 'en' ? en : ar)[k] || k;
+  }
+  function emps() { return D.employees || []; }
+  function daysTo(d) {
+    if (!d) return null;
+    var t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    return Math.round((new Date(d + 'T00:00:00').getTime() - t0.getTime()) / 86400000);
+  }
+  function expiring() {
+    var out = [];
+    emps().forEach(function (e) {
+      (e.docs || []).forEach(function (d) {
+        var k = daysTo(d.expiry);
+        if (k !== null && k <= 90) out.push({ emp: e, doc: d, days: k });
+      });
+    });
+    return out.sort(function (a, b) { return a.days - b.days; });
+  }
+  function docsView(empId) {
+    var e = emps().filter(function (x) { return x.id === empId; })[0];
+    var ap = document.getElementById('app'); if (!e || !ap) return;
+    var list = (e.docs || []).map(function (d, k) {
+      var dd = daysTo(d.expiry), pill = '';
+      if (dd !== null && dd <= 90) pill = '<span class="pill ' + (dd < 0 ? 'no' : (dd <= 30 ? 'warn' : '')) + '">' + (dd < 0 ? 'منتهية' : tt2('expSoon') + ' ' + dd + ' ' + tt2('days')) + '</span>';
+      return '<div class="card"><div class="row between"><b>' + esc(d.kind || '') + '</b>' + pill + '</div>' +
+        '<div class="hint">' + esc(d.issue || '—') + ' → ' + esc(d.expiry || '—') + (d.name ? ' · ' + esc(d.name) : '') + '</div>' +
+        '<div class="row" style="margin-top:8px">' + (d.url ? '<a class="btn s sm" href="' + esc(d.url) + '" target="_blank" rel="noopener">' + tt2('open') + '</a>' : '') +
+        '<button class="btn d sm" onclick="Payroll.delDoc(\'' + e.id + '\',' + k + ')">' + t('del') + '</button></div></div>';
+    }).join('');
+    ap.innerHTML = '<div class="row between" style="margin-bottom:8px"><h2 style="margin:0;font-size:17px">' + esc(e.name) + ' — ' + tt2('docs') + '</h2>' +
+      '<button class="btn s sm" onclick="Payroll.tab(\'emp\')">‹ ' + t('back') + '</button></div>' +
+      '<div class="card"><h3>' + tt2('addDoc') + '</h3>' +
+      '<div class="grid"><div><label>' + tt2('kind') + '</label><select id="pd_kind">' + tt2('kinds').map(function (k) { return '<option>' + esc(k) + '</option>'; }).join('') + '</select></div>' +
+      '<div><label>' + tt2('issue') + '</label><input id="pd_issue" type="date"></div></div>' +
+      '<div class="grid"><div><label>' + tt2('expiry') + '</label><input id="pd_exp" type="date"></div>' +
+      '<div><label>' + t('name') + '</label><input id="pd_nm" placeholder="' + esc(e.name) + '"></div></div>' +
+      '<label class="btn s sm" style="margin:0">' + tt2('addDoc') + '<input type="file" accept="image/*,application/pdf" style="display:none" onchange="Payroll.upDoc(\'' + e.id + '\',this.files[0])"></label>' +
+      '</div>' +
+      (list || '<div class="card"><div class="empty">' + tt2('noDocs') + '</div></div>');
+  }
+  function upDoc(empId, file) {
+    var e = emps().filter(function (x) { return x.id === empId; })[0]; if (!e || !file) return;
+    var rec = { id: 'd' + Math.random().toString(36).slice(2, 7), kind: ($('#pd_kind') || {}).value || '', issue: ($('#pd_issue') || {}).value || '',
+      expiry: ($('#pd_exp') || {}).value || '', name: ($('#pd_nm') || {}).value || file.name, url: '', ts: new Date().toISOString() };
+    e.docs = e.docs || []; e.docs.push(rec); save();
+    var uid = window.SanadAuth && SanadAuth.uid && SanadAuth.uid();
+    if (!uid || !window.SanadAuth || !SanadAuth.token) { toast(tt2('uploadFail')); docsView(empId); return; }
+    toast(tt2('uploading'));
+    SanadAuth.token().then(function (tk) {
+      var path = 'sanad/' + uid + '/employees/' + empId + '/' + rec.id + '_' + encodeURIComponent(file.name);
+      var url = 'https://firebasestorage.googleapis.com/v0/b/' + ST.bucket + '/o?uploadType=media&name=' + encodeURIComponent(path);
+      return fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': file.type || 'application/octet-stream' }, body: file })
+        .then(function (r) { if (!r.ok) throw new Error('UP'); return r.json(); })
+        .then(function (j) { rec.url = 'https://firebasestorage.googleapis.com/v0/b/' + ST.bucket + '/o/' + encodeURIComponent(j.name) + '?alt=media'; rec.path = j.name; save(); });
+    }).catch(function () { toast(tt2('uploadFail')); }).then(function () { docsView(empId); });
+  }
+  function delDoc(empId, k) {
+    var e = emps().filter(function (x) { return x.id === empId; })[0]; if (!e || !e.docs) return;
+    if (!confirm(t('confirmDel'))) return;
+    e.docs.splice(k, 1); save(); docsView(empId);
+  }
+  window.Payroll = window.Payroll || {};
+  window.Payroll.docsView = docsView;
+  window.Payroll.upDoc = upDoc;
+  window.Payroll.delDoc = delDoc;
+  window.Payroll.expiring = expiring;
 })();
