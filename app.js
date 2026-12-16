@@ -60,8 +60,9 @@ var I = {
     cashOpen: 'رصيد افتتاحي نقدي (صندوق/بنك)', supportPhone: 'رقم واتساب الدعم (للدفع والتفعيل)',
     pricesInc: 'الأسعار شاملة الضريبة', pricesIncHint: 'لو مفعّل: السعر اللي بتدخله هو الإجمالي والضريبة بتتستخرج منه. لو مقفول: الضريبة بتتضاف فوق السعر.',
     taxMode: 'نظام الضريبة', excl: 'غير شاملة الضريبة',
+    jvNo: 'رقم القيد', voucherNo: 'رقم السند', actions3: 'الإجراءات', vouchers: 'السندات', rv: 'سند قبض', pv: 'سند صرف', newRV: '+ سند قبض', newPV: '+ سند صرف', receivedFrom: 'استلمنا من', paidTo: 'دفعنا إلى', amountWords: 'المبلغ بالحروف', only: 'فقط', noOther: 'لا غير', preparedBy: 'المحاسب', receivedBy: 'المستلم', approvedBy: 'المدير', actions2: 'حفظ وطباعة', needAmount: 'اكتب مبلغ صحيح', jvManual: 'قيد يومية يدوي', jvNew: '+ قيد يدوي', lines: 'الأسطر', line: 'سطر', needLines: 'أضف سطرين على الأقل بحساب ومبلغ', needBalanced: 'القيد مش متوازن: المدين لازم يساوي الدائن',
     quoteNo: 'رقم العرض', convertedTo: 'اتحوّل لفاتورة', convertedShort: 'محوّل', quotes: 'عروض الأسعار', quote: 'عرض سعر', newQ: '+ عرض سعر', validUntil: 'صالح حتى', convertToInv: 'تحويل لفاتورة', converted: 'اتحول لفاتورة', openQ: 'مفتوح', wonQ: 'مقبول', lostQ: 'مرفوض',
-    payM: 'طريقة الدفع', payMethods: 'طرق الدفع', addPM: '+ طريقة', remain: 'الباقي', credit: 'آجل',
+    payM: 'طريقة الدفع', payMethods: 'طرق الدفع', addPM: '+ طريقة', remain: 'الباقي', onCredit: 'آجل',
     branch: 'الفرع', branches: 'الفروع', wh: 'المستودع', warehouses: 'المستودعات', transfer: 'تحويل بين المستودعات',
     trFrom: 'من مستودع', trTo: 'إلى مستودع', addBranch: '+ فرع', addWh: '+ مستودع', brReport: 'ملخص الفروع',
     allBranches: 'كل الفروع', allWh: 'كل المستودعات', trSaved: 'تم التحويل', whQty: 'رصيد المستودع',
@@ -145,8 +146,9 @@ var I = {
     cashOpen: 'Opening cash (cash/bank)', supportPhone: 'Support WhatsApp number (payments/activation)',
     pricesInc: 'Prices include VAT', pricesIncHint: 'When on: the price you type is the total and VAT is extracted from it. When off: VAT is added on top.',
     taxMode: 'Tax mode', excl: 'VAT excluded',
+    jvNo: 'Journal no', voucherNo: 'Voucher no', actions3: 'Actions', vouchers: 'Vouchers', rv: 'Receipt voucher', pv: 'Payment voucher', newRV: '+ Receipt voucher', newPV: '+ Payment voucher', receivedFrom: 'Received from', paidTo: 'Paid to', amountWords: 'Amount in words', only: 'Only', noOther: '', preparedBy: 'Accountant', receivedBy: 'Received by', approvedBy: 'Manager', actions2: 'Save and print', needAmount: 'Enter a valid amount', jvManual: 'Manual journal entry', jvNew: '+ Journal entry', lines: 'Lines', line: 'Line', needLines: 'Add at least two lines with an account and amount', needBalanced: 'Entry is not balanced: debit must equal credit',
     quoteNo: 'Quotation no', convertedTo: 'Converted to invoice', convertedShort: 'Converted', quotes: 'Quotations', quote: 'Quotation', newQ: '+ Quotation', validUntil: 'Valid until', convertToInv: 'Convert to invoice', converted: 'Converted', openQ: 'Open', wonQ: 'Accepted', lostQ: 'Declined',
-    payM: 'Payment method', payMethods: 'Payment methods', addPM: '+ Method', remain: 'Balance due', credit: 'On credit',
+    payM: 'Payment method', payMethods: 'Payment methods', addPM: '+ Method', remain: 'Balance due', onCredit: 'On credit',
     branch: 'Branch', branches: 'Branches', wh: 'Warehouse', warehouses: 'Warehouses', transfer: 'Transfer between warehouses',
     trFrom: 'From warehouse', trTo: 'To warehouse', addBranch: '+ Branch', addWh: '+ Warehouse', brReport: 'Branch summary',
     allBranches: 'All branches', allWh: 'All warehouses', trSaved: 'Transfer saved', whQty: 'Warehouse balance',
@@ -203,9 +205,10 @@ function normalize(d) {
   if (!d.co.vatRate) d.co.vatRate = VATD;
   if (!d.co.cur) d.co.cur = 'SAR';
   if (d.co.support === undefined || d.co.support === null) d.co.support = SUPPORT_WA;
-  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
+  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes', 'vouchers', 'journals'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
   d.seq = d.seq || { S: 0, P: 0 };
   if (d.seq.Q === undefined) d.seq.Q = 0;
+  ['RV', 'PV', 'JV'].forEach(function (k) { if (d.seq[k] === undefined) d.seq[k] = 0; });
   d.lang = d.lang || 'ar';
   if (!Array.isArray(d.branches) || !d.branches.length) d.branches = [{ id: 'br1', name: 'الفرع الرئيسي', nameEn: 'Main branch' }];
   if (!Array.isArray(d.warehouses) || !d.warehouses.length) d.warehouses = [{ id: 'wh1', name: 'المستودع الرئيسي', nameEn: 'Main warehouse', branch: d.branches[0].id }];
@@ -556,6 +559,7 @@ function render() {
   if (bn) { var ap = $('#app'); if (ap) ap.insertAdjacentHTML('afterbegin', bn); }
   window.scrollTo(0, 0);
 }
+function secT(title) { return '<div style="font-size:12.5px;font-weight:700;color:#5b7186;margin:0 0 6px">' + title + '</div>'; }
 function head(title, extra) {
   return '<div class="row between" style="margin:2px 0 8px"><h2 style="margin:0">' + title + '</h2><div class="row">' + (extra || '') + '</div></div>';
 }
@@ -1551,6 +1555,15 @@ function entries(from, to) {
     if (a.qty > 0) push(a.date, '', t('adjustM') + ': ' + p.name, [{ acc: '1200', dr: val }, { acc: '5900', cr: val }]);
     else push(a.date, '', t('adjustM') + ': ' + p.name, [{ acc: '5900', dr: -val }, { acc: '1200', cr: -val }]);
   });
+  (D.vouchers || []).forEach(function (v) {
+    var a = n(v.amt); if (!a) return;
+    var ca = cashAcc(v.pm), acc2 = v.acc || (v.type === 'RV' ? '1100' : '2000');
+    if (v.type === 'RV') push(v.date, v.no, t('rv') + ' - ' + (v.desc || accName(acc2)), [{ acc: ca, dr: a }, { acc: acc2, cr: a }]);
+    else push(v.date, v.no, t('pv') + ' - ' + (v.desc || accName(acc2)), [{ acc: acc2, dr: a }, { acc: ca, cr: a }]);
+  });
+  (D.journals || []).forEach(function (j) {
+    push(j.date, j.no, j.desc || t('jvManual'), (j.lines || []).map(function (l) { return { acc: l.acc, dr: n(l.dr), cr: n(l.cr) }; }));
+  });
   if (window.Payroll) out = out.concat(Payroll.entries());
   out.sort(function (a, b) { return a.date.localeCompare(b.date); });
   return out.filter(function (e) { return (!from || e.date >= from) && (!to || e.date <= to); });
@@ -1735,7 +1748,9 @@ function accView(sub) {
   $('#app').innerHTML = head(t('accounting')) +
     '<div class="card noprint"><div class="row"><div><label>' + t('from') + '</label><input type="date" value="' + P.from + '" onchange="per().from=this.value;accView()"></div>' +
     '<div><label>' + t('to') + '</label><input type="date" value="' + P.to + '" onchange="per().to=this.value;accView()"></div></div></div>' +
-    '<div class="row" style="margin-bottom:8px;overflow-x:auto;flex-wrap:nowrap">' + tabsHtml + '</div>' + body;
+    '<div class="row" style="margin-bottom:8px;overflow-x:auto;flex-wrap:nowrap">' + tabsHtml + '</div>' +
+    '<div class="row" style="margin-bottom:8px"><button class="btn sm" onclick="vouchersView(\'RV\')">' + t('vouchers') + '</button>' +
+    '<button class="btn s sm" onclick="newJournal()">' + t('jvNew') + '</button></div>' + body;
 }
 function printVat() {
   var mo = ui.month || today().slice(0, 7), v = vatReturn(mo);
@@ -1748,6 +1763,235 @@ function printVat() {
   window.print();
 }
 
+
+/* ================= السندات (قبض/صرف) + قيود اليومية اليدوية ================= */
+function tafqeet(num) {
+  var x = Math.floor(Math.abs(n(num)));
+  if (!x) return lang === 'ar' ? 'صفر' : '0';
+  var ones = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+  var tens = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+  var hund = ['', 'مائة', 'مائتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثمانمائة', 'تسعمائة'];
+  function g3(v) {
+    var out = [], h = Math.floor(v / 100), r = v % 100;
+    if (h) out.push(hund[h]);
+    if (r) {
+      if (r < 20) out.push(ones[r]);
+      else { var u = r % 10, tt = Math.floor(r / 10); if (u) out.push(ones[u]); out.push(tens[tt]); }
+    }
+    return out.join(' و');
+  }
+  var parts = [], rest = x;
+  [[1000000000, 'مليار', 'ملياران', 'مليارات'], [1000000, 'مليون', 'مليونان', 'ملايين'], [1000, 'ألف', 'ألفان', 'آلاف']].forEach(function (g) {
+    var c = Math.floor(rest / g[0]); rest = rest % g[0];
+    if (!c) return;
+    if (c === 1) parts.push(g[1]);
+    else if (c === 2) parts.push(g[2]);
+    else if (c <= 10) parts.push(g3(c) + ' ' + g[3]);
+    else parts.push(g3(c) + ' ' + g[1]);
+  });
+  if (rest) parts.push(g3(rest));
+  return parts.join(' و');
+}
+function curWords() {
+  var c = String(cur() || '').toUpperCase();
+  var m = { SAR: 'ريال', EGP: 'جنيه', AED: 'درهم', KWD: 'دينار', QAR: 'ريال قطري', BHD: 'دينار بحريني', OMR: 'ريال عماني', JOD: 'دينار أردني', USD: 'دولار', EUR: 'يورو' };
+  return m[c] || cur();
+}
+function amtWords(v) {
+  var a = n(v), int = Math.floor(Math.abs(a)), cents = Math.round((Math.abs(a) - int) * 100);
+  if (lang !== 'ar') return f(a) + ' ' + cur();
+  var s = tafqeet(int) + ' ' + curWords();
+  if (cents) s += ' و' + tafqeet(cents) + ' هللة';
+  return s;
+}
+function voucherAcc(type, partyId) {
+  if (type === 'RV') return '1100';
+  return partyId ? '2000' : '2000';
+}
+function vouchersView(type) {
+  type = type === 'PV' ? 'PV' : 'RV';
+  var L = (D.vouchers || []).filter(function (v) { return v.type === type; }).sort(function (a, b) { return (b.date + (b.ts || '')).localeCompare(a.date + (a.ts || '')); });
+  var tot2 = L.reduce(function (a, v) { return n(a + n(v.amt)); }, 0);
+  var rows = L.map(function (v) {
+    var who = v.party ? partyName(v.type === 'RV' ? 'clients' : 'suppliers', v.party) : (v.desc || accName(v.acc));
+    return '<div class="li" onclick="editVoucher(\'' + v.id + '\')"><div class="t"><b>' + esc(v.no) + ' · ' + esc(who) + '</b>' +
+      '<small><span dir="ltr">' + esc(v.date) + '</span> · ' + esc(v.pm || '') + ' · ' + esc(accName(v.acc)) + '</small></div>' +
+      '<div class="amt">' + f(v.amt) + '</div></div>';
+  }).join('');
+  $('#app').innerHTML = head(t('vouchers'),
+    '<button class="btn sm" onclick="newVoucher(\'' + type + '\')">' + t(type === 'RV' ? 'newRV' : 'newPV') + '</button>' +
+    '<button class="btn s sm" onclick="accView(\'jv\')">‹ ' + t('back') + '</button>') +
+    '<div class="row" style="margin-bottom:8px"><button class="chip ' + (type === 'RV' ? 'on' : '') + '" onclick="vouchersView(\'RV\')">' + t('rv') + '</button>' +
+    '<button class="chip ' + (type === 'PV' ? 'on' : '') + '" onclick="vouchersView(\'PV\')">' + t('pv') + '</button></div>' +
+    '<div class="card">' + (rows || '<div class="empty">' + t('noData') + '</div>') +
+    (L.length ? '<div class="row between" style="margin-top:8px"><b>' + t('total') + '</b><b>' + f(tot2) + ' ' + esc(cur()) + '</b></div>' : '') + '</div>';
+}
+function newVoucher(type) {
+  draft = { id: uid(), type: type === 'PV' ? 'PV' : 'RV', no: '', date: today(), ts: nowISO(), amt: '', pm: (D.co.payMethods || ['نقدي'])[0], party: '', acc: type === 'PV' ? '2000' : '1100', desc: '', ref: '' };
+  voucherForm();
+}
+function editVoucher(id) {
+  var v = (D.vouchers || []).filter(function (x) { return x.id == id; })[0]; if (!v) return;
+  draft = JSON.parse(JSON.stringify(v)); draft.edit = 1; voucherForm();
+}
+function voucherForm() {
+  var d = draft, isRV = d.type === 'RV';
+  var methods = (D.co.payMethods || ['نقدي']).filter(function (m) { return !isCredit(m); });
+  if (!methods.length) methods = ['نقدي'];
+  var parties = isRV ? D.clients : D.suppliers;
+  var codes = Object.keys(ACC).sort();
+  $('#app').innerHTML = head((d.edit ? t('edit') : t('newI')) + ' · ' + t(isRV ? 'rv' : 'pv'),
+    '<button class="btn s sm" onclick="vouchersView(\'' + d.type + '\')">‹ ' + t('back') + '</button>') +
+    '<div class="card">' + secT(t(isRV ? 'rv' : 'pv')) +
+      '<div class="grid"><div><label>' + t('voucherNo') + '</label><input value="' + esc(d.no) + '" placeholder="' + t('noAuto') + '" onchange="draft.no=this.value"></div>' +
+      '<div><label>' + t('date') + '</label><input type="date" value="' + esc(d.date) + '" onchange="draft.date=this.value"></div></div>' +
+      '<div class="grid"><div><label>' + t('amount') + '</label><input type="number" step="any" inputmode="decimal" value="' + (d.amt === '' ? '' : n(d.amt)) + '" oninput="draft.amt=this.value;voucherCalc()"></div>' +
+      '<div><label>' + t('payM') + '</label><select onchange="draft.pm=this.value">' + methods.map(function (m) { return '<option' + (m === d.pm ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div id="vwords" class="hint" style="margin:6px 0 10px"></div>' +
+      '<label>' + t(isRV ? 'receivedFrom' : 'paidTo') + '</label><select onchange="draft.party=this.value;draft.acc=voucherAcc(draft.type,this.value);voucherForm()"><option value="">—</option>' +
+        parties.map(function (p) { return '<option value="' + p.id + '"' + (p.id === d.party ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select>' +
+      '<label>' + t('account') + '</label><select onchange="draft.acc=this.value">' +
+        codes.map(function (c) { return '<option value="' + c + '"' + (c === d.acc ? ' selected' : '') + '>' + c + ' — ' + esc(accName(c)) + '</option>'; }).join('') + '</select>' +
+      '<label>' + t('desc') + '</label><input value="' + esc(d.desc) + '" onchange="draft.desc=this.value">' +
+      '<label>' + t('ref') + '</label><input value="' + esc(d.ref) + '" onchange="draft.ref=this.value">' +
+    '</div>' +
+    '<div class="card">' + secT(t('actions3')) +
+      '<button class="btn" onclick="saveVoucher()">' + t('save') + '</button>' +
+      (d.edit ? '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="printVoucher(\'' + d.id + '\',\'A4\')">' + t('print') + ' A4</button>' +
+        '<button class="btn s sm" onclick="printVoucher(\'' + d.id + '\',\'A5\')">' + t('print') + ' A5</button>' +
+        '<button class="btn d sm" onclick="delVoucher()">' + t('del') + '</button></div>' : '') +
+    '</div>';
+  voucherCalc();
+}
+function voucherCalc() {
+  var el = $('#vwords'); if (!el) return;
+  var a = n(draft.amt);
+  el.textContent = a > 0 ? (t('only') + ' ' + amtWords(a) + ' ' + t('noOther')) : '';
+}
+function saveVoucher() {
+  if (window.Roles && !Roles.guard('write')) return;
+  var d = draft, a = n(d.amt);
+  if (!a || a <= 0) return alert(t('needAmount'));
+  if (!d.no) d.no = (d.type === 'RV' ? 'RV-' : 'PV-') + String(++D.seq[d.type]).padStart(4, '0');
+  if (!d.ts) d.ts = nowISO();
+  var o = JSON.parse(JSON.stringify(d)); delete o.edit;
+  o.amt = a;
+  var i = D.vouchers.findIndex(function (x) { return x.id == d.id; });
+  if (i >= 0) D.vouchers[i] = o; else D.vouchers.push(o);
+  if (window.Roles) Roles.log(Roles.T('actions').save, o.no);
+  save(); var tp = o.type; draft = null; vouchersView(tp);
+}
+function delVoucher() {
+  if (!confirm(t('confirmDel'))) return;
+  var tp = draft.type;
+  D.vouchers = D.vouchers.filter(function (v) { return v.id != draft.id; });
+  save(); draft = null; vouchersView(tp);
+}
+function voucherDoc(v, size) {
+  size = (size || 'A4').toUpperCase();
+  var isRV = v.type === 'RV';
+  var who = v.party ? partyName(isRV ? 'clients' : 'suppliers', v.party) : '';
+  var brand = D.co.logo ? '<img src="' + D.co.logo + '" alt="">' : '<div class="coname">' + esc(D.co.name || 'سند') + '</div>';
+  var meta = [];
+  if (D.co.vat) meta.push(t('coVat') + ': ' + esc(D.co.vat));
+  if (D.co.cr) meta.push(t('coCr') + ': ' + esc(D.co.cr));
+  if (D.co.phone) meta.push(esc(D.co.phone));
+  if (D.co.addr) meta.push(esc(D.co.addr));
+  return '<div class="doc ' + (size === 'A5' ? 'a5' : 'a4') + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' +
+    '<div class="dh"><div>' + brand + '<div class="small" style="margin-top:6px">' + meta.join('<br>') + '</div></div>' +
+    '<div style="text-align:end"><h2>' + t(isRV ? 'rv' : 'pv') + '</h2><div class="small">' + t('voucherNo') + ': <b>' + esc(v.no) + '</b><br>' +
+    t('date') + ': <span dir="ltr">' + esc(v.date) + '</span></div></div></div>' +
+    '<table class="items"><tbody>' +
+      '<tr><td style="width:34%"><b>' + t(isRV ? 'receivedFrom' : 'paidTo') + '</b></td><td>' + esc(who || '—') + '</td></tr>' +
+      '<tr><td><b>' + t('amount') + '</b></td><td style="font-size:15px"><b>' + f(v.amt) + ' ' + esc(cur()) + '</b></td></tr>' +
+      '<tr><td><b>' + t('amountWords') + '</b></td><td>' + esc(t('only') + ' ' + amtWords(v.amt) + ' ' + t('noOther')) + '</td></tr>' +
+      '<tr><td><b>' + t('payM') + '</b></td><td>' + esc(v.pm || '') + '</td></tr>' +
+      '<tr><td><b>' + t('account') + '</b></td><td>' + esc(v.acc ? (v.acc + ' — ' + accName(v.acc)) : '') + '</td></tr>' +
+      (v.ref ? '<tr><td><b>' + t('ref') + '</b></td><td>' + esc(v.ref) + '</td></tr>' : '') +
+      '<tr><td><b>' + t('desc') + '</b></td><td>' + esc(v.desc || '') + '</td></tr>' +
+    '</tbody></table>' +
+    '<div class="row between" style="margin-top:26px;gap:10px">' +
+      '<div class="small" style="text-align:center;flex:1">' + t('preparedBy') + '<div style="margin-top:22px;border-top:1px solid #999">&nbsp;</div></div>' +
+      '<div class="small" style="text-align:center;flex:1">' + t('receivedBy') + '<div style="margin-top:22px;border-top:1px solid #999">&nbsp;</div></div>' +
+      '<div class="small" style="text-align:center;flex:1">' + t('approvedBy') + '<div style="margin-top:22px;border-top:1px solid #999">&nbsp;</div></div>' +
+    '</div>' +
+    '<div class="thanks">' + t('genBy') + '</div></div>';
+}
+function printVoucher(id, size) {
+  var v = (D.vouchers || []).filter(function (x) { return x.id == id; })[0]; if (!v) return;
+  size = (size || 'A4').toUpperCase();
+  setPrintSize(size);
+  $('#printArea').innerHTML = voucherDoc(v, size);
+  window.print();
+}
+
+/* ---------- قيود اليومية اليدوية ---------- */
+function journalsView() { accView('jv'); }
+function newJournal() {
+  draft = { id: uid(), no: '', date: today(), ts: nowISO(), desc: '', lines: [{ acc: '1000', dr: '', cr: '' }, { acc: '', dr: '', cr: '' }] };
+  journalForm();
+}
+function editJournal(id) {
+  var j = (D.journals || []).filter(function (x) { return x.id == id; })[0]; if (!j) return;
+  draft = JSON.parse(JSON.stringify(j)); draft.edit = 1; journalForm();
+}
+function journalForm() {
+  var d = draft, codes = Object.keys(ACC).sort();
+  function opts(sel) { return '<option value="">—</option>' + codes.map(function (c) { return '<option value="' + c + '"' + (c === sel ? ' selected' : '') + '>' + c + ' — ' + esc(accName(c)) + '</option>'; }).join(''); }
+  var rows = d.lines.map(function (l, i) {
+    return '<div class="li" style="display:block"><div class="grid" style="grid-template-columns:1fr"><div><label>' + t('account') + '</label><select onchange="draft.lines[' + i + '].acc=this.value">' + opts(l.acc) + '</select></div></div>' +
+      '<div class="grid"><div><label>' + t('debit') + '</label><input type="number" step="any" inputmode="decimal" value="' + (l.dr === '' ? '' : n(l.dr)) + '" oninput="draft.lines[' + i + '].dr=this.value;jvTotals()"></div>' +
+      '<div><label>' + t('credit') + '</label><input type="number" step="any" inputmode="decimal" value="' + (l.cr === '' ? '' : n(l.cr)) + '" oninput="draft.lines[' + i + '].cr=this.value;jvTotals()"></div></div>' +
+      '<div class="row" style="justify-content:flex-end"><button class="btn d sm" onclick="jvDelLine(' + i + ')">' + t('del') + '</button></div></div>';
+  }).join('');
+  $('#app').innerHTML = head((d.edit ? t('edit') : t('newI')) + ' · ' + t('jvManual'),
+    '<button class="btn s sm" onclick="accView(\'jv\')">‹ ' + t('back') + '</button>') +
+    '<div class="card">' + secT(t('jvManual')) +
+      '<div class="grid"><div><label>' + t('jvNo') + '</label><input value="' + esc(d.no) + '" placeholder="' + t('noAuto') + '" onchange="draft.no=this.value"></div>' +
+      '<div><label>' + t('date') + '</label><input type="date" value="' + esc(d.date) + '" onchange="draft.date=this.value"></div></div>' +
+      '<label>' + t('desc') + '</label><input value="' + esc(d.desc) + '" onchange="draft.desc=this.value">' +
+    '</div>' +
+    '<div class="card">' + secT(t('lines')) + rows +
+      '<div class="row" style="margin-top:6px"><button class="btn s sm" onclick="jvAddLine()">+ ' + t('line') + '</button></div>' +
+      '<div id="jvtot" class="hint" style="margin-top:8px"></div>' +
+    '</div>' +
+    '<div class="card"><button class="btn" onclick="saveJournal()">' + t('save') + '</button>' +
+      (d.edit ? '<div class="row" style="margin-top:8px"><button class="btn d sm" onclick="delJournal()">' + t('del') + '</button></div>' : '') + '</div>';
+  jvTotals();
+}
+function jvAddLine() { draft.lines.push({ acc: '', dr: '', cr: '' }); journalForm(); }
+function jvDelLine(i) { if (draft.lines.length <= 2) return; draft.lines.splice(i, 1); journalForm(); }
+function jvTotals() {
+  var el = $('#jvtot'); if (!el) return;
+  var dr = 0, cr = 0;
+  draft.lines.forEach(function (l) { dr = n(dr + n(l.dr)); cr = n(cr + n(l.cr)); });
+  var ok2 = Math.abs(dr - cr) < 0.005 && dr > 0;
+  el.innerHTML = t('debit') + ': <b>' + f(dr) + '</b> · ' + t('credit') + ': <b>' + f(cr) + '</b> · ' +
+    (ok2 ? '✓ ' + t('balanced') : '✗ ' + t('notBalanced') + ' ' + f(n(dr - cr)));
+}
+function saveJournal() {
+  if (window.Roles && !Roles.guard('write')) return;
+  var d = draft, dr = 0, cr = 0, lines = [];
+  d.lines.forEach(function (l) {
+    var a = n(l.dr), b = n(l.cr);
+    if (!l.acc || (!a && !b)) return;
+    lines.push({ acc: l.acc, dr: a, cr: b }); dr = n(dr + a); cr = n(cr + b);
+  });
+  if (lines.length < 2) return alert(t('needLines'));
+  if (Math.abs(dr - cr) > 0.005) return alert(t('needBalanced'));
+  if (!d.no) d.no = 'JV-' + String(++D.seq.JV).padStart(4, '0');
+  if (!d.ts) d.ts = nowISO();
+  var o = { id: d.id, no: d.no, date: d.date, ts: d.ts, desc: d.desc || '', lines: lines };
+  var i = D.journals.findIndex(function (x) { return x.id == d.id; });
+  if (i >= 0) D.journals[i] = o; else D.journals.push(o);
+  if (window.Roles) Roles.log(Roles.T('actions').save, o.no);
+  save(); draft = null; accView('jv');
+}
+function delJournal() {
+  if (!confirm(t('confirmDel'))) return;
+  D.journals = D.journals.filter(function (j) { return j.id != draft.id; });
+  save(); draft = null; accView('jv');
+}
 
 /* ================= نقطة البيع + الرسوم + التنبيهات ================= */
 var pos = { cart: {}, party: '', wh: null };
