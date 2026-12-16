@@ -146,29 +146,44 @@
   async function pullAll() {
     var main = await pull();
     if (!main) return null;
-    var res = JSON.parse(JSON.stringify(main)), cols = {}, readable = false, anyDocs = false, i, k;
+    var res = JSON.parse(JSON.stringify(main)), cols = {}, readable = false, i, k;
     for (i = 0; i < SPLIT.length; i++) {
       k = SPLIT[i];
-      try { cols[k] = await listCol(k); readable = true; if (cols[k] && cols[k].length) anyDocs = true; }
-      catch (e) { cols[k] = null; }
+      try { cols[k] = await listCol(k); readable = true; } catch (e) { cols[k] = null; }
     }
-    if (!readable) return res;
-    if (anyDocs) { for (i = 0; i < SPLIT.length; i++) { k = SPLIT[i]; if (cols[k] && cols[k].length) res[k] = cols[k]; } return res; }
-    var hasOld = false;
-    for (i = 0; i < SPLIT.length; i++) { k = SPLIT[i]; if (Array.isArray(main[k]) && main[k].length) { hasOld = true; break; } }
-    if (!hasOld) return res;
-    // الترتيب: اكتب الفرعي → اقراه وتأكد من العدد والمعرّفات → بعدها بس اشيل من الرئيسية
+    if (!readable) return res;                    // القواعد لسه مش منشورة → سلوك النهاردة بالحرف
+    var hadEmbedded = false;
+    for (i = 0; i < SPLIT.length; i++) {
+      k = SPLIT[i];
+      var mainArr = Array.isArray(main[k]) ? main[k] : [], col = cols[k] || [];
+      if (mainArr.length) hadEmbedded = true;
+      FP[k] = {};
+      for (var s0 = 0; s0 < col.length; s0++) { if (col[s0] && col[s0].id) FP[k][String(col[s0].id)] = fp(col[s0]); }
+      if (!col.length) { res[k] = mainArr; continue; }
+      var byId = {};
+      for (var c = 0; c < col.length; c++) if (col[c] && col[c].id) byId[String(col[c].id)] = col[c];
+      var merged = [];
+      for (var m = 0; m < mainArr.length; m++) {           // دمج بالمعرّف: الفرعي أحدث لو موجود
+        var it = mainArr[m]; if (!it || !it.id) continue;
+        merged.push(byId[String(it.id)] || it); delete byId[String(it.id)];
+      }
+      Object.keys(byId).forEach(function (id) { merged.push(byId[id]); });
+      res[k] = merged;
+    }
+    if (!hadEmbedded) return res;                  // مفيش قديم مدفون → الفرعي هو المصدر
+    // ترحيل (أو إكمال ترحيل متقطع): اكتب → اقرا وتأكد من كل معرّف → بعدها بس اشيل من الرئيسية
     var written = {};
     try {
       for (i = 0; i < SPLIT.length; i++) {
         k = SPLIT[i];
-        var arr = Array.isArray(main[k]) ? main[k] : [];
+        var arr = Array.isArray(res[k]) ? res[k] : [];
         if (!arr.length) continue;
-        FP[k] = {};
         var ids = [];
         for (var j = 0; j < arr.length; j++) {
-          var it = arr[j]; if (!it || !it.id) continue;
-          await putItem(k, it.id, it); FP[k][it.id] = fp(it); ids.push(String(it.id));
+          var x = arr[j]; if (!x || !x.id) continue;
+          var h = fp(x);
+          if (FP[k][x.id] !== h) { await putItem(k, x.id, x); FP[k][x.id] = h; }
+          ids.push(String(x.id));
         }
         written[k] = ids;
       }

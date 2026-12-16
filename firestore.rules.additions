@@ -13,10 +13,12 @@ function isOwnerOf(cid) { return signedIn() && request.auth.uid == cid; }
 function isPlatformAdmin() {
   return signedIn() && exists(/databases/$(database)/documents/sanad_admins/$(request.auth.uid));
 }
+function hasEmail() { return signedIn() && request.auth.token.email != null; }
+// العضوية معرّفة بالإيميل (lowercase) لأن المالك بيدعو بالإيميل قبل ما يعرف uid العضو
 function memberDoc(cid) {
-  return /databases/$(database)/documents/sanad/$(cid)/members/$(request.auth.uid);
+  return /databases/$(database)/documents/sanad/$(cid)/members/$(myEmail());
 }
-function isMember(cid) { return signedIn() && exists(memberDoc(cid)); }
+function isMember(cid) { return hasEmail() && exists(memberDoc(cid)); }
 function roleOf(cid) { return get(memberDoc(cid)).data.role; }
 function canRead(cid) { return isOwnerOf(cid) || isPlatformAdmin() || isMember(cid); }
 function canWrite(cid) {
@@ -30,6 +32,15 @@ match /sanad/{cid} {
   allow create: if isOwnerOf(cid) && request.resource.data.app == 'sanad';
   allow update: if canWrite(cid) && request.resource.data.app == 'sanad';
   allow delete: if false;
+
+  // كوليكشنات البيانات — مكتوبة صريحة (ممنوع wildcard عشان مايتغطاش بلوك members)
+  match /invoices/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid) || isPlatformAdmin(); }
+  match /quotes/{doc}     { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid) || isPlatformAdmin(); }
+  match /payments/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid) || isPlatformAdmin(); }
+  match /expenses/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid) || isPlatformAdmin(); }
+  match /returns/{doc}    { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid) || isPlatformAdmin(); }
+  match /vouchers/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid) || isPlatformAdmin(); }
+  match /journals/{doc}   { allow get, list: if canRead(cid); allow create, update: if canWrite(cid); allow delete: if isOwnerOf(cid) || isPlatformAdmin(); }
 
   // الأعضاء: وثيقة كل عضو باسم إيميله (lowercase) — المالك بس يكتب
   match /members/{email} {
