@@ -702,7 +702,7 @@ function invForm() {
       '<button class="btn" style="width:100%" onclick="saveInv()">' + t('save') + '</button>' +
       '<div class="row" style="margin-top:6px">' +
         '<button class="btn s sm" onclick="go(\'' + (d.type === 'S' ? 'sales' : 'purch') + '\')">' + t('cancel') + '</button>' +
-        (d.edit ? '<button class="btn s sm" onclick="printInv(draft.id)">' + t('print') + '</button><button class="btn wa sm" onclick="waInv(draft.id)">' + t('whatsapp') + '</button><button class="btn d sm" onclick="delInv()">' + t('del') + '</button>' : '') +
+        (d.edit ? '<button class="btn s sm" onclick="printInv(draft.id,\'A4\')">' + t('print') + ' A4</button><button class="btn s sm" onclick="printInv(draft.id,\'A5\')">' + t('print') + ' A5</button><button class="btn wa sm" onclick="waInv(draft.id)">' + t('whatsapp') + '</button><button class="btn d sm" onclick="delInv()">' + t('del') + '</button>' : '') +
       '</div></div>';
 }
 
@@ -771,7 +771,8 @@ function qrSvg(text, px) {
   try { return SanadQR.svg(text, { size: px || 118, level: 'M', quiet: 2 }); }
   catch (e) { return '<div style="font-size:11px">QR</div>'; }
 }
-function invDoc(inv) {
+function invDoc(inv, size) {
+  size = (size || 'A4').toUpperCase();
   var T = tot(inv), key = inv.type === 'S' ? 'clients' : 'suppliers', p = D[key].find(function (x) { return x.id == inv.party; }) || {};
   var brand = D.co.logo ? '<img src="' + D.co.logo + '" alt="">' : '<div class="coname">' + esc(D.co.name || 'سند') + '</div>';
   var rows = (inv.items || []).map(function (x, i) {
@@ -785,7 +786,7 @@ function invDoc(inv) {
   if (D.co.cr) meta.push(t('coCr') + ': ' + esc(D.co.cr));
   if (D.co.phone) meta.push(esc(D.co.phone));
   if (D.co.addr) meta.push(esc(D.co.addr));
-  return '<div class="doc" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' +
+  return '<div class="doc ' + (size === 'A5' ? 'a5' : 'a4') + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' +
     '<div class="dh"><div>' + brand + '<div class="small" style="margin-top:6px">' + meta.join('<br>') + '</div></div>' +
     '<div style="text-align:end"><h2>' + title + '</h2><div class="small">' + t('no') + ': <b>' + esc(inv.no) + '</b><br>' +
     t('date') + ': ' + esc(inv.date) + '<br>' + (inv.ts ? esc(inv.ts.slice(11, 19)) : '') + '</div></div></div>' +
@@ -803,10 +804,19 @@ function invDoc(inv) {
     (inv.note ? '<div class="small" style="margin-top:8px"><b>' + t('notes') + ':</b> ' + esc(inv.note) + '</div>' : '') +
     '<div class="thanks">' + t('thanks') + ' · ' + t('genBy') + '</div></div>';
 }
-function printInv(id) {
+function printInv(id, size) {
   var inv = D.invoices.find(function (i) { return i.id == id; }); if (!inv) return;
-  $('#printArea').innerHTML = invDoc(inv);
+  size = (size || 'A4').toUpperCase();
+  setPrintSize(size);
+  $('#printArea').innerHTML = invDoc(inv, size);
   window.print();
+}
+function setPrintSize(size) {
+  var st = document.getElementById('printpage');
+  if (!st) { st = document.createElement('style'); st.id = 'printpage'; document.head.appendChild(st); }
+  st.textContent = size === 'A5'
+    ? '@media print{@page{size:A5 portrait;margin:6mm}}'
+    : '@media print{@page{size:A4 portrait;margin:10mm}}';
 }
 function waInv(id) {
   var inv = D.invoices.find(function (i) { return i.id == id; }); if (!inv) return;
