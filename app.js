@@ -60,7 +60,7 @@ var I = {
     cashOpen: 'رصيد افتتاحي نقدي (صندوق/بنك)', supportPhone: 'رقم واتساب الدعم (للدفع والتفعيل)',
     pricesInc: 'الأسعار شاملة الضريبة', pricesIncHint: 'لو مفعّل: السعر اللي بتدخله هو الإجمالي والضريبة بتتستخرج منه. لو مقفول: الضريبة بتتضاف فوق السعر.',
     taxMode: 'نظام الضريبة', excl: 'غير شاملة الضريبة',
-    jvNo: 'رقم القيد', voucherNo: 'رقم السند', actions3: 'الإجراءات', vouchers: 'السندات', rv: 'سند قبض', pv: 'سند صرف', newRV: '+ سند قبض', newPV: '+ سند صرف', receivedFrom: 'استلمنا من', paidTo: 'دفعنا إلى', amountWords: 'المبلغ بالحروف', only: 'فقط', noOther: 'لا غير', preparedBy: 'المحاسب', receivedBy: 'المستلم', approvedBy: 'المدير', actions2: 'حفظ وطباعة', needAmount: 'اكتب مبلغ صحيح', jvManual: 'قيد يومية يدوي', jvNew: '+ قيد يدوي', lines: 'الأسطر', line: 'سطر', needLines: 'أضف سطرين على الأقل بحساب ومبلغ', needBalanced: 'القيد مش متوازن: المدين لازم يساوي الدائن',
+    returns: 'المرتجعات', srL: 'مرتجع بيع', prL: 'مرتجع شراء', newSR: '+ مرتجع بيع', newPR: '+ مرتجع شراء', returnNo: 'رقم المرتجع', reason: 'السبب', refundM: 'طريقة رد المبلغ', refundTo: 'طريقة التسوية', fromInv: 'من الفاتورة', retFromInv: 'مرتجع من الفاتورة', warehouse: 'المستودع', jvNo: 'رقم القيد', voucherNo: 'رقم السند', actions3: 'الإجراءات', vouchers: 'السندات', rv: 'سند قبض', pv: 'سند صرف', newRV: '+ سند قبض', newPV: '+ سند صرف', receivedFrom: 'استلمنا من', paidTo: 'دفعنا إلى', amountWords: 'المبلغ بالحروف', only: 'فقط', noOther: 'لا غير', preparedBy: 'المحاسب', receivedBy: 'المستلم', approvedBy: 'المدير', actions2: 'حفظ وطباعة', needAmount: 'اكتب مبلغ صحيح', jvManual: 'قيد يومية يدوي', jvNew: '+ قيد يدوي', lines: 'الأسطر', line: 'سطر', needLines: 'أضف سطرين على الأقل بحساب ومبلغ', needBalanced: 'القيد مش متوازن: المدين لازم يساوي الدائن',
     quoteNo: 'رقم العرض', convertedTo: 'اتحوّل لفاتورة', convertedShort: 'محوّل', quotes: 'عروض الأسعار', quote: 'عرض سعر', newQ: '+ عرض سعر', validUntil: 'صالح حتى', convertToInv: 'تحويل لفاتورة', converted: 'اتحول لفاتورة', openQ: 'مفتوح', wonQ: 'مقبول', lostQ: 'مرفوض',
     payM: 'طريقة الدفع', payMethods: 'طرق الدفع', addPM: '+ طريقة', remain: 'الباقي', onCredit: 'آجل',
     branch: 'الفرع', branches: 'الفروع', wh: 'المستودع', warehouses: 'المستودعات', transfer: 'تحويل بين المستودعات',
@@ -146,7 +146,7 @@ var I = {
     cashOpen: 'Opening cash (cash/bank)', supportPhone: 'Support WhatsApp number (payments/activation)',
     pricesInc: 'Prices include VAT', pricesIncHint: 'When on: the price you type is the total and VAT is extracted from it. When off: VAT is added on top.',
     taxMode: 'Tax mode', excl: 'VAT excluded',
-    jvNo: 'Journal no', voucherNo: 'Voucher no', actions3: 'Actions', vouchers: 'Vouchers', rv: 'Receipt voucher', pv: 'Payment voucher', newRV: '+ Receipt voucher', newPV: '+ Payment voucher', receivedFrom: 'Received from', paidTo: 'Paid to', amountWords: 'Amount in words', only: 'Only', noOther: '', preparedBy: 'Accountant', receivedBy: 'Received by', approvedBy: 'Manager', actions2: 'Save and print', needAmount: 'Enter a valid amount', jvManual: 'Manual journal entry', jvNew: '+ Journal entry', lines: 'Lines', line: 'Line', needLines: 'Add at least two lines with an account and amount', needBalanced: 'Entry is not balanced: debit must equal credit',
+    returns: 'Returns', srL: 'Sales return', prL: 'Purchase return', newSR: '+ Sales return', newPR: '+ Purchase return', returnNo: 'Return no', reason: 'Reason', refundM: 'Refund method', refundTo: 'Settlement method', fromInv: 'From invoice', retFromInv: 'Return from invoice', warehouse: 'Warehouse', jvNo: 'Journal no', voucherNo: 'Voucher no', actions3: 'Actions', vouchers: 'Vouchers', rv: 'Receipt voucher', pv: 'Payment voucher', newRV: '+ Receipt voucher', newPV: '+ Payment voucher', receivedFrom: 'Received from', paidTo: 'Paid to', amountWords: 'Amount in words', only: 'Only', noOther: '', preparedBy: 'Accountant', receivedBy: 'Received by', approvedBy: 'Manager', actions2: 'Save and print', needAmount: 'Enter a valid amount', jvManual: 'Manual journal entry', jvNew: '+ Journal entry', lines: 'Lines', line: 'Line', needLines: 'Add at least two lines with an account and amount', needBalanced: 'Entry is not balanced: debit must equal credit',
     quoteNo: 'Quotation no', convertedTo: 'Converted to invoice', convertedShort: 'Converted', quotes: 'Quotations', quote: 'Quotation', newQ: '+ Quotation', validUntil: 'Valid until', convertToInv: 'Convert to invoice', converted: 'Converted', openQ: 'Open', wonQ: 'Accepted', lostQ: 'Declined',
     payM: 'Payment method', payMethods: 'Payment methods', addPM: '+ Method', remain: 'Balance due', onCredit: 'On credit',
     branch: 'Branch', branches: 'Branches', wh: 'Warehouse', warehouses: 'Warehouses', transfer: 'Transfer between warehouses',
@@ -205,10 +205,10 @@ function normalize(d) {
   if (!d.co.vatRate) d.co.vatRate = VATD;
   if (!d.co.cur) d.co.cur = 'SAR';
   if (d.co.support === undefined || d.co.support === null) d.co.support = SUPPORT_WA;
-  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes', 'vouchers', 'journals'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
+  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes', 'vouchers', 'journals', 'returns'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
   d.seq = d.seq || { S: 0, P: 0 };
   if (d.seq.Q === undefined) d.seq.Q = 0;
-  ['RV', 'PV', 'JV'].forEach(function (k) { if (d.seq[k] === undefined) d.seq[k] = 0; });
+  ['RV', 'PV', 'JV', 'SR', 'PR'].forEach(function (k) { if (d.seq[k] === undefined) d.seq[k] = 0; });
   d.lang = d.lang || 'ar';
   if (!Array.isArray(d.branches) || !d.branches.length) d.branches = [{ id: 'br1', name: 'الفرع الرئيسي', nameEn: 'Main branch' }];
   if (!Array.isArray(d.warehouses) || !d.warehouses.length) d.warehouses = [{ id: 'wh1', name: 'المستودع الرئيسي', nameEn: 'Main warehouse', branch: d.branches[0].id }];
@@ -438,6 +438,12 @@ function stockCalc() {
     if (!valid[a.pid]) return;
     events.push({ date: a.date, ts: a.ts || '', ord: 3, type: 'adj', pid: a.pid, wh: a.wh || DEF, q: n(a.qty), adjId: a.id });
   });
+  (D.returns || []).forEach(function (r) {
+    (r.items || []).forEach(function (it, idx) {
+      if (!it.pid || !valid[it.pid]) return;
+      events.push({ date: r.date, ts: r.ts || '', ord: r.type === 'SR' ? 2 : 1, type: r.type === 'SR' ? 'sr' : 'pr', pid: it.pid, wh: it.wh || r.wh || DEF, q: n(n(it.q) * n(it.f || 1)), retId: r.id, idx: idx });
+    });
+  });
   (D.transfers || []).forEach(function (t) {
     (t.items || []).forEach(function (it, idx) {
       if (!valid[it.pid] || !n(it.q)) return;
@@ -456,6 +462,14 @@ function stockCalc() {
       e.cost = n(e.q * s.avg);
       s.qty = n(s.qty - e.q); s.val = n(s.val - e.cost);
       cost[e.invId + '|' + e.idx] = e.cost;
+    } else if (e.type === 'sr') {
+      e.cost = n(e.q * s.avg);
+      s.qty = n(s.qty + e.q); s.val = n(s.val + e.cost);
+      cost['ret|' + e.retId + '|' + e.idx] = e.cost;
+    } else if (e.type === 'pr') {
+      e.cost = n(e.q * s.avg);
+      s.qty = n(s.qty - e.q); s.val = n(s.val - e.cost);
+      cost['ret|' + e.retId + '|' + e.idx] = e.cost;
     } else if (e.type === 'adj') {
       e.cost = n(e.q * s.avg);
       s.qty = n(s.qty + e.q); s.val = n(s.val + e.cost);
@@ -628,6 +642,7 @@ function invList(type) {
   }).join('');
   $('#app').innerHTML = head(t(type === 'S' ? 'saleInv' : 'purchInv'),
     (type === 'S' ? '<button class="btn s sm" onclick="quoteList()">' + t('quotes') + '</button>' : '') +
+    '<button class="btn s sm" onclick="returnsView(\'' + (type === 'S' ? 'SR' : 'PR') + '\')">' + t('returns') + '</button>' +
     '<button class="btn s sm" onclick="go(\'' + (type === 'S' ? 'cl' : 'su') + '\')">' + t(type === 'S' ? 'cl' : 'su') + '</button>' +
     '<button class="btn s sm" onclick="payView(\'' + type + '\')">' + t('collect') + '</button><button class="btn sm" onclick="newInv(\'' + type + '\')">' + t('newI') + '</button>') +
     (D.branches.length > 1 ? '<div class="row" style="gap:6px;margin-bottom:8px">' +
@@ -753,7 +768,7 @@ function invForm() {
       '<button class="btn" style="width:100%" onclick="saveInv()">' + t('save') + '</button>' +
       '<div class="row" style="margin-top:6px">' +
         '<button class="btn s sm" onclick="go(\'' + (d.type === 'S' ? 'sales' : 'purch') + '\')">' + t('cancel') + '</button>' +
-        (d.edit ? (d.type === 'Q' ? '<button class="btn g sm" onclick="quoteToInv(draft.id)">' + t('convertToInv') + '</button>' : '') + '<button class="btn s sm" onclick="printInv(draft.id,\'A4\')">' + t('print') + ' A4</button><button class="btn s sm" onclick="printInv(draft.id,\'A5\')">' + t('print') + ' A5</button><button class="btn wa sm" onclick="waInv(draft.id)">' + t('whatsapp') + '</button><button class="btn d sm" onclick="delInv()">' + t('del') + '</button>' : '') +
+        (d.edit ? (d.type === 'Q' ? '<button class="btn g sm" onclick="quoteToInv(draft.id)">' + t('convertToInv') + '</button>' : '') + '<button class="btn s sm" onclick="retFromInv(draft.id)">' + t('retFromInv') + '</button><button class="btn s sm" onclick="printInv(draft.id,\'A4\')">' + t('print') + ' A4</button><button class="btn s sm" onclick="printInv(draft.id,\'A5\')">' + t('print') + ' A5</button><button class="btn wa sm" onclick="waInv(draft.id)">' + t('whatsapp') + '</button><button class="btn d sm" onclick="delInv()">' + t('del') + '</button>' : '') +
       '</div></div>';
 }
 
@@ -1144,6 +1159,10 @@ function party(kind) {
   var rows = L.map(function (x) {
     var bal = 0;
     D.invoices.forEach(function (i) { if (i.type === type && i.party == x.id) bal += remOf(i); });
+    (D.returns || []).forEach(function (r) {
+      var rt = type === 'S' ? 'SR' : 'PR';
+      if (r.type === rt && r.party == x.id) bal -= retTot(r).total;
+    });
     return '<div class="li"><div class="t"><b>' + esc(x.name) + '</b><small>' + esc(x.phone || '') + (x.vat ? ' · ' + t('vatNo') + ' ' + esc(x.vat) : '') + '<br>' + t('balance') + ': <b>' + f(bal) + '</b></small></div>' +
       '<div class="row"><button class="btn s sm" onclick="statement(\'' + kind + '\',\'' + x.id + '\')">' + t('statement') + '</button>' +
       '<button class="btn d" onclick="delParty(\'' + kind + '\',\'' + x.id + '\')">' + t('del') + '</button></div></div>';
@@ -1556,6 +1575,17 @@ function entries(from, to) {
     if (!val) return;
     if (a.qty > 0) push(a.date, '', t('adjustM') + ': ' + p.name, [{ acc: '1200', dr: val }, { acc: '5900', cr: val }]);
     else push(a.date, '', t('adjustM') + ': ' + p.name, [{ acc: '5900', dr: -val }, { acc: '1200', cr: -val }]);
+  });
+  (D.returns || []).forEach(function (r) {
+    var T = retTot(r), who = partyName(r.type === 'SR' ? 'clients' : 'suppliers', r.party);
+    var cost = 0;
+    (r.items || []).forEach(function (it, idx) { cost = n(cost + n(calc.cost['ret|' + r.id + '|' + idx] || 0)); });
+    if (r.type === 'SR') {
+      push(r.date, r.no, t('srL') + ' - ' + who, [{ acc: '4000', dr: T.sub }, { acc: '2100', dr: T.vat }, { acc: '1100', cr: T.total }]);
+      if (cost) push(r.date, r.no, t('cost') + ' - ' + r.no, [{ acc: '1200', dr: cost }, { acc: '5000', cr: cost }]);
+    } else {
+      push(r.date, r.no, t('prL') + ' - ' + who, [{ acc: '2000', dr: T.total }, { acc: '1200', cr: T.sub }, { acc: '2110', cr: T.vat }]);
+    }
   });
   (D.vouchers || []).forEach(function (v) {
     var a = n(v.amt); if (!a) return;
@@ -2022,6 +2052,164 @@ function delJournal() {
   if (!confirm(t('confirmDel'))) return;
   D.journals = D.journals.filter(function (j) { return j.id != draft.id; });
   save(); draft = null; accView('jv');
+}
+
+/* ================= المرتجعات (بيع / شراء) ================= */
+function retTot(r) {
+  var s = 0, v = 0;
+  (r.items || []).forEach(function (it) {
+    var a = n(it.q) * n(it.p), vr = it.vat == null ? vatR() : n(it.vat);
+    s = n(s + a); v = n(v + a * vr);
+  });
+  return { sub: s, vat: v, total: n(s + v) };
+}
+function returnsView(type) {
+  type = type === 'PR' ? 'PR' : 'SR';
+  var L = (D.returns || []).filter(function (r) { return r.type === type; }).sort(function (a, b) { return (b.date + (b.ts || '')).localeCompare(a.date + (a.ts || '')); });
+  var sum = L.reduce(function (a, r) { return n(a + retTot(r).total); }, 0);
+  var key = type === 'SR' ? 'clients' : 'suppliers';
+  var rows = L.map(function (r) {
+    var T = retTot(r);
+    return '<div class="li" onclick="editReturn(\'' + r.id + '\')"><div class="t"><b>' + esc(r.no) + ' · ' + esc(partyName(key, r.party)) + '</b>' +
+      '<small><span dir="ltr">' + esc(r.date) + '</span> · ' + (r.items || []).length + ' ' + t('lines') + (r.invNo ? ' · ' + esc(r.invNo) : '') + '</small></div>' +
+      '<div class="amt">' + f(T.total) + '</div></div>';
+  }).join('');
+  $('#app').innerHTML = head(t('returns'),
+    '<button class="btn sm" onclick="newReturn(\'' + type + '\')">' + t(type === 'SR' ? 'newSR' : 'newPR') + '</button>' +
+    '<button class="btn s sm" onclick="go(\'' + (type === 'SR' ? 'sales' : 'purch') + '\')">‹ ' + t('back') + '</button>') +
+    '<div class="row" style="margin-bottom:8px"><button class="chip ' + (type === 'SR' ? 'on' : '') + '" onclick="returnsView(\'SR\')">' + t('srL') + '</button>' +
+    '<button class="chip ' + (type === 'PR' ? 'on' : '') + '" onclick="returnsView(\'PR\')">' + t('prL') + '</button></div>' +
+    '<div class="card">' + (rows || '<div class="empty">' + t('noData') + '</div>') +
+    (L.length ? '<div class="row between" style="margin-top:8px"><b>' + t('total') + '</b><b>' + f(sum) + ' ' + esc(cur()) + '</b></div>' : '') + '</div>';
+}
+function newReturn(type) {
+  type = type === 'PR' ? 'PR' : 'SR';
+  draft = { id: uid(), type: type, no: '', date: today(), ts: nowISO(), party: '', wh: defWh(), reason: '', pm: (D.co.payMethods || ['نقدي'])[0],
+    invId: '', invNo: '', items: [{ d: '', pid: '', q: 1, p: 0, vat: vatR(), f: 1, u: '' }] };
+  returnForm();
+}
+function retFromInv(invId) {
+  var inv = D.invoices.filter(function (x) { return x.id == invId; })[0]; if (!inv) return;
+  if (!(inv.items || []).length) { alert(t('noData')); return; }
+  var type = inv.type === 'S' ? 'SR' : 'PR';
+  newReturn(type);
+  draft.party = inv.party; draft.invId = inv.id; draft.invNo = inv.no; draft.wh = inv.wh || defWh();
+  draft.items = JSON.parse(JSON.stringify(inv.items)).map(function (it) { it.q = it.q; return it; });
+  returnForm();
+}
+function editReturn(id) {
+  var r = (D.returns || []).filter(function (x) { return x.id == id; })[0]; if (!r) return;
+  draft = JSON.parse(JSON.stringify(r)); draft.edit = 1; returnForm();
+}
+function retLine(i, k, v) {
+  var it = draft.items[i];
+  it[k] = v;
+  if (k === 'pid') {
+    var p = D.products.filter(function (x) { return x.id == v; })[0];
+    if (p) { it.d = p.name; it.p = n(p.sell); it.u = p.unit || ''; it.vat = n(p.vatr == null ? vatR() : p.vatr); }
+  }
+  returnForm();
+}
+function retAddLine() { draft.items.push({ d: '', pid: '', q: 1, p: 0, vat: vatR(), f: 1, u: '' }); returnForm(); }
+function retDelLine(i) { if (draft.items.length <= 1) return; draft.items.splice(i, 1); returnForm(); }
+function returnForm() {
+  var d = draft, isSR = d.type === 'SR';
+  var parties = isSR ? D.clients : D.suppliers;
+  var methods = (D.co.payMethods || ['نقدي']).filter(function (m) { return !isCredit(m); });
+  if (!methods.length) methods = ['نقدي'];
+  var whs = whList(d.branch);
+  var prods = D.products.filter(function (p) { return !p.svc; });
+  var T = retTot(d);
+  var lines = d.items.map(function (it, i) {
+    return '<div class="li" style="display:block"><div class="row between"><b>' + t('line') + ' ' + (i + 1) + '</b>' +
+      '<button class="btn d sm" onclick="retDelLine(' + i + ')">' + t('del') + '</button></div>' +
+      '<label>' + t('item') + '</label><select onchange="retLine(' + i + ',\'pid\',this.value)"><option value="">—</option>' +
+        prods.map(function (p) { return '<option value="' + p.id + '"' + (p.id === it.pid ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select>' +
+      '<label>' + t('desc') + '</label><input value="' + esc(it.d) + '" onchange="retLine(' + i + ',\'d\',this.value)">' +
+      '<div class="grid"><div><label>' + t('qty') + '</label><input type="number" step="any" inputmode="decimal" value="' + n(it.q) + '" oninput="retLine(' + i + ',\'q\',this.value)"></div>' +
+      '<div><label>' + t('price') + '</label><input type="number" step="any" inputmode="decimal" value="' + n(it.p) + '" oninput="retLine(' + i + ',\'p\',this.value)"></div></div>' +
+      '<div class="grid"><div><label>' + t('vatRate') + '</label><input type="number" step="any" inputmode="decimal" value="' + n(it.vat) * 100 + '" oninput="retLine(' + i + ',\'vat\',n(this.value)/100)"></div>' +
+      '<div><label>' + t('total') + '</label><div class="amt" style="padding-top:8px">' + f(n(it.q) * n(it.p) * (1 + n(it.vat))) + '</div></div></div></div>';
+  }).join('');
+  $('#app').innerHTML = head((d.edit ? t('edit') : t('newI')) + ' · ' + t(isSR ? 'srL' : 'prL'),
+    '<button class="btn s sm" onclick="returnsView(\'' + d.type + '\')">‹ ' + t('back') + '</button>') +
+    '<div class="card">' + secT(t(isSR ? 'srL' : 'prL')) +
+      '<div class="grid"><div><label>' + t('returnNo') + '</label><input value="' + esc(d.no) + '" placeholder="' + t('noAuto') + '" onchange="draft.no=this.value"></div>' +
+      '<div><label>' + t('date') + '</label><input type="date" value="' + esc(d.date) + '" onchange="draft.date=this.value"></div></div>' +
+      '<label>' + t(isSR ? 'customer' : 'supplier') + '</label><select onchange="draft.party=this.value"><option value="">—</option>' +
+        parties.map(function (p) { return '<option value="' + p.id + '"' + (p.id === d.party ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select>' +
+      (whs.length > 1 ? '<label>' + t('warehouse') + '</label><select onchange="draft.wh=this.value">' + whs.map(function (w) { return '<option value="' + w.id + '"' + (w.id === d.wh ? ' selected' : '') + '>' + esc(whName(w.id)) + '</option>'; }).join('') + '</select>' : '') +
+      '<label>' + t('reason') + '</label><input value="' + esc(d.reason) + '" onchange="draft.reason=this.value">' +
+      (d.invNo ? '<div class="hint">' + t('fromInv') + ': <b>' + esc(d.invNo) + '</b></div>' : '') +
+      '<label>' + t(isSR ? 'refundM' : 'refundTo') + '</label><select onchange="draft.pm=this.value">' + methods.map(function (m) { return '<option' + (m === d.pm ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select>' +
+    '</div>' +
+    '<div class="card">' + secT(t('lines')) + lines +
+      '<button class="btn s sm" style="margin-top:6px" onclick="retAddLine()">+ ' + t('line') + '</button>' +
+      '<table class="tot" style="margin-top:10px"><tr><td>' + t('subtotal') + '</td><td class="amt">' + f(T.sub) + '</td></tr>' +
+      '<tr><td>' + t('vat') + '</td><td class="amt">' + f(T.vat) + '</td></tr>' +
+      '<tr class="grand"><td>' + t('total') + '</td><td class="amt">' + f(T.total) + ' ' + esc(cur()) + '</td></tr></table>' +
+    '</div>' +
+    '<div class="card">' + secT(t('actions3')) + '<button class="btn" onclick="saveReturn()">' + t('save') + '</button>' +
+      (d.edit ? '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="printReturn(\'' + d.id + '\',\'A4\')">' + t('print') + ' A4</button>' +
+        '<button class="btn s sm" onclick="printReturn(\'' + d.id + '\',\'A5\')">' + t('print') + ' A5</button>' +
+        '<button class="btn d sm" onclick="delReturn()">' + t('del') + '</button></div>' : '') + '</div>';
+}
+function saveReturn() {
+  if (window.Roles && !Roles.guard('write')) return;
+  var d = draft;
+  if (!d.party) return alert(t('needParty'));
+  var items = (d.items || []).filter(function (it) { return (it.pid || it.d) && n(it.q) > 0; });
+  if (!items.length) return alert(t('needItems'));
+  if (!d.no) d.no = (d.type === 'SR' ? 'SR-' : 'PR-') + String(++D.seq[d.type]).padStart(4, '0');
+  if (!d.ts) d.ts = nowISO();
+  var o = JSON.parse(JSON.stringify(d)); delete o.edit; o.items = items;
+  var i = D.returns.findIndex(function (x) { return x.id == d.id; });
+  if (i >= 0) D.returns[i] = o; else D.returns.push(o);
+  if (window.Roles) Roles.log(Roles.T('actions').save, o.no);
+  save(); var tp = o.type; draft = null; returnsView(tp);
+}
+function delReturn() {
+  if (!confirm(t('confirmDel'))) return;
+  var tp = draft.type;
+  D.returns = D.returns.filter(function (r) { return r.id != draft.id; });
+  save(); draft = null; returnsView(tp);
+}
+function returnDoc(r, size) {
+  size = (size || 'A4').toUpperCase();
+  var isSR = r.type === 'SR', T = retTot(r);
+  var key = isSR ? 'clients' : 'suppliers';
+  var p = (D[key] || []).filter(function (x) { return x.id == r.party; })[0] || {};
+  var brand = D.co.logo ? '<img src="' + D.co.logo + '" alt="">' : '<div class="coname">' + esc(D.co.name || 'سند') + '</div>';
+  var meta = [];
+  if (D.co.vat) meta.push(t('coVat') + ': ' + esc(D.co.vat));
+  if (D.co.cr) meta.push(t('coCr') + ': ' + esc(D.co.cr));
+  if (D.co.phone) meta.push(esc(D.co.phone));
+  if (D.co.addr) meta.push(esc(D.co.addr));
+  var rows = (r.items || []).map(function (x, i) {
+    var a = n(x.q) * n(x.p), vr = x.vat == null ? vatR() : n(x.vat);
+    return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.d) + (x.u ? ' <small>(' + esc(x.u) + ')</small>' : '') + '</td><td>' + f(x.q) + '</td><td>' + f(x.p) + '</td><td>' + f(vr * 100) + '%</td><td>' + f(a + a * vr) + '</td></tr>';
+  }).join('');
+  return '<div class="doc ' + (size === 'A5' ? 'a5' : 'a4') + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' +
+    '<div class="dh"><div>' + brand + '<div class="small" style="margin-top:6px">' + meta.join('<br>') + '</div></div>' +
+    '<div style="text-align:end"><h2>' + t(isSR ? 'srL' : 'prL') + '</h2><div class="small">' + t('returnNo') + ': <b>' + esc(r.no) + '</b><br>' +
+    t('date') + ': <span dir="ltr">' + esc(r.date) + '</span>' + (r.invNo ? '<br>' + t('fromInv') + ': <span dir="ltr">' + esc(r.invNo) + '</span>' : '') + '</div></div></div>' +
+    '<div class="buyer"><b>' + t(isSR ? 'customer' : 'supplier') + ':</b> ' + esc(p.name || '') +
+      (p.vat ? ' &nbsp;|&nbsp; ' + t('vatNo') + ': ' + esc(p.vat) : '') + (p.phone ? ' &nbsp;|&nbsp; ' + esc(p.phone) : '') + '</div>' +
+    '<table class="items"><thead><tr><th>#</th><th>' + t('desc') + '</th><th>' + t('qty') + '</th><th>' + t('price') + '</th><th>' + t('vatRate') + '</th><th>' + t('total') + '</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div class="foot"><table class="tot">' +
+      '<tr><td>' + t('subtotal') + '</td><td>' + f(T.sub) + '</td></tr>' +
+      '<tr><td>' + t('vat') + '</td><td>' + f(T.vat) + '</td></tr>' +
+      '<tr class="grand"><td>' + t('total') + '</td><td>' + f(T.total) + ' ' + esc(cur()) + '</td></tr>' +
+    '</table></div>' +
+    (r.reason ? '<div class="small" style="margin-top:8px"><b>' + t('reason') + ':</b> ' + esc(r.reason) + '</div>' : '') +
+    '<div class="thanks">' + t('thanks') + ' · ' + t('genBy') + '</div></div>';
+}
+function printReturn(id, size) {
+  var r = (D.returns || []).filter(function (x) { return x.id == id; })[0]; if (!r) return;
+  size = (size || 'A4').toUpperCase();
+  setPrintSize(size);
+  $('#printArea').innerHTML = returnDoc(r, size);
+  window.print();
 }
 
 /* ================= نقطة البيع + الرسوم + التنبيهات ================= */
