@@ -2321,7 +2321,7 @@ function recurringView(type) {
       (r.end ? ' · ' + t('until') + ' <span dir="ltr">' + esc(r.end) + '</span>' : '') +
       (r.active === false ? ' · ' + t('paused') : (due ? ' · <b>' + t('dueNow') + '</b>' : '')) + '</small></div>' +
       '<div style="text-align:end"><div class="amt">' + f(T.total) + '</div>' +
-      '<span class="pill ' + (r.active === false ? 'no' : (due ? 'warn' : 'ok')) + '">' + (r.active === false ? t('paused') : (due ? t('dueNow') : t('active'))) + '</span></div></div>';
+      '<span class="pill ' + (r.active === false ? 'no' : (due ? 'warn' : 'ok')) + '">' + (r.active === false ? t('paused') : (due ? t('dueNow') : t('recActive'))) + '</span></div></div>';
   }).join('');
   $('#app').innerHTML = head(t('recurring'),
     '<button class="btn sm" onclick="newRecurring(\'' + type + '\')">' + t('newRec') + '</button>' +
@@ -2375,7 +2375,7 @@ function recurringForm() {
       '<div class="grid"><div><label>' + t('until') + '</label><input type="date" value="' + esc(d.end || '') + '" onchange="draft.end=this.value"></div>' +
       '<div><label>' + t('payM') + '</label><select onchange="draft.pm=this.value">' + (D.co.payMethods || ['نقدي']).filter(function (m) { return !isCredit(m); }).map(function (m) { return '<option' + (m === d.pm ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></div></div>' +
       ((D.costCenters || []).length ? '<label>' + t('cc') + '</label><select onchange="draft.cc=this.value">' + ccOptions(d.cc) + '</select>' : '') +
-      '<label><input type="checkbox" ' + (d.active === false ? '' : 'checked') + ' onchange="draft.active=this.checked"> ' + t('active') + '</label>' +
+      '<label><input type="checkbox" ' + (d.active === false ? '' : 'checked') + ' onchange="draft.active=this.checked"> ' + t('recActive') + '</label>' +
     '</div>' +
     '<div class="card">' + secT(t('lines')) + lines +
       '<button class="btn s sm" style="margin-top:6px" onclick="draft.items.push({d:\'\',pid:\'\',q:1,p:0,vat:vatR(),f:1,u:\'\'});recurringForm()">+ ' + t('line') + '</button>' +
