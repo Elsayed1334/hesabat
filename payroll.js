@@ -457,21 +457,55 @@
   };
 })();
 
-/* ---------- ملف الموظف: المستندات والأوراق ---------- */
+/* ---------- ملف الموظف: الأوراق والمستندات (سجل + مرفقات على الجهاز نفسه) ---------- */
 (function () {
   'use strict';
-  var ST = { bucket: 'itqan-ifrs.firebasestorage.app' };
+  /* المرفقات بتتخزن على الجهاز في IndexedDB — مفيش أي رفع سحابي (Storage مقفول على المشروع). */
+  var DB = null;
+  function db() {
+    if (DB) return Promise.resolve(DB);
+    return new Promise(function (res, rej) {
+      var r = indexedDB.open('sanad-files', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('f'); };
+      r.onsuccess = function () { DB = r.result; res(DB); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function putFile(id, blob) {
+    return db().then(function (d) {
+      return new Promise(function (res, rej) {
+        var tx = d.transaction('f', 'readwrite');
+        tx.objectStore('f').put(blob, id);
+        tx.oncomplete = function () { res(true); }; tx.onerror = function () { rej(tx.error); };
+      });
+    });
+  }
+  function getFile(id) {
+    return db().then(function (d) {
+      return new Promise(function (res) {
+        var tx = d.transaction('f', 'readonly'), q = tx.objectStore('f').get(id);
+        q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { res(null); };
+      });
+    });
+  }
+  function delFile(id) {
+    return db().then(function (d) {
+      var tx = d.transaction('f', 'readwrite'); tx.objectStore('f').delete(id);
+    }).catch(function () {});
+  }
   function tt2(k) {
     var ar = {
-      docs: 'الأوراق والمستندات', addDoc: 'إضافة ورقة', kind: 'نوع الورقة', issue: 'تاريخ الإصدار', expiry: 'تاريخ الانتهاء',
-      open: 'عرض', noDocs: 'مفيش أوراق مرفوعة للموظف ده.', expiring: 'أوراق قربت تنتهي',
-      expSoon: 'تنتهي خلال', days: 'يوم', uploading: 'بيتم الرفع…', uploadFail: 'الرفع مش متاح دلوقتي — التخزين لسه بيتفعّل. البيانات اللي كتبتها اتحفظت.',
+      docs: 'الأوراق والمستندات', addDoc: 'إضافة ورقة', kind: 'نوع الورقة', num: 'رقم الورقة', issue: 'تاريخ الإصدار', expiry: 'تاريخ الانتهاء',
+      open: 'عرض', noDocs: 'مفيش أوراق مسجلة للموظف ده.', expiring: 'أوراق قربت تنتهي',
+      expSoon: 'تنتهي خلال', days: 'يوم', saved: 'الورقة اتسجلت', localNote: 'المرفق بيتخزن على الجهاز ده بس (مفيش رفع سحابي).',
+      expired: 'منتهية', noFile: 'الملف مش موجود على الجهاز ده',
       kinds: ['إقامة / هوية', 'جواز سفر', 'عقد عمل', 'شهادة', 'تأمين طبي', 'أخرى']
     };
     var en = {
-      docs: 'Documents', addDoc: 'Add document', kind: 'Document type', issue: 'Issued', expiry: 'Expires',
-      open: 'Open', noDocs: 'No documents uploaded for this employee.', expiring: 'Documents expiring',
-      expSoon: 'expires in', days: 'days', uploading: 'Uploading…', uploadFail: 'Upload is not available yet — storage is still being enabled. What you typed was saved.',
+      docs: 'Documents', addDoc: 'Add document', kind: 'Document type', num: 'Document number', issue: 'Issued', expiry: 'Expires',
+      open: 'Open', noDocs: 'No documents recorded for this employee.', expiring: 'Documents expiring',
+      expSoon: 'expires in', days: 'days', saved: 'Document saved', localNote: 'The attachment is stored on this device only (no cloud upload).',
+      expired: 'Expired', noFile: 'The file is not on this device',
       kinds: ['ID / Iqama', 'Passport', 'Employment contract', 'Certificate', 'Medical insurance', 'Other']
     };
     return (lang === 'en' ? en : ar)[k] || k;
@@ -497,47 +531,52 @@
     var ap = document.getElementById('app'); if (!e || !ap) return;
     var list = (e.docs || []).map(function (d, k) {
       var dd = daysTo(d.expiry), pill = '';
-      if (dd !== null && dd <= 90) pill = '<span class="pill ' + (dd < 0 ? 'no' : (dd <= 30 ? 'warn' : '')) + '">' + (dd < 0 ? 'منتهية' : tt2('expSoon') + ' ' + dd + ' ' + tt2('days')) + '</span>';
+      if (dd !== null && dd <= 90) pill = '<span class="pill ' + (dd < 0 ? 'no' : (dd <= 30 ? 'warn' : '')) + '">' + (dd < 0 ? tt2('expired') : tt2('expSoon') + ' ' + dd + ' ' + tt2('days')) + '</span>';
       return '<div class="card"><div class="row between"><b>' + esc(d.kind || '') + '</b>' + pill + '</div>' +
-        '<div class="hint">' + esc(d.issue || '—') + ' → ' + esc(d.expiry || '—') + (d.name ? ' · ' + esc(d.name) : '') + '</div>' +
-        '<div class="row" style="margin-top:8px">' + (d.url ? '<a class="btn s sm" href="' + esc(d.url) + '" target="_blank" rel="noopener">' + tt2('open') + '</a>' : '') +
+        '<div class="hint">' + (d.num ? esc(d.num) + ' · ' : '') + esc(d.issue || '—') + ' → ' + esc(d.expiry || '—') + (d.fileName ? ' · ' + esc(d.fileName) : '') + '</div>' +
+        '<div class="row" style="margin-top:8px">' + (d.fileId ? '<button class="btn s sm" onclick="Payroll.openDoc(\'' + esc(d.fileId) + '\')">' + tt2('open') + '</button>' : '') +
         '<button class="btn d sm" onclick="Payroll.delDoc(\'' + e.id + '\',' + k + ')">' + t('del') + '</button></div></div>';
     }).join('');
     ap.innerHTML = '<div class="row between" style="margin-bottom:8px"><h2 style="margin:0;font-size:17px">' + esc(e.name) + ' — ' + tt2('docs') + '</h2>' +
       '<button class="btn s sm" onclick="Payroll.tab(\'emp\')">‹ ' + t('back') + '</button></div>' +
       '<div class="card"><h3>' + tt2('addDoc') + '</h3>' +
       '<div class="grid"><div><label>' + tt2('kind') + '</label><select id="pd_kind">' + tt2('kinds').map(function (k) { return '<option>' + esc(k) + '</option>'; }).join('') + '</select></div>' +
-      '<div><label>' + tt2('issue') + '</label><input id="pd_issue" type="date"></div></div>' +
-      '<div class="grid"><div><label>' + tt2('expiry') + '</label><input id="pd_exp" type="date"></div>' +
-      '<div><label>' + t('name') + '</label><input id="pd_nm" placeholder="' + esc(e.name) + '"></div></div>' +
+      '<div><label>' + tt2('num') + '</label><input id="pd_num" dir="ltr"></div></div>' +
+      '<div class="grid"><div><label>' + tt2('issue') + '</label><input id="pd_issue" type="date"></div>' +
+      '<div><label>' + tt2('expiry') + '</label><input id="pd_exp" type="date"></div></div>' +
       '<label class="btn s sm" style="margin:0">' + tt2('addDoc') + '<input type="file" accept="image/*,application/pdf" style="display:none" onchange="Payroll.upDoc(\'' + e.id + '\',this.files[0])"></label>' +
-      '</div>' +
+      '<div class="hint" style="margin-top:8px">' + tt2('localNote') + '</div></div>' +
       (list || '<div class="card"><div class="empty">' + tt2('noDocs') + '</div></div>');
   }
   function upDoc(empId, file) {
     var e = emps().filter(function (x) { return x.id === empId; })[0]; if (!e || !file) return;
-    var rec = { id: 'd' + Math.random().toString(36).slice(2, 7), kind: ($('#pd_kind') || {}).value || '', issue: ($('#pd_issue') || {}).value || '',
-      expiry: ($('#pd_exp') || {}).value || '', name: ($('#pd_nm') || {}).value || file.name, url: '', ts: new Date().toISOString() };
+    var fid = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    var rec = {
+      id: 'd' + Math.random().toString(36).slice(2, 7), kind: ($('#pd_kind') || {}).value || '', num: ($('#pd_num') || {}).value || '',
+      issue: ($('#pd_issue') || {}).value || '', expiry: ($('#pd_exp') || {}).value || '',
+      fileName: file.name, fileId: fid, size: file.size, ts: new Date().toISOString()
+    };
     e.docs = e.docs || []; e.docs.push(rec); save();
-    var uid = window.SanadAuth && SanadAuth.uid && SanadAuth.uid();
-    if (!uid || !window.SanadAuth || !SanadAuth.token) { toast(tt2('uploadFail')); docsView(empId); return; }
-    toast(tt2('uploading'));
-    SanadAuth.token().then(function (tk) {
-      var path = 'sanad/' + uid + '/employees/' + empId + '/' + rec.id + '_' + encodeURIComponent(file.name);
-      var url = 'https://firebasestorage.googleapis.com/v0/b/' + ST.bucket + '/o?uploadType=media&name=' + encodeURIComponent(path);
-      return fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': file.type || 'application/octet-stream' }, body: file })
-        .then(function (r) { if (!r.ok) throw new Error('UP'); return r.json(); })
-        .then(function (j) { rec.url = 'https://firebasestorage.googleapis.com/v0/b/' + ST.bucket + '/o/' + encodeURIComponent(j.name) + '?alt=media'; rec.path = j.name; save(); });
-    }).catch(function () { toast(tt2('uploadFail')); }).then(function () { docsView(empId); });
+    putFile(fid, file).catch(function () {}).then(function () { toast(tt2('saved')); docsView(empId); });
+  }
+  function openDoc(fid) {
+    getFile(fid).then(function (b) {
+      if (!b) { alert(tt2('noFile')); return; }
+      var u = URL.createObjectURL(b);
+      window.open(u, '_blank');
+      setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+    });
   }
   function delDoc(empId, k) {
     var e = emps().filter(function (x) { return x.id === empId; })[0]; if (!e || !e.docs) return;
     if (!confirm(t('confirmDel'))) return;
+    var d = e.docs[k]; if (d && d.fileId) delFile(d.fileId);
     e.docs.splice(k, 1); save(); docsView(empId);
   }
   window.Payroll = window.Payroll || {};
   window.Payroll.docsView = docsView;
   window.Payroll.upDoc = upDoc;
+  window.Payroll.openDoc = openDoc;
   window.Payroll.delDoc = delDoc;
   window.Payroll.expiring = expiring;
 })();
