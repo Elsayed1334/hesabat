@@ -30,6 +30,9 @@ var I = {
     paid: 'المدفوع', remaining: 'المتبقي', notes: 'ملاحظات', save: 'حفظ', cancel: 'إلغاء', edit: 'تعديل',
     print: 'طباعة / PDF', whatsapp: 'إرسال واتساب', paidF: 'مدفوعة', partF: 'مدفوعة جزئياً', unpaid: 'غير مدفوعة',
     status: 'الحالة', all: 'الكل', search: 'بحث…', noData: 'لا يوجد بيانات بعد.',
+    invCount: 'عدد الفواتير', unpaidTot: 'غير مدفوع', stAll: 'كل الحالات', fromD: 'من تاريخ', toD: 'إلى تاريخ',
+    noNo: 'رقم الفاتورة', actCol: 'إجراءات', pageTotal: 'إجمالي المعروض', emptyT: 'لا توجد فواتير', clearF: 'مسح الفلاتر',
+    emptyH: 'ابدأ بإنشاء أول فاتورة من الزر فوق.',
     collect: 'تحصيل', collectT: 'التحصيل والدفعات', amount: 'المبلغ', method: 'طريقة الدفع', cash: 'نقداً', bank: 'تحويل بنكي', card: 'شبكة / بطاقة',
     recents: 'أحدث الدفعات', invRef: 'الفاتورة', addPay: 'تسجيل دفعة', payAll: 'دفع الكامل',
     stockT: 'الأصناف والمخزون', code: 'الكود', name: 'الاسم', unit: 'الوحدة', buy: 'سعر الشراء', sell: 'سعر البيع',
@@ -116,6 +119,9 @@ var I = {
     paid: 'Paid', remaining: 'Remaining', notes: 'Notes', save: 'Save', cancel: 'Cancel', edit: 'Edit',
     print: 'Print / PDF', whatsapp: 'Send on WhatsApp', paidF: 'Paid', partF: 'Partially paid', unpaid: 'Unpaid',
     status: 'Status', all: 'All', search: 'Search…', noData: 'No data yet.',
+    invCount: 'Invoices', unpaidTot: 'Unpaid', stAll: 'All statuses', fromD: 'From', toD: 'To',
+    noNo: 'Invoice #', actCol: 'Actions', pageTotal: 'Shown total', emptyT: 'No invoices yet', clearF: 'Clear filters',
+    emptyH: 'Create your first invoice with the button above.',
     collect: 'Collect', collectT: 'Payments', amount: 'Amount', method: 'Method', cash: 'Cash', bank: 'Bank transfer', card: 'Card',
     recents: 'Recent payments', invRef: 'Invoice', addPay: 'Record payment', payAll: 'Pay full',
     stockT: 'Items & inventory', code: 'Code', name: 'Name', unit: 'Unit', buy: 'Cost', sell: 'Price',
@@ -633,23 +639,68 @@ function home() {
 function invList(type) {
   if (draft && draft.type === type) { invForm(); return; }
   var key = type === 'S' ? 'clients' : 'suppliers';
-  var L = D.invoices.filter(function (i) { return i.type === type && (!ui.br || i.branch === ui.br); }).sort(function (a, b) { return (b.date + (b.ts || '')).localeCompare(a.date + (a.ts || '')); });
+  var all = D.invoices.filter(function (i) { return i.type === type && (!ui.br || i.branch === ui.br); })
+    .sort(function (a, b) { return (b.date + (b.ts || '')).localeCompare(a.date + (a.ts || '')); });
+  var q = (ui.invq || '').toLowerCase(), st = ui.invst || '', f1 = ui.invfrom || '', f2 = ui.invto || '';
+  var L = all.filter(function (i) {
+    var pn = partyName(key, i.party) || '';
+    if (q && String(i.no || '').toLowerCase().indexOf(q) < 0 && pn.toLowerCase().indexOf(q) < 0) return false;
+    if (st && statOf(i) !== st) return false;
+    if (f1 && i.date < f1) return false;
+    if (f2 && i.date > f2) return false;
+    return true;
+  });
+  var sumT = 0, sumU = 0;
+  L.forEach(function (i) { sumT += n(tot(i).total); sumU += n(remOf(i)); });
+  var PRINTICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M7 8V4h10v4"/><path d="M6 18H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1"/><path d="M7 14h10v6H7z"/></svg>';
   var rows = L.map(function (i) {
-    var T = tot(i), r = remOf(i);
-    return '<div class="li" onclick="editInv(\'' + i.id + '\')"><div class="t"><b>' + esc(i.no) + ' · ' + esc(partyName(key, i.party)) + '</b>' +
-      '<small>' + esc(i.date) + ' · ' + (i.items || []).length + ' ' + t('lines') + (D.branches.length > 1 && i.branch ? ' · ' + esc(brName(i.branch)) : '') + '</small></div>' +
-      '<div style="text-align:end"><div class="amt">' + f(T.total) + '</div>' + statPill(i) + '</div></div>';
+    var T = tot(i), s = statOf(i);
+    var cls = s === 'paid' ? 'ok' : (s === 'part' ? 'mid' : 'no');
+    var lab = s === 'paid' ? t('paidF') : (s === 'part' ? t('partF') : t('unpaid'));
+    return '<tr onclick="editInv(\'' + i.id + '\')">' +
+      '<td class="c-no" data-l="' + esc(t('noNo')) + '">' + esc(i.no) + '</td>' +
+      '<td class="c-party" data-l="' + esc(t(key === 'clients' ? 'cl' : 'su')) + '">' + esc(partyName(key, i.party)) + '</td>' +
+      '<td class="c-date" data-l="' + esc(t('date')) + '"><span dir="ltr">' + esc(i.date) + '</span>' + (D.branches.length > 1 && i.branch ? ' · ' + esc(brName(i.branch)) : '') + '</td>' +
+      '<td class="c-total num" data-l="' + esc(t('total')) + '">' + f(T.total) + '</td>' +
+      '<td class="c-st" data-l="' + esc(t('status')) + '"><span class="badge ' + cls + '">' + lab + '</span></td>' +
+      '<td class="c-act"><button class="ico" title="' + esc(t('print')) + '" onclick="event.stopPropagation();printInv(\'' + i.id + '\')">' + PRINTICON + '</button></td>' +
+      '</tr>';
   }).join('');
-  $('#app').innerHTML = head(t(type === 'S' ? 'saleInv' : 'purchInv'),
-    (type === 'S' ? '<button class="btn s sm" onclick="quoteList()">' + t('quotes') + '</button>' : '') +
-    '<button class="btn s sm" onclick="returnsView(\'' + (type === 'S' ? 'SR' : 'PR') + '\')">' + t('returns') + '</button>' +
-    '<button class="btn s sm" onclick="recurringView(\'' + type + '\')">' + t('recurring') + '</button>' +
-    '<button class="btn s sm" onclick="go(\'' + (type === 'S' ? 'cl' : 'su') + '\')">' + t(type === 'S' ? 'cl' : 'su') + '</button>' +
-    '<button class="btn s sm" onclick="payView(\'' + type + '\')">' + t('collect') + '</button><button class="btn sm" onclick="newInv(\'' + type + '\')">' + t('newI') + '</button>') +
+  var stOpt = function (v, lab) { return '<option value="' + v + '"' + (st === v ? ' selected' : '') + '>' + lab + '</option>'; };
+  var hasFilter = !!(q || st || f1 || f2);
+  var emptySvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/></svg>';
+  var body = L.length
+    ? '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
+      '<th>' + t('noNo') + '</th><th>' + t(key === 'clients' ? 'cl' : 'su') + '</th><th>' + t('date') + '</th>' +
+      '<th class="num">' + t('total') + '</th><th>' + t('status') + '</th><th class="th-act"></th></tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+      '<tfoot><tr><td colspan="3">' + t('pageTotal') + '</td><td class="num">' + f(sumT) + '</td><td colspan="2"></td></tr></tfoot>' +
+      '</table></div>'
+    : '<div class="tbl-wrap"><div class="empty-state">' + emptySvg + '<p>' + t('emptyT') + '</p><span>' + t('emptyH') + '</span>' +
+      '<button class="btn sm" onclick="newInv(\'' + type + '\')">' + t('newI') + '</button></div></div>';
+  $('#app').innerHTML =
+    '<div class="pg-hd"><div class="pg-hd-t"><h1>' + t(type === 'S' ? 'saleInv' : 'purchInv') + '</h1>' +
+      '<div class="pg-stats"><span>' + t('invCount') + ' <b>' + L.length + '</b></span>' +
+      '<span>' + t('total') + ' <b>' + f(sumT) + '</b></span>' +
+      '<span>' + t('unpaidTot') + ' <b>' + f(sumU) + '</b></span></div></div>' +
+      '<div class="row pg-acts">' +
+      (type === 'S' ? '<button class="btn s sm" onclick="quoteList()">' + t('quotes') + '</button>' : '') +
+      '<button class="btn s sm" onclick="returnsView(\'' + (type === 'S' ? 'SR' : 'PR') + '\')">' + t('returns') + '</button>' +
+      '<button class="btn s sm" onclick="recurringView(\'' + type + '\')">' + t('recurring') + '</button>' +
+      '<button class="btn s sm" onclick="go(\'' + (type === 'S' ? 'cl' : 'su') + '\')">' + t(type === 'S' ? 'cl' : 'su') + '</button>' +
+      '<button class="btn s sm" onclick="payView(\'' + type + '\')">' + t('collect') + '</button></div></div>' +
+    '<div class="tb">' +
+      '<button class="btn tb-new" onclick="newInv(\'' + type + '\')">' + t(type === 'S' ? 'newSale' : 'newPurch') + '</button>' +
+      '<input class="tb-q" value="' + esc(ui.invq || '') + '" placeholder="' + esc(t('search')) + '" onchange="ui.invq=this.value;render()">' +
+      '<select onchange="ui.invst=this.value;render()">' + stOpt('', t('stAll')) + stOpt('paid', t('paidF')) + stOpt('part', t('partF')) + stOpt('unpaid', t('unpaid')) + '</select>' +
+      '<label class="dtf"><span>' + t('fromD') + '</span><input type="date" value="' + esc(f1) + '" onchange="ui.invfrom=this.value;render()"></label>' +
+      '<label class="dtf"><span>' + t('toD') + '</span><input type="date" value="' + esc(f2) + '" onchange="ui.invto=this.value;render()"></label>' +
+      (hasFilter ? '<button class="btn s sm" onclick="ui.invq=\'\';ui.invst=\'\';ui.invfrom=\'\';ui.invto=\'\';render()">' + t('clearF') + '</button>' : '') +
+    '</div>' +
     (D.branches.length > 1 ? '<div class="row" style="gap:6px;margin-bottom:8px">' +
       '<button class="chip ' + (!ui.br ? 'on' : '') + '" onclick="ui.br=null;render()">' + t('allBranches') + '</button>' +
       D.branches.map(function (b) { return '<button class="chip ' + (ui.br === b.id ? 'on' : '') + '" onclick="ui.br=\'' + b.id + '\';render()">' + esc(lang === 'ar' ? b.name : (b.nameEn || b.name)) + '</button>'; }).join('') + '</div>' : '') +
-    '<div class="card">' + (rows || '<div class="empty">' + t('noData') + '</div>') + '</div>';
+    body;
 }
 function quoteList() {
   var L = (D.quotes || []).slice().sort(function (a, b) { return (b.date + (b.ts || '')).localeCompare(a.date + (a.ts || '')); });
