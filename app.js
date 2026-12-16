@@ -59,7 +59,9 @@ var I = {
     cashNet: 'صافي التغير في النقدية', cost: 'تكلفة المبيعات', monthL: 'الشهر', cashBasis: 'الأساس النقدي', accrualBasis: 'أساس الاستحقاق',
     cashOpen: 'رصيد افتتاحي نقدي (صندوق/بنك)', supportPhone: 'رقم واتساب الدعم (للدفع والتفعيل)',
     pricesInc: 'الأسعار شاملة الضريبة', pricesIncHint: 'لو مفعّل: السعر اللي بتدخله هو الإجمالي والضريبة بتتستخرج منه. لو مقفول: الضريبة بتتضاف فوق السعر.',
-    taxMode: 'نظام الضريبة', excl: 'غير شاملة الضريبة', payM: 'طريقة الدفع', payMethods: 'طرق الدفع', addPM: '+ طريقة', remain: 'الباقي', credit: 'آجل',
+    taxMode: 'نظام الضريبة', excl: 'غير شاملة الضريبة',
+    quoteNo: 'رقم العرض', convertedTo: 'اتحوّل لفاتورة', convertedShort: 'محوّل', quotes: 'عروض الأسعار', quote: 'عرض سعر', newQ: '+ عرض سعر', validUntil: 'صالح حتى', convertToInv: 'تحويل لفاتورة', converted: 'اتحول لفاتورة', openQ: 'مفتوح', wonQ: 'مقبول', lostQ: 'مرفوض',
+    payM: 'طريقة الدفع', payMethods: 'طرق الدفع', addPM: '+ طريقة', remain: 'الباقي', credit: 'آجل',
     branch: 'الفرع', branches: 'الفروع', wh: 'المستودع', warehouses: 'المستودعات', transfer: 'تحويل بين المستودعات',
     trFrom: 'من مستودع', trTo: 'إلى مستودع', addBranch: '+ فرع', addWh: '+ مستودع', brReport: 'ملخص الفروع',
     allBranches: 'كل الفروع', allWh: 'كل المستودعات', trSaved: 'تم التحويل', whQty: 'رصيد المستودع',
@@ -142,7 +144,9 @@ var I = {
     cashNet: 'Net change in cash', cost: 'Cost of sales', monthL: 'Month', cashBasis: 'Cash basis', accrualBasis: 'Accrual basis',
     cashOpen: 'Opening cash (cash/bank)', supportPhone: 'Support WhatsApp number (payments/activation)',
     pricesInc: 'Prices include VAT', pricesIncHint: 'When on: the price you type is the total and VAT is extracted from it. When off: VAT is added on top.',
-    taxMode: 'Tax mode', excl: 'VAT excluded', payM: 'Payment method', payMethods: 'Payment methods', addPM: '+ Method', remain: 'Balance due', credit: 'On credit',
+    taxMode: 'Tax mode', excl: 'VAT excluded',
+    quoteNo: 'Quotation no', convertedTo: 'Converted to invoice', convertedShort: 'Converted', quotes: 'Quotations', quote: 'Quotation', newQ: '+ Quotation', validUntil: 'Valid until', convertToInv: 'Convert to invoice', converted: 'Converted', openQ: 'Open', wonQ: 'Accepted', lostQ: 'Declined',
+    payM: 'Payment method', payMethods: 'Payment methods', addPM: '+ Method', remain: 'Balance due', credit: 'On credit',
     branch: 'Branch', branches: 'Branches', wh: 'Warehouse', warehouses: 'Warehouses', transfer: 'Transfer between warehouses',
     trFrom: 'From warehouse', trTo: 'To warehouse', addBranch: '+ Branch', addWh: '+ Warehouse', brReport: 'Branch summary',
     allBranches: 'All branches', allWh: 'All warehouses', trSaved: 'Transfer saved', whQty: 'Warehouse balance',
@@ -199,8 +203,9 @@ function normalize(d) {
   if (!d.co.vatRate) d.co.vatRate = VATD;
   if (!d.co.cur) d.co.cur = 'SAR';
   if (d.co.support === undefined || d.co.support === null) d.co.support = SUPPORT_WA;
-  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
+  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
   d.seq = d.seq || { S: 0, P: 0 };
+  if (d.seq.Q === undefined) d.seq.Q = 0;
   d.lang = d.lang || 'ar';
   if (!Array.isArray(d.branches) || !d.branches.length) d.branches = [{ id: 'br1', name: 'الفرع الرئيسي', nameEn: 'Main branch' }];
   if (!Array.isArray(d.warehouses) || !d.warehouses.length) d.warehouses = [{ id: 'wh1', name: 'المستودع الرئيسي', nameEn: 'Main warehouse', branch: d.branches[0].id }];
@@ -224,7 +229,9 @@ function demoSeed() {
     suppliers: [{ id: 'ds1', name: 'مورد تجريبي', phone: '', vat: '' }],
     invoices: [{ id: 'di1', type: 'S', no: 'INV-0001', date: t0, ts: nowISO(), party: 'dc1', paid: 0, note: '',
       items: [{ d: 'صنف تجريبي أ', pid: 'dp1', q: 3, p: 15, vat: 0.15 }] }],
-    seq: { S: 1, P: 0 }
+    quotes: [{ id: 'dq1', type: 'Q', no: 'QUO-0001', date: t0, ts: nowISO(), valid: addDaysStr(t0, 30), party: 'dc1', status: 'open', note: '',
+      items: [{ d: 'صنف تجريبي أ', pid: 'dp1', q: 10, p: 15, vat: 0.15 }] }],
+    seq: { S: 1, P: 0, Q: 1 }
   });
   return d;
 }
@@ -368,6 +375,7 @@ function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.g
 function nowISO() { var d = new Date(), o = -d.getTimezoneOffset(), s = o >= 0 ? '+' : '-', a = Math.abs(o);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0') + s + String(Math.floor(a / 60)).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0'); }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function addDaysStr(ds, k) { var p = String(ds).split('-'), d = new Date(+p[0], (+p[1]) - 1, +p[2]); d.setDate(d.getDate() + (+k || 0)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function vatR() { return n(D.co.vatRate || VATD); }
 function per() { if (!ui.per) { var t0 = today(); ui.per = { from: t0.slice(0, 8) + '01', to: t0 }; } return ui.per; }
 function monthStart() { return today().slice(0, 8) + '01'; }
@@ -613,6 +621,7 @@ function invList(type) {
       '<div style="text-align:end"><div class="amt">' + f(T.total) + '</div>' + statPill(i) + '</div></div>';
   }).join('');
   $('#app').innerHTML = head(t(type === 'S' ? 'saleInv' : 'purchInv'),
+    (type === 'S' ? '<button class="btn s sm" onclick="quoteList()">' + t('quotes') + '</button>' : '') +
     '<button class="btn s sm" onclick="go(\'' + (type === 'S' ? 'cl' : 'su') + '\')">' + t(type === 'S' ? 'cl' : 'su') + '</button>' +
     '<button class="btn s sm" onclick="payView(\'' + type + '\')">' + t('collect') + '</button><button class="btn sm" onclick="newInv(\'' + type + '\')">' + t('newI') + '</button>') +
     (D.branches.length > 1 ? '<div class="row" style="gap:6px;margin-bottom:8px">' +
@@ -620,13 +629,48 @@ function invList(type) {
       D.branches.map(function (b) { return '<button class="chip ' + (ui.br === b.id ? 'on' : '') + '" onclick="ui.br=\'' + b.id + '\';render()">' + esc(lang === 'ar' ? b.name : (b.nameEn || b.name)) + '</button>'; }).join('') + '</div>' : '') +
     '<div class="card">' + (rows || '<div class="empty">' + t('noData') + '</div>') + '</div>';
 }
+function quoteList() {
+  var L = (D.quotes || []).slice().sort(function (a, b) { return (b.date + (b.ts || '')).localeCompare(a.date + (a.ts || '')); });
+  var rows = L.map(function (q) {
+    var T = tot(q), today0 = new Date().setHours(0, 0, 0, 0);
+    var dd = q.valid ? Math.round((new Date(q.valid + 'T00:00:00').getTime() - today0) / 86400000) : null;
+    var isConv = q.status === 'converted', isOpen = !q.status || q.status === 'open';
+    var st = isConv ? t('convertedShort') : (q.status === 'won' ? t('wonQ') : (q.status === 'lost' ? t('lostQ') : t('openQ')));
+    var cls = isConv ? 'ok' : (isOpen && dd !== null && dd < 0 ? 'no' : (q.status === 'won' ? 'ok' : (q.status === 'lost' ? 'no' : '')));
+    var sub = '<span dir="ltr">' + esc(q.date) + '</span>' + (q.valid ? ' · ' + t('validUntil') + ' <span dir="ltr">' + esc(q.valid) + '</span>' : '') +
+      (isConv && q.invNo ? ' · <span dir="ltr" style="white-space:nowrap">' + esc(q.invNo) + '</span>' : '') +
+      (isOpen && dd !== null && dd < 0 ? ' · ' + t('expired') : '');
+    return '<div class="li" onclick="editQuote(\'' + q.id + '\')"><div class="t"><b>' + esc(q.no) + ' · ' + esc(partyName('clients', q.party)) + '</b>' +
+      '<small>' + sub + '</small></div>' +
+      '<div style="text-align:end"><div class="amt">' + f(T.total) + '</div><span class="pill ' + cls + '">' + esc(st) + '</span></div></div>';
+  }).join('');
+  $('#app').innerHTML = head(t('quotes'), '<button class="btn sm" onclick="newQuote()">' + t('newQ') + '</button><button class="btn s sm" onclick="go(\'sales\')">‹ ' + t('back') + '</button>') +
+    '<div class="card">' + (rows || '<div class="empty">' + t('noData') + '</div>') + '</div>';
+}
+function newQuote() {
+  draft = { id: uid(), type: 'Q', no: '', date: today(), valid: addDaysStr(today(), 30), party: '', branch: D.co.branch || (D.branches[0] || {}).id,
+    items: [{ d: '', pid: '', q: 1, p: 0, vat: vatR(), wh: defWh(), f: 1, u: '' }], note: '', ts: nowISO(), status: 'open' };
+  invForm();
+}
+function editQuote(id) { draft = JSON.parse(JSON.stringify(D.quotes.filter(function (x) { return x.id == id; })[0])); draft.edit = 1; invForm(); }
+function quoteToInv(id) {
+  var q = D.quotes.filter(function (x) { return x.id == id; })[0]; if (!q) return;
+  if (q.status === 'converted') { alert(t('converted')); return; }
+  var inv = { id: uid(), type: 'S', no: 'INV-' + String(++D.seq.S).padStart(4, '0'), date: today(), ts: nowISO(),
+    party: q.party, branch: q.branch, items: JSON.parse(JSON.stringify(q.items)), paid: 0,
+    pm: (D.co.payMethods || ['نقدي'])[0], note: q.note || '', quoteNo: q.no };
+  D.invoices.push(inv);
+  q.status = 'converted'; q.invId = inv.id; q.invNo = inv.no;
+  save();
+  draft = JSON.parse(JSON.stringify(inv)); draft.edit = 1; invForm();
+}
 function newInv(type) {
   draft = { id: uid(), type: type, no: '', date: today(), party: '', branch: D.co.branch || (D.branches[0] || {}).id, wh: defWh(), items: [{ d: '', pid: '', q: 1, p: 0, vat: vatR(), wh: defWh(), f: 1, u: '' }], paid: 0, pm: (D.co.payMethods || [])[0] || '', note: '', ts: nowISO() };
   invForm();
 }
 function editInv(id) { draft = JSON.parse(JSON.stringify(D.invoices.find(function (i) { return i.id == id; }))); draft.edit = 1; invForm(); }
 function invForm() {
-  var d = draft, key = d.type === 'S' ? 'clients' : 'suppliers', T = tot(d), parties = D[key];
+  var d = draft, key = d.type === 'P' ? 'suppliers' : 'clients', T = tot(d), parties = D[key];
   var prodOpts = function (sel) {
     return '<option value="">' + t('pickProd') + '</option>' + D.products.map(function (p) {
       return '<option value="' + p.id + '"' + (p.id == sel ? ' selected' : '') + '>' + esc(p.code ? p.code + ' — ' : '') + esc(p.name) + '</option>';
@@ -669,14 +713,15 @@ function invForm() {
     '</div>';
 
   $('#app').innerHTML =
-    '<div class="row between" style="margin-bottom:8px"><h2 style="margin:0;font-size:17px">' + (d.edit ? t('edit') : t('newI')) + ' · ' + t(d.type === 'S' ? 'saleInv' : 'purchInv') + '</h2>' +
-    '<button class="btn s sm" onclick="go(\'' + (d.type === 'S' ? 'sales' : 'purch') + '\')">‹ ' + t('back') + '</button></div>' +
+    '<div class="row between" style="margin-bottom:8px"><h2 style="margin:0;font-size:17px">' + (d.edit ? t('edit') : t('newI')) + ' · ' + t(d.type === 'Q' ? 'quote' : (d.type === 'S' ? 'saleInv' : 'purchInv')) + '</h2>' +
+    '<button class="btn s sm" onclick="' + (d.type === 'Q' ? "quoteList()" : "go('" + (d.type === 'S' ? 'sales' : 'purch') + "')") + '">‹ ' + t('back') + '</button></div>' +
 
-    '<div class="card">' + sec(t(d.type === 'S' ? 'customer' : 'supplier')) +
+    '<div class="card">' + sec(t(d.type === 'P' ? 'supplier' : 'customer')) +
       '<select onchange="draft.party=this.value" style="margin-bottom:6px"><option value="">—</option>' +
       parties.map(function (x) { return '<option value="' + x.id + '"' + (x.id == d.party ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
-      '<div class="grid"><div><label>' + t('no') + '</label><input value="' + esc(d.no) + '" placeholder="' + t('noAuto') + '" onchange="draft.no=this.value"></div>' +
+      '<div class="grid"><div><label>' + t(d.type === 'Q' ? 'quoteNo' : 'no') + '</label><input value="' + esc(d.no) + '" placeholder="' + t('noAuto') + '" onchange="draft.no=this.value"></div>' +
       '<div><label>' + t('date') + '</label><input type="date" value="' + d.date + '" onchange="draft.date=this.value"></div></div>' +
+      (d.type === 'Q' ? '<label>' + t('validUntil') + '</label><input type="date" value="' + (d.valid || '') + '" onchange="draft.valid=this.value">' : '') +
       (D.branches.length > 1 ? '<label>' + t('branch') + '</label><select onchange="draft.branch=this.value">' + D.branches.map(function (b) { return '<option value="' + b.id + '"' + (b.id === (d.branch || D.co.branch) ? ' selected' : '') + '>' + esc(lang === 'ar' ? b.name : (b.nameEn || b.name)) + '</option>'; }).join('') + '</select>' : '') +
     '</div>' +
 
@@ -687,14 +732,14 @@ function invForm() {
 
     summary +
 
-    '<div class="card" style="margin-top:10px">' + sec(t('payM')) +
+    (d.type === 'Q' ? '' : '<div class="card" style="margin-top:10px">' + sec(t('payM')) +
       '<select onchange="draft.pm=this.value;if(isCredit(this.value)){draft.paid=0;}invForm()">' +
       (D.co.payMethods || []).map(function (m) { return '<option value="' + esc(m) + '"' + (d.pm === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') +
       (d.pm && (D.co.payMethods || []).indexOf(d.pm) < 0 ? '<option value="' + esc(d.pm) + '" selected>' + esc(d.pm) + '</option>' : '') + '</select>' +
       '<div class="grid"><div><label>' + t('paid') + '</label><input type="number" step="any" inputmode="decimal" value="' + (d.paid || 0) + '"' + (isCredit(d.pm) ? ' disabled' : '') + ' onchange="draft.paid=this.value;invForm()"></div>' +
       '<div><label>' + t('remain') + '</label><input value="' + f(n(T.total - n(d.paid || 0))) + '" disabled></div></div>' +
       (d.paid && n(d.paid) < T.total ? '<div class="row"><button class="btn s sm" onclick="draft.paid=' + T.total + ';invForm()">' + t('paid') + ': ' + f(T.total) + '</button></div>' : '') +
-    '</div>' +
+    '</div>') +
 
     '<div class="card">' + sec(t('notes')) + '<textarea rows="2" onchange="draft.note=this.value">' + esc(d.note) + '</textarea></div>' +
 
@@ -702,7 +747,7 @@ function invForm() {
       '<button class="btn" style="width:100%" onclick="saveInv()">' + t('save') + '</button>' +
       '<div class="row" style="margin-top:6px">' +
         '<button class="btn s sm" onclick="go(\'' + (d.type === 'S' ? 'sales' : 'purch') + '\')">' + t('cancel') + '</button>' +
-        (d.edit ? '<button class="btn s sm" onclick="printInv(draft.id,\'A4\')">' + t('print') + ' A4</button><button class="btn s sm" onclick="printInv(draft.id,\'A5\')">' + t('print') + ' A5</button><button class="btn wa sm" onclick="waInv(draft.id)">' + t('whatsapp') + '</button><button class="btn d sm" onclick="delInv()">' + t('del') + '</button>' : '') +
+        (d.edit ? (d.type === 'Q' ? '<button class="btn g sm" onclick="quoteToInv(draft.id)">' + t('convertToInv') + '</button>' : '') + '<button class="btn s sm" onclick="printInv(draft.id,\'A4\')">' + t('print') + ' A4</button><button class="btn s sm" onclick="printInv(draft.id,\'A5\')">' + t('print') + ' A5</button><button class="btn wa sm" onclick="waInv(draft.id)">' + t('whatsapp') + '</button><button class="btn d sm" onclick="delInv()">' + t('del') + '</button>' : '') +
       '</div></div>';
 }
 
@@ -726,6 +771,18 @@ function setLine(k, pid) {
 function saveInv() {
   if (window.Roles && !Roles.guard('write')) return;
   var d = draft;
+  if (d.type === 'Q') {
+    if (!d.party) return alert(t('needParty'));
+    if (!d.items.length || d.items.some(function (x) { return !x.d && !n(x.p); })) return alert(t('needItems'));
+    if (!d.no) d.no = 'QUO-' + String(++D.seq.Q).padStart(4, '0');
+    if (!d.ts) d.ts = nowISO();
+    var oq = JSON.parse(JSON.stringify(d)); delete oq.edit; delete oq.paid; delete oq.pm;
+    oq.status = oq.status || 'open';
+    var iq = D.quotes.findIndex(function (x) { return x.id == d.id; });
+    if (iq >= 0) D.quotes[iq] = oq; else D.quotes.push(oq);
+    if (window.Roles) Roles.log(Roles.T('actions').save, oq.no);
+    save(); draft = null; quoteList(); return;
+  }
   if (!d.party) return alert(t('needParty'));
   if (!d.items.length || d.items.some(function (x) { return !x.d && !n(x.p); })) return alert(t('needItems'));
   if (!d.no) { d.no = (d.type === 'S' ? 'INV-' : 'BILL-') + String(++D.seq[d.type]).padStart(4, '0'); }
@@ -743,6 +800,7 @@ function saveInv() {
 }
 function delInv() {
   if (!confirm(t('confirmDel'))) return;
+  if (draft.type === 'Q') { D.quotes = D.quotes.filter(function (i) { return i.id != draft.id; }); save(); draft = null; quoteList(); return; }
   D.invoices = D.invoices.filter(function (i) { return i.id != draft.id; });
   D.payments = D.payments.filter(function (p) { return p.invId != draft.id; });
   save(); draft = null; render();
@@ -773,13 +831,13 @@ function qrSvg(text, px) {
 }
 function invDoc(inv, size) {
   size = (size || 'A4').toUpperCase();
-  var T = tot(inv), key = inv.type === 'S' ? 'clients' : 'suppliers', p = D[key].find(function (x) { return x.id == inv.party; }) || {};
+  var T = tot(inv), key = inv.type === 'P' ? 'suppliers' : 'clients', p = D[key].find(function (x) { return x.id == inv.party; }) || {};
   var brand = D.co.logo ? '<img src="' + D.co.logo + '" alt="">' : '<div class="coname">' + esc(D.co.name || 'سند') + '</div>';
   var rows = (inv.items || []).map(function (x, i) {
     var a = n(x.q) * n(x.p), vr = lineRate(x);
     return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.d) + (x.u ? ' <small>(' + esc(x.u) + ')</small>' : '') + '</td><td>' + f(x.q) + '</td><td>' + f(x.p) + '</td><td>' + f(vr * 100) + '%</td><td>' + f(a + a * vr) + '</td></tr>';
   }).join('');
-  var title = inv.type === 'S' ? t('taxInv') : t('taxInvP');
+  var title = inv.type === 'Q' ? t('quote') : (inv.type === 'S' ? t('taxInv') : t('taxInvP'));
   var pay = paidOf(inv), rem = remOf(inv);
   var meta = [];
   if (D.co.vat) meta.push(t('coVat') + ': ' + esc(D.co.vat));
@@ -788,24 +846,26 @@ function invDoc(inv, size) {
   if (D.co.addr) meta.push(esc(D.co.addr));
   return '<div class="doc ' + (size === 'A5' ? 'a5' : 'a4') + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' +
     '<div class="dh"><div>' + brand + '<div class="small" style="margin-top:6px">' + meta.join('<br>') + '</div></div>' +
-    '<div style="text-align:end"><h2>' + title + '</h2><div class="small">' + t('no') + ': <b>' + esc(inv.no) + '</b><br>' +
-    t('date') + ': ' + esc(inv.date) + '<br>' + (inv.ts ? esc(inv.ts.slice(11, 19)) : '') + '</div></div></div>' +
-    '<div class="buyer"><b>' + t(inv.type === 'S' ? 'buyer' : 'supplier') + ':</b> ' + esc(p.name || '') +
+    '<div style="text-align:end"><h2>' + title + '</h2><div class="small">' + t(inv.type === 'Q' ? 'quoteNo' : 'no') + ': <b>' + esc(inv.no) + '</b><br>' +
+    t('date') + ': <span dir="ltr">' + esc(inv.date) + '</span><br>' + (inv.ts ? '<span dir="ltr">' + esc(inv.ts.slice(11, 19)) + '</span>' : '') + '</div></div></div>' +
+    '<div class="buyer"><b>' + t(inv.type === 'P' ? 'supplier' : (inv.type === 'Q' ? 'customer' : 'buyer')) + ':</b> ' + esc(p.name || '') +
     (p.vat ? ' &nbsp;|&nbsp; ' + t('vatNo') + ': ' + esc(p.vat) : '') + (p.phone ? ' &nbsp;|&nbsp; ' + esc(p.phone) : '') + '</div>' +
     '<table class="items"><thead><tr><th>#</th><th>' + t('desc') + '</th><th>' + t('qty') + '</th><th>' + t('price') + '</th><th>' + t('vatRate') + '</th><th>' + t('total') + '</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    (inv.type === 'Q' ? '<div class="small" style="margin:2px 0 6px"><b>' + t('validUntil') + ':</b> <span dir="ltr">' + esc(inv.valid || '') + '</span>' +
+      (inv.status === 'converted' && inv.invNo ? ' &nbsp;|&nbsp; ' + t('convertedTo') + ' <span dir="ltr">' + esc(inv.invNo) + '</span>' : '') + '</div>' : '') +
     '<div class="foot"><table class="tot">' +
     '<tr><td>' + t('subtotal') + '</td><td>' + f(T.sub) + '</td></tr>' +
     '<tr><td>' + t('vat') + '</td><td>' + f(T.vat) + '</td></tr>' +
     '<tr class="grand"><td>' + t('total') + '</td><td>' + f(T.total) + ' ' + esc(cur()) + '</td></tr>' +
-    '<tr><td>' + t('payM') + '</td><td>' + esc(inv.pm || '') + '</td></tr>' +
-    '<tr><td>' + t('paid') + '</td><td>' + f(pay) + '</td></tr>' +
-    '<tr><td>' + t('remaining') + '</td><td>' + f(rem) + '</td></tr></table>' +
-    '<div class="qrbox">' + qrSvg(zatcaPayload(inv), 124) + '<div class="small" style="text-align:center;margin-top:4px">' + t('qrNote') + '</div></div></div>' +
+    (inv.type === 'Q' ? '' : '<tr><td>' + t('payM') + '</td><td>' + esc(inv.pm || '') + '</td></tr>' +
+      '<tr><td>' + t('paid') + '</td><td>' + f(pay) + '</td></tr>' +
+      '<tr><td>' + t('remaining') + '</td><td>' + f(rem) + '</td></tr>') + '</table>' +
+    (inv.type === 'Q' ? '' : '<div class="qrbox">' + qrSvg(zatcaPayload(inv), 124) + '<div class="small" style="text-align:center;margin-top:4px">' + t('qrNote') + '</div></div>') + '</div>' +
     (inv.note ? '<div class="small" style="margin-top:8px"><b>' + t('notes') + ':</b> ' + esc(inv.note) + '</div>' : '') +
     '<div class="thanks">' + t('thanks') + ' · ' + t('genBy') + '</div></div>';
 }
 function printInv(id, size) {
-  var inv = D.invoices.find(function (i) { return i.id == id; }); if (!inv) return;
+  var inv = D.invoices.find(function (i) { return i.id == id; }) || (D.quotes || []).find(function (i) { return i.id == id; }); if (!inv) return;
   size = (size || 'A4').toUpperCase();
   setPrintSize(size);
   $('#printArea').innerHTML = invDoc(inv, size);
@@ -819,9 +879,14 @@ function setPrintSize(size) {
     : '@media print{@page{size:A4 portrait;margin:10mm}}';
 }
 function waInv(id) {
-  var inv = D.invoices.find(function (i) { return i.id == id; }); if (!inv) return;
-  var key = inv.type === 'S' ? 'clients' : 'suppliers', p = D[key].find(function (x) { return x.id == inv.party; }) || {};
-  var T = tot(inv), rem = remOf(inv);
+  var inv = D.invoices.find(function (i) { return i.id == id; }) || (D.quotes || []).find(function (i) { return i.id == id; }); if (!inv) return;
+  var key = inv.type === 'P' ? 'suppliers' : 'clients', p = D[key].find(function (x) { return x.id == inv.party; }) || {};
+  var T = tot(inv), rem = inv.type === 'Q' ? 0 : remOf(inv);
+  if (inv.type === 'Q') {
+    var qm = (lang === 'ar' ? 'عرض سعر رقم ' + inv.no + '\nالتاريخ: ' + inv.date + (inv.valid ? '\nصالح حتى: ' + inv.valid : '') + '\nالإجمالي: ' + f(T.total) + ' ' + cur() + '\n' + (D.co.name || '')
+      : 'Quotation ' + inv.no + '\nDate: ' + inv.date + (inv.valid ? '\nValid until: ' + inv.valid : '') + '\nTotal: ' + f(T.total) + ' ' + cur() + '\n' + (D.co.name || ''));
+    window.open('https://wa.me/' + String(p.phone || '').replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent(qm), '_blank'); return;
+  }
   var msg = (lang === 'ar'
     ? 'فاتورة ' + (inv.type === 'S' ? '' : 'شراء ') + 'رقم ' + inv.no + '\nالتاريخ: ' + inv.date + '\nالإجمالي: ' + f(T.total) + ' ' + cur() + (rem > 0.004 ? '\nالمتبقي: ' + f(rem) + ' ' + cur() : '\nمدفوعة بالكامل') + '\n' + (D.co.name || '')
     : 'Invoice ' + inv.no + '\nDate: ' + inv.date + '\nTotal: ' + f(T.total) + ' ' + cur() + (rem > 0.004 ? '\nRemaining: ' + f(rem) + ' ' + cur() : '\nFully paid') + '\n' + (D.co.name || ''));
