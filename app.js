@@ -51,7 +51,7 @@ var I = {
     backup: 'النسخ الاحتياطي', backupHint: 'بياناتك محفوظة على جهازك فقط. خد نسخة احتياطية بشكل دوري.',
     dlBackup: 'تحميل نسخة', restore: 'استرجاع نسخة', langL: 'اللغة', installHint: 'تثبيت على الموبايل: من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية».',
     taxInv: 'فاتورة ضريبية مبسطة', taxInvP: 'فاتورة ضريبية (مشتريات)', qrNote: 'رمز الاستجابة السريعة للفاتورة الإلكترونية',
-    seller: 'البائع', buyer: 'المشتري', thanks: 'شكراً لتعاملكم معنا', genBy: 'أُنشئت بواسطة سند',
+    seller: 'البائع', buyer: 'المشتري', thanks: 'شكراً لتعاملكم معنا', genBy: 'صدر بواسطة سند',
     trialBal: 'ميزان المراجعة', income: 'قائمة الدخل', balanceSheet: 'الميزانية العمومية', cashFlow: 'التدفق النقدي',
     journal: 'قيود اليومية', ledger: 'دفتر الأستاذ', vatMonth: 'إقرار الضريبة', account: 'الحساب', accounting: 'المحاسبة',
     balanced: 'متوازن', notBalanced: 'غير متوازن — الفرق:', assets: 'الأصول', liab: 'الالتزامات', equity: 'حقوق الملكية',
@@ -234,7 +234,9 @@ function demoSeed() {
       items: [{ d: 'صنف تجريبي أ', pid: 'dp1', q: 3, p: 15, vat: 0.15 }] }],
     quotes: [{ id: 'dq1', type: 'Q', no: 'QUO-0001', date: t0, ts: nowISO(), valid: addDaysStr(t0, 30), party: 'dc1', status: 'open', note: '',
       items: [{ d: 'صنف تجريبي أ', pid: 'dp1', q: 10, p: 15, vat: 0.15 }] }],
-    seq: { S: 1, P: 0, Q: 1 }
+    vouchers: [{ id: 'dv1', type: 'RV', no: 'RV-0001', date: t0, ts: nowISO(), amt: 100, pm: 'نقدي', party: 'dc1', acc: '1100', desc: 'دفعة تجريبية', ref: '' }],
+    journals: [{ id: 'dj1', no: 'JV-0001', date: t0, ts: nowISO(), desc: 'قيد تجريبي', lines: [{ acc: '6100', dr: 50, cr: 0 }, { acc: '1000', dr: 0, cr: 50 }] }],
+    seq: { S: 1, P: 0, Q: 1, RV: 1, JV: 1 }
   });
   return d;
 }
