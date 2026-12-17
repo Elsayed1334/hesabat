@@ -27,16 +27,17 @@
     { id: 'suppliers', ar: 'الموردين', en: 'Suppliers', tabs: ['su'] },
     { id: 'expenses', ar: 'المصروفات', en: 'Expenses', tabs: ['exp'] },
     { id: 'reports', ar: 'التقارير', en: 'Reports', tabs: ['rep', 'acc', 'pay', 'calc'] },
+    { id: 'docs', ar: 'المستندات', en: 'Documents', tabs: ['docs'] },
     { id: 'settings', ar: 'الإعدادات', en: 'Settings', tabs: ['set', 'team', 'sub', 'account'] }
   ];
   var OPS = [['v', 'يشوف', 'View'], ['a', 'يضيف', 'Add'], ['e', 'يعدل', 'Edit'], ['d', 'يحذف', 'Delete']];
   var ALL = 'vaed';
   var ROLE_PERMS = {
-    owner: { sales: ALL, purchases: ALL, stock: ALL, clients: ALL, suppliers: ALL, expenses: ALL, reports: ALL, settings: ALL },
-    accountant: { sales: ALL, purchases: ALL, stock: ALL, clients: ALL, suppliers: ALL, expenses: ALL, reports: ALL, settings: 'v' },
+    owner: { sales: ALL, purchases: ALL, stock: ALL, clients: ALL, suppliers: ALL, expenses: ALL, reports: ALL, docs: ALL, settings: ALL },
+    accountant: { sales: ALL, purchases: ALL, stock: ALL, clients: ALL, suppliers: ALL, expenses: ALL, reports: ALL, docs: ALL, settings: 'v' },
     cashier: { sales: 'va', purchases: 'v', stock: 'v', clients: 'va', suppliers: 'v', expenses: '', reports: '', settings: '' },
     store: { sales: '', purchases: 'v', stock: ALL, clients: '', suppliers: 'v', expenses: '', reports: 'v', settings: '' },
-    viewer: { sales: 'v', purchases: 'v', stock: 'v', clients: 'v', suppliers: 'v', expenses: 'v', reports: 'v', settings: '' }
+    viewer: { sales: 'v', purchases: 'v', stock: 'v', clients: 'v', suppliers: 'v', expenses: 'v', reports: 'v', docs: 'v', settings: '' }
   };
   var PM = null;
   function setPerms(p) { PM = (p && typeof p === 'object') ? p : null; }
