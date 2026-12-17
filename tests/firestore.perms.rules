@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function hasEmail() { return signedIn() && request.auth.token.email != null; }
+    function isOwnerOf(cid) { return signedIn() && request.auth.uid == cid; }
+    function isPlatformAdmin() { return signedIn() && exists(/databases/$(database)/documents/sanad_admins/$(request.auth.uid)); }
+    function memberDoc(cid) { return /databases/$(database)/documents/sanad/$(cid)/members/$(myEmail()); }
+    function isMember(cid) { return hasEmail() && exists(memberDoc(cid)); }
+    function roleOf(cid) { return get(memberDoc(cid)).data.role; }
+    function canRead(cid) { return isOwnerOf(cid) || isMember(cid); }
+    function canWrite(cid) { return isOwnerOf(cid) || (isMember(cid) && roleOf(cid) in ['owner','accountant','cashier','store']); }
+    function memData(cid) { return get(memberDoc(cid)).data; }
+    function hasGrid(cid) { return isMember(cid) && 'permsOn' in memData(cid) && memData(cid).permsOn == true && memData(cid).perms is map; }
+    function grid(cid, sec) { return hasGrid(cid) ? memData(cid).perms.get(sec, '') : ''; }
+    function okView(cid, sec) { return isOwnerOf(cid) || (hasGrid(cid) ? grid(cid, sec).matches('.*v.*') : canRead(cid)); }
+    function okAdd(cid, sec)  { return isOwnerOf(cid) || (hasGrid(cid) ? grid(cid, sec).matches('.*a.*') : canWrite(cid)); }
+    function okEdit(cid, sec) { return isOwnerOf(cid) || (hasGrid(cid) ? grid(cid, sec).matches('.*e.*') : canWrite(cid)); }
+    function okDel(cid, sec)  { return isOwnerOf(cid) || (hasGrid(cid) ? grid(cid, sec).matches('.*d.*') : false); }
+
+    match /sanad_admins/{uid} { allow get: if isOwnerOf(uid); allow list, write: if false; }
+    match /sanad_member_index/{uid} {
+      allow get: if isOwnerOf(uid);
+      allow list: if false;
+      allow create: if isOwnerOf(uid) && request.resource.data.company is string;
+      allow update, delete: if isPlatformAdmin();
+    }
+    match /sanad_lic/{cid} { allow get, list: if canRead(cid); allow create, update, delete: if isPlatformAdmin(); }
+    match /sanad_invites/{email} {
+      allow get: if hasEmail() && email == myEmail();
+      allow list: if false;
+      allow create, update: if signedIn() && request.resource.data.company is string && isOwnerOf(request.resource.data.company);
+      allow delete: if isPlatformAdmin();
+    }
+    match /sanad/{cid} {
+      allow get, list: if canRead(cid);
+      allow create: if isOwnerOf(cid) && request.resource.data.app == 'sanad';
+      allow update: if canWrite(cid) && request.resource.data.app == 'sanad';
+      allow delete: if false;
+      match /members/{mid} {
+        allow get: if canRead(cid) || (hasEmail() && mid == myEmail());
+        allow list: if canRead(cid);
+        allow create, update, delete: if isOwnerOf(cid);
+      }
+      match /invoices/{d} {
+        allow get, list: if okView(cid, 'sales');
+        allow create: if okAdd(cid, 'sales');
+        allow update: if okEdit(cid, 'sales');
+        allow delete: if okDel(cid, 'sales');
+      }
+      match /quotes/{d} {
+        allow get, list: if okView(cid, 'sales');
+        allow create: if okAdd(cid, 'sales');
+        allow update: if okEdit(cid, 'sales');
+        allow delete: if okDel(cid, 'sales');
+      }
+      match /payments/{d} {
+        allow get, list: if okView(cid, 'sales');
+        allow create: if okAdd(cid, 'sales');
+        allow update: if okEdit(cid, 'sales');
+        allow delete: if okDel(cid, 'sales');
+      }
+      match /expenses/{d} {
+        allow get, list: if okView(cid, 'expenses');
+        allow create: if okAdd(cid, 'expenses');
+        allow update: if okEdit(cid, 'expenses');
+        allow delete: if okDel(cid, 'expenses');
+      }
+      match /returns/{d} {
+        allow get, list: if okView(cid, 'sales');
+        allow create: if okAdd(cid, 'sales');
+        allow update: if okEdit(cid, 'sales');
+        allow delete: if okDel(cid, 'sales');
+      }
+      match /vouchers/{d} {
+        allow get, list: if okView(cid, 'reports');
+        allow create: if okAdd(cid, 'reports');
+        allow update: if okEdit(cid, 'reports');
+        allow delete: if okDel(cid, 'reports');
+      }
+      match /journals/{d} {
+        allow get, list: if okView(cid, 'reports');
+        allow create: if okAdd(cid, 'reports');
+        allow update: if okEdit(cid, 'reports');
+        allow delete: if okDel(cid, 'reports');
+      }
+    }
+  }
+}
