@@ -1157,6 +1157,13 @@ function saveInv() {
   var i = D.invoices.findIndex(function (x) { return x.id == d.id; });
   var prev = i >= 0 ? D.invoices[i] : null;
   if (i >= 0) D.invoices[i] = o; else D.invoices.push(o);
+  if (o.poId) {
+    var po = (D.pos || []).filter(function (x) { return x.id === o.poId; })[0];
+    if (po && po.status !== 'closed') {
+      po.status = 'closed'; po.invId = o.id; po.invNo = o.no;
+      if (window.Roles) Roles.log(lang === 'ar' ? 'تحويل أمر شراء' : 'PO converted', po.no + ' → ' + o.no);
+    }
+  }
   if (window.Roles) {
     if (prev) {
       var before = tot(prev), after = T0;
@@ -1803,6 +1810,8 @@ function poList() {
         '<span class="amt">' + f(poTot(o).total) + '</span></div>' +
         '<div class="hint">' + esc(o.date || '') + ' · ' + esc(partyName('suppliers', o.supplier)) + ' · ' + esc(st) + (o.expected ? ' · ' + (ar ? 'متوقع ' : 'expected ') + esc(o.expected) : '') + '</div>' +
         '<div class="row" style="margin-top:6px"><button class="btn s sm" onclick="poEdit(\'' + o.id + '\')">' + (ar ? 'تعديل' : 'Edit') + '</button>' +
+        '<button class="btn s sm" onclick="printPO(\'' + o.id + '\',\'A4\')">A4</button>' +
+        '<button class="btn s sm" onclick="printPO(\'' + o.id + '\',\'A5\')">A5</button>' +
         (o.status !== 'closed' ? '<button class="btn sm" onclick="poConvert(\'' + o.id + '\')">' + (ar ? 'تحويل لفاتورة شراء' : 'To purchase invoice') + '</button>' : '') +
         '<button class="btn d sm" onclick="poDel(\'' + o.id + '\')">' + t('del') + '</button></div></div>';
     }).join('') + '</div></div>'
@@ -1853,6 +1862,28 @@ function poSave() {
   if (window.Roles) Roles.log(lang === 'ar' ? 'أمر شراء' : 'Purchase order', PO.no + ' — ' + f(poTot(PO).total));
   save(); PO = null; poList();
 }
+function printPO(id, size) {
+  var o = (D.pos || []).filter(function (x) { return x.id === id; })[0];
+  if (!o) return;
+  var ar = lang === 'ar', T = poTot(o);
+  size = (size || 'A4').toUpperCase();
+  if (typeof setPrintSize === 'function') setPrintSize(size);
+  var rows = (o.items || []).map(function (x, k) {
+    var amt = n(x.q) * n(x.p);
+    return '<tr><td>' + (k + 1) + '</td><td>' + esc(x.d || '') + '</td><td>' + f(n(x.q)) + '</td><td>' + f(n(x.p)) + '</td><td>' + f(amt) + '</td></tr>';
+  }).join('');
+  $('#printArea').innerHTML = '<div class="doc" dir="' + (ar ? 'rtl' : 'ltr') + '">' +
+    '<h2>' + esc(D.co.name || '') + ' — ' + (ar ? 'أمر شراء' : 'Purchase order') + '</h2>' +
+    '<div class="small">' + (ar ? 'رقم الأمر: ' : 'PO no: ') + esc(o.no || '') + ' · ' + (ar ? 'التاريخ: ' : 'Date: ') + esc(o.date || '') +
+    (o.expected ? ' · ' + (ar ? 'توريد متوقع: ' : 'Expected: ') + esc(o.expected) : '') + '</div>' +
+    '<div class="small">' + (ar ? 'المورد: ' : 'Supplier: ') + esc(partyName('suppliers', o.supplier)) + '</div>' +
+    '<table><tr><th>#</th><th>' + (ar ? 'الوصف' : 'Description') + '</th><th>' + (ar ? 'الكمية' : 'Qty') + '</th><th>' + (ar ? 'السعر' : 'Price') + '</th><th>' + (ar ? 'الإجمالي' : 'Amount') + '</th></tr>' + rows + '</table>' +
+    '<div class="small" style="margin-top:8px">' + (ar ? 'الإجمالي قبل الضريبة' : 'Subtotal') + ': ' + f(T.sub) + ' · ' + (ar ? 'الضريبة' : 'VAT') + ': ' + f(T.vat) + ' · <b>' + (ar ? 'الإجمالي' : 'Total') + ': ' + f(T.total) + '</b></div>' +
+    (o.note ? '<div class="small">' + (ar ? 'ملاحظات: ' : 'Notes: ') + esc(o.note) + '</div>' : '') +
+    '<div class="small" style="margin-top:18px">' + (ar ? 'توقيع المورد: ____________    توقيع المشتري: ____________' : 'Supplier: ____________    Buyer: ____________') + '</div>' +
+    '</div>';
+  window.print();
+}
 function poDel(id) {
   if (window.Roles && !Roles.guard('del')) return;
   if (!confirm(t('confirmDel'))) return;
@@ -1864,18 +1895,13 @@ function poConvert(id) {
   if (!o) return;
   if (o.status === 'closed') return;
   if (window.Roles && !Roles.guard('write')) return;
-  D.seq = D.seq || {};
-  D.seq.P = n(D.seq.P) + 1;
-  var inv = {
-    id: uid(), type: 'P', no: 'INV-' + String(D.seq.P).padStart(4, '0'), date: today(), ts: nowISO(),
+  /* مسودة: مش بتتسجل في الفواتير ولا بتلمس المخزون غير لما المستخدم يحفظ */
+  draft = {
+    id: uid(), type: 'P', no: '', date: today(), ts: nowISO(),
     party: o.supplier, items: JSON.parse(JSON.stringify(o.items || [])), paid: 0,
-    pm: (D.co.payMethods || ['نقدي'])[0], note: (o.note || '') + (o.no ? ' · ' + o.no : ''), poNo: o.no, wh: defWh()
+    pm: (D.co.payMethods || ['نقدي'])[0], note: (o.note || ''), poNo: o.no, poId: o.id, wh: defWh()
   };
-  D.invoices.push(inv);
-  o.status = 'closed'; o.invId = inv.id; o.invNo = inv.no;
-  if (window.Roles) Roles.log(lang === 'ar' ? 'تحويل أمر شراء' : 'PO converted', o.no + ' → ' + inv.no);
-  save();
-  draft = JSON.parse(JSON.stringify(inv)); draft.edit = 1; invForm();
+  invForm();
 }
 function repView() {
   var P = per(), m = sums(P.from, P.to), sm = stockMap();
