@@ -247,6 +247,64 @@
         };
       }
     }
+,
+    { id: 'interest', cat: 'fin', ar: 'الفائدة البسيطة والمركبة', en: 'Simple & compound interest',
+      d_ar: 'فائدة على مبلغ لمدة، بسيطة أو مركبة بعدة تكرارات في السنة.', d_en: 'Interest on an amount, simple or compounded.',
+      fields: [
+        { k: 'P', ar: 'أصل المبلغ', en: 'Principal', n: 1 },
+        { k: 'R', ar: 'المعدل السنوي ٪', en: 'Annual rate %', n: 1 },
+        { k: 'T', ar: 'المدة بالسنوات', en: 'Term in years', n: 1 },
+        { k: 'mode', ar: 'النوع', en: 'Type', sel: [['simple', 'فائدة بسيطة', 'Simple'], ['comp', 'فائدة مركبة', 'Compound']] },
+        { k: 'M', ar: 'مرات التركيب في السنة', en: 'Compounds per year', sel: [['1', 'سنوي', 'Annual'], ['2', 'نصف سنوي', 'Half-yearly'], ['4', 'ربع سنوي', 'Quarterly'], ['12', 'شهري', 'Monthly']] }
+      ],
+      run: function (v) {
+        if (v.P <= 0 || v.R <= 0 || v.T <= 0) return { err: L('أدخل المبلغ والمعدل والمدة', 'Enter principal, rate and term') };
+        var r = v.R / 100;
+        if (v.mode === 'simple') {
+          var I = v.P * r * v.T;
+          return { html: row(L('الفائدة البسيطة', 'Simple interest'), fm(I)) + row(L('الإجمالي بعد ' + v.T + ' سنة', 'Total after ' + v.T + ' years'), fm(v.P + I)) };
+        }
+        var m = parseInt(v.M || '1', 10), A = v.P * Math.pow(1 + r / m, m * v.T);
+        return {
+          html: row(L('القيمة المستقبلية (تركيب ' + m + ' مرة سنويًا)', 'Future value (compounded ' + m + 'x a year)'), fm(A)) +
+            row(L('إجمالي الفائدة المركبة', 'Total compound interest'), fm(A - v.P)) +
+            row(L('المعدل الفعلي السنوي', 'Effective annual rate'), (((Math.pow(1 + r / m, m) - 1) * 100).toFixed(2)) + '٪')
+        };
+      }
+    },
+    { id: 'fx', cat: 'fin', ar: 'تحويل العملات وفرق العملة', en: 'Currency conversion & FX difference',
+      d_ar: 'تحويل مبلغ بسعر تدخله، وحساب فرق العملة عند تغيّر السعر.', d_en: 'Convert an amount at a rate you enter, and compute the FX difference when the rate moves.',
+      fields: [
+        { k: 'amt', ar: 'المبلغ بالعملة الأجنبية', en: 'Amount in foreign currency', n: 1 },
+        { k: 'r1', ar: 'السعر عند التسجيل', en: 'Rate when recorded', n: 1 },
+        { k: 'r2', ar: 'السعر الحالي (اختياري)', en: 'Current rate (optional)', n: 1 }
+      ],
+      run: function (v) {
+        if (v.amt <= 0 || v.r1 <= 0) return { err: L('أدخل المبلغ وسعر الصرف', 'Enter the amount and the rate') };
+        var base = v.amt * v.r1, h = row(L('القيمة بالعملة المحلية عند التسجيل', 'Local value when recorded'), fm(base));
+        if (v.r2 > 0) {
+          var now = v.amt * v.r2, diff = now - base;
+          h += row(L('القيمة بالسعر الحالي', 'Value at the current rate'), fm(now)) +
+            row(L('فرق العملة', 'Exchange difference'), fm(diff) + ' ' + (diff >= 0 ? L('(ربح)', '(gain)') : L('(خسارة)', '(loss)')));
+          h += note(diff >= 0
+            ? L('القيد: من ح/ البند النقدي/الذمم ' + fm(diff) + ' إلى ح/ أرباح فروق عملة ' + fm(diff) + '.', 'Entry: Dr the monetary item ' + fm(diff) + ' / Cr FX gain ' + fm(diff) + '.')
+            : L('القيد: من ح/ خسائر فروق عملة ' + fm(-diff) + ' إلى ح/ البند النقدي/الذمم ' + fm(-diff) + '.', 'Entry: Dr FX loss ' + fm(-diff) + ' / Cr the monetary item ' + fm(-diff) + '.'));
+        }
+        return { html: h + note(L('السعر بيتكتب يدوي من كشف البنك — سند مابيسحبش أسعار من الإنترنت.', 'The rate is entered manually from your bank statement — Sanad does not pull live rates.')) };
+      }
+    },
+    { id: 'go_dep', cat: 'san', link: "go('assets')", ar: 'الإهلاك والأصول الثابتة', en: 'Depreciation & fixed assets',
+      d_ar: 'شاشة الأصول في سند بتحسب الإهلاك بالقسط الثابت وتعمل القيد والقوائم — مش حاسبة معزولة.', d_en: 'Sanad’s assets screen computes straight-line depreciation and posts the entry.' },
+    { id: 'go_inv', cat: 'san', link: "go('stock')", ar: 'المخزون والتقييم', en: 'Inventory & valuation',
+      d_ar: 'المخزون الحقيقي بأرصدته وتكلفته من فواتيرك، مع جرد وتسويات.', d_en: 'Your real inventory with quantities and cost from your own invoices.' },
+    { id: 'go_vat', cat: 'san', link: "go('acc');accView('vat')", ar: 'الإقرار الضريبي', en: 'VAT return',
+      d_ar: 'إقرار القيمة المضافة من فواتيرك الفعلية بصندوقاته الرسمية.', d_en: 'VAT return computed from your actual invoices.' },
+    { id: 'go_pay', cat: 'san', link: "go('pay')", ar: 'الرواتب ومكافأة نهاية الخدمة', en: 'Payroll & end of service',
+      d_ar: 'مسير رواتب موظفينك الحقيقيين + مكافأة نهاية الخدمة + التأمينات + ملف حماية الأجور.', d_en: 'Real payroll, end-of-service, GOSI and the WPS file.' },
+    { id: 'go_bank', cat: 'san', link: "go('bank')", ar: 'المطابقة البنكية', en: 'Bank reconciliation',
+      d_ar: 'مطابقة كشف البنك مع حركة سند وإظهار الفروق.', d_en: 'Match the bank statement against Sanad movements.' },
+    { id: 'go_qr', cat: 'san', link: "go('sales');newInv('S')", ar: 'فاتورة ضريبية بـQR', en: 'Tax invoice with QR',
+      d_ar: 'فاتورة ضريبية مبسطة بباركود QR جاهزة للطباعة.', d_en: 'Simplified tax invoice with a QR code, ready to print.' }
   ];
 
 
@@ -360,9 +418,82 @@
       mis_ar: 'أخطاء شائعة: مقارنة نسب شركات من قطاعات مختلفة، حساب النسب على أرصدة نص السنة، وتفسير نسبة سيولة سالبة (خصوم متداولة بالسالب) كأنها جيدة — لازم تتأكد من طبيعة الأرصدة الأول.',
       mis_en: 'Common errors: comparing across unrelated industries, computing on mid-year balances, and reading a negative current ratio as good — check the underlying balances first.'
     }
+,
+    interest: {
+      ref_ar: 'IFRS 9 — الأدوات المالية (طريقة الفائدة الفعلية)', ref_en: 'IFRS 9 — Financial Instruments (effective interest method)',
+      url: 'https://www.ifrs.org/issued-standards/list-of-standards/ifrs-9-financial-instruments/',
+      idea_ar: 'الفائدة البسيطة بتتحسب على الأصل بس، والمركبة بتتحسب على الأصل + الفوايد المتراكمة. المعدل الفعلي السنوي هو اللي بيظهر أثر التركيب.',
+      idea_en: 'Simple interest accrues on principal only; compound interest accrues on principal plus accumulated interest. The effective annual rate shows the effect of compounding.',
+      scope_ar: 'تُستخدم في حساب فائدة القروض والودائع وتقييم العروض. لكن الاعتراف المحاسبي للفوائد في القوائم يتبع طريقة الفائدة الفعلية (IFRS 9) مش معدل الكوبون.',
+      scope_en: 'Used to compare loans and deposits. Accounting recognition of interest in the statements follows the effective interest method under IFRS 9, not the nominal coupon.',
+      how_ar: 'بسيطة: الفائدة = الأصل × المعدل × المدة. مركبة: القيمة المستقبلية = الأصل × (1 + المعدل÷مرات التركيب)^(مرات التركيب × المدة)، والمعدل الفعلي = (1+المعدل÷م)^م − 1.',
+      how_en: 'Simple: I = P × r × t. Compound: FV = P × (1 + r/m)^(m×t), effective rate = (1+r/m)^m − 1.',
+      mis_ar: 'أخطاء شائعة: استخدام المعدل الاسمي كمعدل فعلي، مقارنة قرضين بمرات تركيب مختلفة من غير المعدل الفعلي، وتحميل الفائدة كلها في آخر سنة.',
+      mis_en: 'Common errors: treating the nominal rate as effective, comparing loans with different compounding without the effective rate, and recognising all interest in the final year.'
+    },
+    fx: {
+      ref_ar: 'IAS 21 — آثار التغيرات في أسعار صرف العملات الأجنبية', ref_en: 'IAS 21 — The Effects of Changes in Foreign Exchange Rates',
+      url: 'https://www.ifrs.org/issued-standards/list-of-standards/ias-21-the-effects-of-changes-in-foreign-exchange-rates/',
+      idea_ar: 'كل معاملة بعملة أجنبية بتتسجل بسعر الصرف يوم المعاملة، والعملة الوظيفية هي عملة البيئة الاقتصادية الأساسية اللي بتشتغل فيها المنشأة.',
+      idea_en: 'Each foreign currency transaction is recorded at the spot rate on the transaction date; the functional currency is that of the primary economic environment.',
+      scope_ar: 'المعاملات بالعملة الأجنبية، ترجمة أعمال خارجية، والتحويل لعملة عرض. البنود النقدية (نقد وذمم) بتُعاد ترجمتها في نهاية الفترة بفروق تروح لقائمة الدخل؛ البنود غير النقدية المقاسة بالتكلفة التاريخية ماتُعادش ترجمتها.',
+      scope_en: 'Foreign currency transactions, translating foreign operations, and presentation currency. Monetary items are retranslated at closing rates with differences in profit or loss; non-monetary items at historical cost are not retranslated.',
+      how_ar: 'القيمة بالعملة الوظيفية = المبلغ الأجنبي × سعر الصرف. فرق العملة = المبلغ × (السعر الجديد − السعر القديم). ربح/خسارة فروق العملة تُعترف في قائمة الدخل.',
+      how_en: 'Functional amount = foreign amount × rate. FX difference = amount × (new rate − old rate), recognised in profit or loss.',
+      mis_ar: 'أخطاء شائعة: إعادة ترجمة الأصول الثابتة كل سنة، تثبيت سعر قديم لذمة مفتوحة، وتحميل فروق العملة على المخزون بدل قائمة الدخل.',
+      mis_en: 'Common errors: retranslating fixed assets each year, keeping an old rate on an open receivable, and capitalising FX differences into inventory instead of profit or loss.'
+    },
+    go_dep: {
+      ref_ar: 'IAS 16 — الممتلكات والآلات والمعدات', ref_en: 'IAS 16 — Property, Plant and Equipment',
+      url: 'https://www.ifrs.org/issued-standards/list-of-standards/ias-16-property-plant-and-equipment/',
+      idea_ar: 'الأصل بيتسجل بالتكلفة ويُستهلك على عمره الإنتاجي، والاستهلاك توزيع للتكلفة مش تقييم للسوق.', idea_en: 'An asset is carried at cost and depreciated over its useful life; depreciation allocates cost, it does not value the asset.',
+      scope_ar: 'الأصول الملموسة المستخدمة أكثر من فترة. مش في نطاقه: الأصول البيولوجية والمخزون والأصول المالية.', scope_en: 'Tangible items used for more than one period. Out of scope: biological assets, inventory and financial assets.',
+      how_ar: 'قسط ثابت = (التكلفة − القيمة التخريدية) ÷ العمر. القيد: من ح/ مصروف الإهلاك إلى ح/ مجمع الإهلاك.', how_en: 'Straight line = (cost − residual) ÷ life. Entry: Dr depreciation expense / Cr accumulated depreciation.',
+      mis_ar: 'أخطاء شائعة: إهلاك الأرض، إغفال القيمة التخريدية، وتغيير العمر بدون معالجة كتغيير تقدير (IAS 8).', mis_en: 'Common errors: depreciating land, ignoring residual value, and changing the life without IAS 8 treatment.'
+    },
+    go_inv: {
+      ref_ar: 'IAS 2 — المخزون', ref_en: 'IAS 2 — Inventories',
+      url: 'https://www.ifrs.org/issued-standards/list-of-standards/ias-2-inventories/',
+      idea_ar: 'المخزون بالأقل بين التكلفة وصافي القيمة البيعية، والتكلفة تشمل الشراء والتحويل.', idea_en: 'Inventory at the lower of cost and NRV; cost includes purchase and conversion.',
+      scope_ar: 'كل المخزون ما عدا الأدوات المالية والأصول البيولوجية.', scope_en: 'All inventories except financial instruments and biological assets.',
+      how_ar: 'الجرد والتسويات بتعمل قيود تلقائي في سند على حساب فروق الجرد 5900.', how_en: 'Stock counts and adjustments post automatically to the inventory adjustment account 5900.',
+      mis_ar: 'أخطاء شائعة: تجاهل التالف، وعدم عكس التخفيض عند زوال السبب.', mis_en: 'Common errors: ignoring damaged stock and not reversing a write-down when the reason disappears.'
+    },
+    go_vat: {
+      ref_ar: 'ضريبة القيمة المضافة — اللائحة التنفيذية لهيئة الزكاة والضريبة والجمارك', ref_en: 'VAT — ZATCA Implementing Regulations',
+      url: 'https://zatca.gov.sa/ar/RulesRegulations/Taxes/Pages/VAT.aspx',
+      idea_ar: 'ضريبة على الفرق: مخرجات على المبيعات ناقص مدخلات على المشتريات والمصروفات المؤهلة.', idea_en: 'A net tax: output VAT on sales less input VAT on qualifying purchases and expenses.',
+      scope_ar: 'المنشآت المسجلة. الإقرار الشهري/الربع سنوي حسب حجم الإيرادات.', scope_en: 'Registered businesses; monthly or quarterly depending on turnover.',
+      how_ar: 'صافي الضريبة = المخرجات − المدخلات، وتُسجل في صندوق الإقرار الرسمي.', how_en: 'Net VAT = output − input, reported in the official return boxes.',
+      mis_ar: 'أخطاء شائعة: عدم ربط الفواتير بالفترة الصحيحة، وإغفال الإشعارات الدائنة/المدينة.', mis_en: 'Common errors: putting invoices in the wrong period and omitting credit/debit notes.'
+    },
+    go_pay: {
+      ref_ar: 'نظام العمل السعودي والتأمينات الاجتماعية (وملف حماية الأجور)', ref_en: 'Saudi Labour Law, GOSI and the Wage Protection System',
+      url: 'https://www.hrsd.gov.sa/',
+      idea_ar: 'الأجر والاستقطاعات ومكافأة نهاية الخدمة والتأمينات بتحسب من بيانات الموظف نفسه.', idea_en: 'Pay, deductions, end-of-service and GOSI come from each employee’s own data.',
+      scope_ar: 'الموظفين المسجلين في سند. مكافأة نهاية الخدمة حسب سبب انتهاء العلاقة ومدة الخدمة.', scope_en: 'Employees recorded in Sanad; end-of-service depends on the reason for termination and length of service.',
+      how_ar: 'المسير بينتج قيود الرواتب وملف SIF لحماية الأجور وتقرير التأمينات الشهري.', how_en: 'A payroll run posts the entries and produces the WPS SIF file and the monthly GOSI report.',
+      mis_ar: 'أخطاء شائعة: تجاهل بدلات ثابتة في وعاء التأمينات، وعدم مراجعة قالب البنك قبل رفع SIF.', mis_en: 'Common errors: leaving fixed allowances out of the GOSI base and not checking your bank template before uploading the SIF.'
+    },
+    go_bank: {
+      ref_ar: 'أداة مطابقة — مفيش معيار IFRS بيحدد إجراء المطابقة (الأرصدة نفسها وفق IFRS 9)', ref_en: 'A reconciliation tool — no IFRS prescribes the procedure (balances fall under IFRS 9)',
+      url: 'https://www.ifrs.org/issued-standards/list-of-standards/ifrs-9-financial-instruments/',
+      idea_ar: 'الفرق بين رصيد البنك ورصيد سند لازم يتفسر: شيكات معلقة، إيداعات في الطريق، عمولات أو أخطاء.', idea_en: 'The gap between the bank balance and the book balance must be explained: outstanding cheques, deposits in transit, fees or errors.',
+      scope_ar: 'كل حسابات البنك. المطابقة إجراء رقابي داخلي.', scope_en: 'Every bank account; reconciliation is an internal control procedure.',
+      how_ar: 'الرصيد المعدل للبنك = رصيد الكشف + إيداعات في الطريق − شيكات معلقة، ولازم يساوي الرصيد المعدل للدفاتر.', how_en: 'Adjusted bank balance = statement + deposits in transit − outstanding cheques, which must equal the adjusted book balance.',
+      mis_ar: 'أخطاء شائعة: تسوية الفرق بقيد «فروق غير معروفة» بدل البحث عن السبب.', mis_en: 'Common error: plugging the difference with an unexplained entry instead of finding the cause.'
+    },
+    go_qr: {
+      ref_ar: 'فاتورة ضريبية إلكترونية — متطلبات هيئة الزكاة والضريبة والجمارك', ref_en: 'E-invoicing — ZATCA requirements',
+      url: 'https://zatca.gov.sa/ar/E-Invoicing/Pages/default.aspx',
+      idea_ar: 'الفاتورة المبسطة لازم تحمل باركود QR فيه اسم البائع والرقم الضريبي والتاريخ والإجمالي والضريبة.', idea_en: 'A simplified invoice must carry a QR code with the seller name, VAT number, date, total and VAT.',
+      scope_ar: 'المنشآت المسجلة في ضريبة القيمة المضافة. سند بيطبع الفاتورة بالـQR؛ الربط المباشر بمنصة فاتورة (المرحلة الثانية) محتاج تسجيل المنشأة أولًا.', scope_en: 'VAT-registered businesses. Sanad prints the invoice with its QR; Phase-2 integration requires the establishment to be registered first.',
+      how_ar: 'الفاتورة بتتسجل في سند وبتنزل قيودها تلقائي على 1100 و4000 و2100.', how_en: 'The invoice is saved in Sanad and posts to 1100, 4000 and 2100 automatically.',
+      mis_ar: 'أخطاء شائعة: طباعة فاتورة بدون QR، أو بدون الرقم الضريبي، أو بتاريخ مخالف لتاريخ التسجيل.', mis_en: 'Common errors: printing without a QR or VAT number, or with a date that differs from the recorded one.'
+    }
   };
 
-  var CATS = { dec: ['قرارات التسعير', 'Pricing decisions'], fin: ['تمويل واستثمار', 'Finance'], tax: ['زكاة وضريبة', 'Zakat & tax'], std: ['معايير محاسبية', 'Accounting standards'], an: ['تحليل مالي', 'Analysis'] };
+  var CATS = { san: ['حاسبات سند الجاهزة', 'Built into Sanad'], dec: ['قرارات التسعير', 'Pricing decisions'], fin: ['تمويل واستثمار', 'Finance'], tax: ['زكاة وضريبة', 'Zakat & tax'], std: ['معايير محاسبية', 'Accounting standards'], an: ['تحليل مالي', 'Analysis'] };
 
   function expHtml(c) {
     var e = EXP[c.id]; if (!e) return '';
@@ -394,18 +525,19 @@
   function listHtml() {
     var h = '<div class="card"><h3 style="margin:0 0 4px">' + L('رفيق المحاسب', 'Accountant tools') + '</h3>' +
       '<div class="hint">' + L('حاسبات جاهزة بنفس معادلات رفيق المحاسب. الحاسبات اللي سند بيعملها أصلًا (الإهلاك، المخزون، المطابقة البنكية، الإقرار الضريبي، مكافأة نهاية الخدمة) موجودة في شاشاتها وبتقرأ بيانات شركتك الحقيقية.', 'Ready calculators using Rafiq\u2019s own formulas. Anything Sanad already does (depreciation, inventory, bank reconciliation, VAT return, end of service) lives in its own screen and reads your real data.') + '</div></div>';
-    var order = ['an', 'dec', 'std', 'tax', 'fin'];
+    var order = ['san', 'an', 'dec', 'std', 'tax', 'fin'];
     order.forEach(function (k) {
       var items = CALCS.filter(function (c) { return c.cat === k; });
       if (!items.length) return;
       h += '<div class="card" style="margin-top:10px"><b>' + esc2(L(CATS[k][0], CATS[k][1])) + '</b>' +
         items.map(function (c) {
-          return '<div class="row between" style="border-top:1px solid var(--line);padding:9px 0;cursor:pointer" onclick="Calc.open(\'' + c.id + '\')">' +
+          var act = c.link ? (c.link) : ('Calc.open(\'' + c.id + '\')');
+          return '<div class="row between" style="border-top:1px solid var(--line);padding:9px 0;cursor:pointer" onclick="' + act + '">' +
             '<span><b style="font-size:13.5px">' + esc2(L(c.ar, c.en)) + '</b><div class="hint">' + esc2(L(c.d_ar, c.d_en)) + '</div></span>' +
             '<span class="hint">‹</span></div>';
         }).join('') + '</div>';
     });
-    h += '<div class="card" style="margin-top:10px"><div class="hint">' + L('دفعة أولى: ٩ حاسبات. باقي حاسبات رفيق بتنزل على دفعات.', 'First batch: 9 calculators. The rest of Rafiq\u2019s calculators land in batches.') + '</div></div>';
+    h += '<div class="card" style="margin-top:10px"><div class="hint">' + L('١١ حاسبة + ٦ مداخل لشاشات سند اللي بتقرأ بيانات شركتك الحقيقية. باقي حاسبات رفيق بتنزل على دفعات.', '11 calculators + 6 entries into Sanad screens that read your real data. The rest of Rafiq\u2019s calculators land in batches.') + '</div></div>';
     return h;
   }
 
