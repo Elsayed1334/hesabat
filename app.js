@@ -2771,6 +2771,11 @@ function p23Fifo() {
   var on = {};
   (D.products || []).forEach(function (p) { if (!p.svc) on[p.id] = 1; });
   var layers = {}, short = {};
+  (D.products || []).forEach(function (p) {
+    if (p.svc || !on[p.id]) return;
+    var oq = n(p.open), op = n(p.openCost || p.buy);
+    if (oq > 0) layers[p.id] = [{ q: oq, p: op }];
+  });
   function consume(L, q) {
     var left = n(q);
     while (left > 0.0001 && L.length) {
@@ -2832,7 +2837,7 @@ function p23Cards(P) {
   }).join('');
   return '<div class="card"><h3>' + (ar ? 'ربحية الأصناف' : 'Item profitability') + '</h3><div class="tw"><table>' + tHead +
     (tRows || '<tr><td colspan="5">' + t('none') + '</td></tr>') + '</table></div>' +
-    '<div class="hint">' + (ar ? 'التكلفة من متوسط المخزون المرجّح وقت البيع، والمبالغ بعملة الشركة الأساسية.' : 'Cost uses weighted average stock at time of sale; amounts in base currency.') + '</div></div>' +
+    '<div class="hint">' + (ar ? 'التكلفة من متوسط المخزون المرجّح وقت البيع، والمبالغ بعملة الشركة الأساسية. البنود المكتوبة وصف حر من غير ربط بصنف مش داخلة في التقرير.' : 'Cost uses weighted average stock at time of sale; amounts in base currency. Free-text lines with no item link are not included.') + '</div></div>' +
     '<div class="card"><h3>' + (ar ? 'ربحية العملاء' : 'Customer profitability') + '</h3><div class="tw"><table>' + cHead +
     (cRows || '<tr><td colspan="4">' + t('none') + '</td></tr>') + '</table></div></div>' +
     '<div class="card"><h3>' + (ar ? 'سجل الشيكات' : 'Cheque register') + '</h3><div class="tw"><table>' + qHead +
