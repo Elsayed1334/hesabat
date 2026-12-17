@@ -261,7 +261,28 @@ function save() {
   }
   // guest-demo: ذاكرة فقط، مفيش حفظ
 }
+/* ---------- شريط حالة الاتصال: أوفلاين + مزامنة ---------- */
+function setNet(off) {
+  var el = document.getElementById('netstrip-off');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'netstrip-off';
+    el.style.cssText = 'position:fixed;left:0;right:0;bottom:64px;z-index:60;display:none;text-align:center;padding:7px 10px;font:600 12.5px/1.6 system-ui,Tahoma,Arial;background:#fff5e6;color:#8a5a00;border-top:1px solid #f0d79a;border-bottom:1px solid #f0d79a';
+    document.body.appendChild(el);
+  }
+  el.textContent = lang === 'ar'
+    ? 'أوفلاين — كل اللي بتعمله بيتحفظ على جهازك، وهيتزامن أول ما النت يرجع'
+    : 'Offline — everything is saved on your device and will sync when you are back online';
+  el.style.display = off ? 'block' : 'none';
+  window.__NETOFF = !!off;
+}
+function netInit() {
+  setNet(navigator.onLine === false);
+  window.addEventListener('offline', function () { setNet(true); });
+  window.addEventListener('online', function () { setNet(false); if (typeof toast === 'function') toast(lang === 'ar' ? 'رجع النت — جاري التزامن' : 'Back online — syncing'); });
+}
 function boot() {
+  try { netInit(); } catch (e) {}
   lang = (readJSON(LEGACY) || {}).lang || 'ar';
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   initAuth();
