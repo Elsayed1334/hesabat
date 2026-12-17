@@ -10,7 +10,8 @@
   var KINDS = [
     ['products', 'الأصناف', 'Items'],
     ['clients', 'العملاء', 'Customers'],
-    ['suppliers', 'الموردين', 'Suppliers']
+    ['suppliers', 'الموردين', 'Suppliers'],
+    ['invoices', 'الفواتير', 'Invoices']
   ];
 
   /* ---------- CSV ---------- */
@@ -55,6 +56,17 @@
       name: ['الاسم', 'اسم المورد', 'name', 'supplier', 'vendor'],
       phone: ['الهاتف', 'الجوال', 'phone', 'mobile', 'tel'],
       vat: ['الرقم الضريبي', 'vat', 'tax number']
+    },
+    invoices: {
+      date: ['التاريخ', 'تاريخ الفاتورة', 'date'],
+      no: ['رقم الفاتورة', 'الرقم', 'no', 'invoice no', 'number'],
+      type: ['النوع', 'نوع الفاتورة', 'type'],
+      party: ['العميل', 'المورد', 'اسم العميل', 'اسم المورد', 'party', 'customer', 'supplier', 'client'],
+      item: ['الصنف', 'اسم الصنف', 'البيان', 'الوصف', 'item', 'description'],
+      qty: ['الكمية', 'qty', 'quantity'],
+      price: ['السعر', 'سعر الوحدة', 'price', 'unit price'],
+      vat: ['الضريبة', 'نسبة الضريبة', 'vat', 'tax'],
+      disc: ['الخصم', 'discount', 'disc']
     }
   };
 
@@ -98,7 +110,11 @@
       state.rows = rows.slice(1);
       state.file = f.name || '';
       var map = mapHeader(state.kind, state.header);
-      if (map.name === undefined) {
+      if (state.kind === 'invoices' && map.party === undefined) {
+        document.getElementById('impMsg').textContent = L('مالقيتش عمود العميل/المورد. الأعمدة اللي في الملف: ' + state.header.join(' · '), 'No party column found. Columns: ' + state.header.join(' · '));
+        return;
+      }
+      if (state.kind !== 'invoices' && map.name === undefined) {
         document.getElementById('impMsg').textContent = L('مالقيتش عمود الأسماء. الأعمدة اللي في الملف: ' + state.header.join(' · '), 'No name column found. Columns: ' + state.header.join(' · '));
         return;
       }
@@ -107,8 +123,43 @@
     r.readAsText(f, 'utf-8');
   }
 
+  function groupInvoices(map) {
+    var get = function (r, k) { return map[k] === undefined ? '' : String(r[map[k]] == null ? '' : r[map[k]]).trim(); };
+    var groups = {}, order = [];
+    state.rows.forEach(function (r, i) {
+      var party = get(r, 'party');
+      var tRaw = norm(get(r, 'type'));
+      var type = /شراء|purch|bill/.test(tRaw) ? 'P' : 'S';
+      var no = get(r, 'no') || ('IMP-' + (i + 2));
+      var key = type + '|' + party + '|' + no;
+      if (!groups[key]) { groups[key] = { type: type, party: party, no: no, date: get(r, 'date') || (typeof today === 'function' ? today() : ''), items: [] }; order.push(key); }
+      var it = { d: get(r, 'item'), q: n0(get(r, 'qty')) || 1, p: n0(get(r, 'price')), vat: get(r, 'vat') ? n0(get(r, 'vat')) / 100 : null, disc: n0(get(r, 'disc')) };
+      groups[key].items.push(it);
+    });
+    return order.map(function (k) { return groups[k]; });
+  }
+
   function preview(map) {
     var out = document.getElementById('impPreview');
+    if (state.kind === 'invoices') {
+      var invs = groupInvoices(map);
+      var parties = {};
+      invs.forEach(function (x) { parties[norm(x.party)] = 1; });
+      var known = {};
+      (D.clients || []).forEach(function (c) { known[norm(c.name)] = 1; });
+      (D.suppliers || []).forEach(function (c) { known[norm(c.name)] = 1; });
+      var unknown = Object.keys(parties).filter(function (p) { return !known[p]; });
+      var total = 0;
+      invs.forEach(function (x) { x.items.forEach(function (i) { total += i.q * i.p * (1 + (i.vat === null ? 0 : i.vat)); }); });
+      out.innerHTML = '<div class="card"><h3>' + L('معاينة الفواتير', 'Invoice preview') + '</h3>' +
+        '<div class="row between"><span>' + L('عدد الفواتير', 'Invoices') + '</span><b>' + invs.length + '</b></div>' +
+        '<div class="row between" style="border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><span>' + L('إجمالي البنود', 'Lines') + '</span><b>' + state.rows.length + '</b></div>' +
+        '<div class="row between"><span>' + L('إجمالي القيمة (تقديري)', 'Estimated total') + '</span><b>' + (typeof f === 'function' ? f(total) : total) + '</b></div>' +
+        (unknown.length ? '<div class="hint" style="color:#8a5a00;margin-top:8px">' + L('أطراف جديدة هتتضاف تلقائي: ', 'New parties will be created: ') + unknown.slice(0, 8).map(function (u) { return esc2(u); }).join(' · ') + (unknown.length > 8 ? ' …' : '') + '</div>' : '') +
+        '<div class="hint" style="margin-top:6px">' + L('كل فاتورة بتتسجل غير مسددة، وتقدر تحصّلها بعد كده من شاشة التحصيل.', 'Each invoice is created unpaid; collect later from the collection screen.') + '</div>' +
+        '<button class="btn" style="margin-top:10px" onclick="Importer.apply()">' + L('استيراد ' + invs.length + ' فاتورة', 'Import ' + invs.length + ' invoices') + '</button></div>';
+      return;
+    }
     var rows = state.rows.slice(0, 10);
     var get = function (r, k) { return map[k] === undefined ? '' : String(r[map[k]] == null ? '' : r[map[k]]).trim(); };
     out.innerHTML = '<div class="card"><h3>' + L('معاينة', 'Preview') + ' — ' + state.rows.length + ' ' + L('صف', 'rows') + '</h3>' +
@@ -123,6 +174,7 @@
   function apply() {
     if (window.Roles && !Roles.guard('write')) return;
     var map = mapHeader(state.kind, state.header);
+    if (state.kind === 'invoices') return applyInvoices(map);
     var get = function (r, k) { return map[k] === undefined ? '' : String(r[map[k]] == null ? '' : r[map[k]]).trim(); };
     var added = 0, skipped = 0, bad = [];
     var list = D[state.kind] || (D[state.kind] = []);
@@ -157,6 +209,36 @@
     state.rows = []; state.header = [];
     view();
     if (typeof toast === 'function') toast(L('اتضاف ' + added + ' · اتخطى مكرر ' + skipped, 'Added ' + added + ' · skipped ' + skipped));
+  }
+
+  function applyInvoices(map) {
+    var invs = groupInvoices(map);
+    var added = 0, lines = 0;
+    invs.forEach(function (x) {
+      if (!x.party) return;
+      var key = x.type === 'S' ? 'clients' : 'suppliers';
+      var list = D[key] || (D[key] = []);
+      var party = list.filter(function (p) { return norm(p.name) === norm(x.party); })[0];
+      if (!party) { party = { id: 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: x.party, phone: '', vat: '' }; list.push(party); }
+      var prods = D.products || [];
+      var items = x.items.map(function (it) {
+        var pid = '';
+        if (it.d) {
+          var p = prods.filter(function (pp) { return norm(pp.name) === norm(it.d) || (pp.code && norm(pp.code) === norm(it.d)); })[0];
+          if (p) pid = p.id;
+        }
+        return { d: it.d || '', pid: pid, q: it.q, p: it.p, vat: it.vat === null ? vatR() : it.vat, wh: defWh(), f: 1, u: '' };
+      });
+      D.seq[x.type] = (D.seq[x.type] || 0) + 1;
+      var no = x.no && !(D.invoices || []).some(function (i) { return String(i.no) === String(x.no); }) ? x.no : ((x.type === 'S' ? 'INV-' : 'BILL-') + String(D.seq[x.type]).padStart(4, '0'));
+      D.invoices.push({ id: 'i' + Date.now().toString(36) + String(added), type: x.type, no: no, date: x.date, ts: (typeof nowISO === 'function' ? nowISO() : ''), party: party.id, items: items, paid: 0, pm: '', note: L('استيراد Excel', 'Excel import'), branch: D.co.branch });
+      added++; lines += items.length;
+    });
+    if (window.save) window.save();
+    if (window.Roles) Roles.log(L('استيراد فواتير', 'Invoice import'), '+' + added);
+    state.rows = []; state.header = [];
+    view();
+    if (typeof toast === 'function') toast(L('اتضافت ' + added + ' فاتورة (' + lines + ' بند)', 'Added ' + added + ' invoices (' + lines + ' lines)'));
   }
 
   window.Importer = { view: view, kind: kind, read: read, apply: apply, parseCsv: parseCsv };
