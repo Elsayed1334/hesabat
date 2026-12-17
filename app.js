@@ -437,6 +437,19 @@ async function startSession(u) {
     }
   }
   lang = D.lang || lang;
+  /* حساب موظف قديم (قبل كود الشركة): نتأكد إن الكود اللي اتكتب بتاع شركته فعلًا */
+  try {
+    var typed = sessionStorage.getItem('su_code');
+    if (typed && D.co && D.co.code && String(D.co.code).toUpperCase() !== String(typed).toUpperCase() &&
+        (isStaffEmail(u.email) || String(u.email).toLowerCase().indexOf('@staff.sanad.local') > 0)) {
+      sessionStorage.removeItem('su_code');
+      SanadAuth.signOut(); USER = null; MODE = 'guest-demo'; D = demoSeed();
+      toast(lang === 'ar' ? 'بيانات الدخول غلط' : 'Invalid sign-in details');
+      go('account');
+      return;
+    }
+    if (typed) sessionStorage.removeItem('su_code');
+  } catch (e) {}
   await loadLic();
   setLangUI(); if (deepLinks()) return; render();
 }
@@ -3695,8 +3708,10 @@ async function staffSignIn() {
   var pw = ((document.getElementById('su_pw') || {}).value || '').trim();
   var msg = lang === 'ar' ? 'بيانات الدخول غلط' : 'Invalid sign-in details';
   if (!un || !pw || !code) return toast(msg);
-  try { await SanadAuth.signInStaff(un, code, pw); }
-  catch (e) { toast(msg); }
+  try {
+    await SanadAuth.signInStaff(un, code, pw);
+    try { sessionStorage.setItem('su_code', code); } catch (e) {}
+  } catch (e) { toast(msg); }
 }
 async function memberLoad() {
   var box = document.getElementById('memlist'); if (!box || MEMBUSY) return;
