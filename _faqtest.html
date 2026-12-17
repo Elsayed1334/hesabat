@@ -1,0 +1,14 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>faq test</title></head><body>
+<div id="out">pending</div>
+<script src="faq.js"></script>
+<script>
+var QS=["بكام الاشتراك","السعر كام","إزاي أفعّل الكود","عايز أنقل بياناتي من جهاز تاني","النسخ الاحتياطي فين",
+"هل هو معتمد من هيئة الزكاة","رقم الدعم","فيه تطبيق اندرويد","الفرق بين الضيف والحساب","التجربة المجانية كام يوم",
+"البيانات بتتبعت لحد؟","البرنامج بيعمل ايه","لو الاشتراك خلص هضيع بياناتي","فيه نسخة انجليزية","أكتر من شركة",
+"QR الفاتورة","ايه هو سند","what is sanad","how much is it","how do I activate","is it zatca certified",
+"do I lose my data","where is my data stored","can I use it on my phone","support number","asdkj qwe zzz"];
+function run(){ var o=[]; QS.forEach(function(q){ var h=SanadFaq.find(q); o.push(q+' => '+(h?h.id:'NULL')); });
+document.getElementById('out').textContent=o.join('\n'); }
+SanadFaq.open();
+setTimeout(function(){ setTimeout(run,500); },600);
+</script></body></html>

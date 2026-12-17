@@ -1,0 +1,91 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>test</title></head><body>
+<header><div id="tagline"></div><button id="langbtn"></button></header>
+<main id="app"></main><nav id="nav"></nav><div id="printArea"></div>
+<script src="qr.js"></script>
+<script src="app.js"></script>
+<script>
+var R=[],ERR=[];
+window.onerror=function(m,s,l){ERR.push(m+' @'+l)};
+function ok(name,cond,extra){R.push((cond?'PASS':'FAIL')+' | '+name+(extra!==undefined?' | '+extra:''))}
+try{
+  D.co={name:'متجر الاختبار',vat:'310000000000003',cr:'1010101010',phone:'0500000000',addr:'الرياض',vatRate:0.15,cur:'SAR'};
+  D.clients=[{id:'c1',name:'عميل أ',phone:'0500000000',vat:'311111111111113'}];
+  D.suppliers=[{id:'s1',name:'مورد أ',phone:'',vat:''}];
+  D.products=[{id:'p1',code:'A1',name:'صنف أ',unit:'حبة',buy:10,sell:20,open:0,openCost:0,reorder:5,vatr:0.15,openDate:today()}];
+  D.invoices=[];D.payments=[];D.expenses=[];D.adj=[];D.seq={S:0,P:0};
+
+  // purchase 10 @ 10
+  newInv('P'); draft.party='s1'; draft.items=[{d:'صنف أ',pid:'p1',q:10,p:10,vat:0.15}]; saveInv();
+  ok('purchase saved', D.invoices.length===1);
+  ok('purchase no', D.invoices[0].no==='BILL-0001', D.invoices[0].no);
+  var T1=tot(D.invoices[0]);
+  ok('purchase totals 100/15/115', T1.sub===100&&T1.vat===15&&T1.total===115, JSON.stringify(T1));
+
+  // sale 4 @ 20
+  newInv('S'); draft.party='c1'; draft.items=[{d:'صنف أ',pid:'p1',q:4,p:20,vat:0.15}]; saveInv();
+  ok('sale saved', D.invoices.length===2);
+  ok('sale no', D.invoices[1].no==='INV-0001', D.invoices[1].no);
+  var T2=tot(D.invoices[1]);
+  ok('sale totals 80/12/92', T2.sub===80&&T2.vat===12&&T2.total===92, JSON.stringify(T2));
+
+  var sm=stockMap();
+  ok('stock 6 after buy10 sell4', sm.p1.qty===6, sm.p1.qty);
+  ok('avg cost 10', sm.p1.avg===10, sm.p1.avg);
+  ok('stock value 60', sm.p1.val===60, sm.p1.val);
+
+  D.adj.push({id:'a1',pid:'p1',date:today(),qty:-1,note:'تالف',ts:nowISO()});
+  sm=stockMap(); ok('stock 5 after adj -1', sm.p1.qty===5, sm.p1.qty);
+  ok('low stock at 5 (reorder 5)', lowStock().length===1);
+
+  var invS=D.invoices[1];
+  ok('status unpaid', statOf(invS)==='unpaid');
+  D.payments.push({id:'pay1',invId:invS.id,date:today(),amt:50,method:'نقداً',ts:nowISO()});
+  ok('remaining 42 after pay50', remOf(invS)===42, remOf(invS));
+  ok('status part', statOf(invS)==='part');
+
+  // ZATCA
+  var payload=zatcaPayload(invS);
+  var bin=atob(payload), bytes=new Uint8Array(bin.length), tags={}, i=0;
+  for(var bi=0;bi<bin.length;bi++) bytes[bi]=bin.charCodeAt(bi);
+  var dec=new TextDecoder();
+  while(i<bytes.length){ var tg=bytes[i], ln=bytes[i+1], val=dec.decode(bytes.slice(i+2,i+2+ln)); tags[tg]=val; i+=2+ln; }
+  ok('TLV tag1 seller', tags[1]==='متجر الاختبار', tags[1]);
+  ok('TLV tag2 vat', tags[2]==='310000000000003', tags[2]);
+  ok('TLV tag3 ts', /^\d{4}-\d{2}-\d{2}T/.test(tags[3]||''), tags[3]);
+  ok('TLV tag4 total 92.00', tags[4]==='92.00', tags[4]);
+  ok('TLV tag5 vat 12.00', tags[5]==='12.00', tags[5]);
+  ok('QR svg built', SanadQR.svg(payload).indexOf('<svg')===0);
+  ok('QR payload b64', /^[A-Za-z0-9+/=]+$/.test(payload));
+  window.__payload=payload;
+
+  // reports
+  var m=sums(monthStart(),today());
+  ok('VAT net -3 (12 out - 15 in)', n(m.s.vat-m.p.vat-m.ev)===-3, n(m.s.vat-m.p.vat-m.ev));
+  ok('P&L net 80-100-0 = -20', m.net===-20, m.net);
+  var ag=agingRows('S'); ok('aging one row 42', ag.length===1&&ag[0].rem===42, JSON.stringify(ag.map(function(x){return [x.rem,x.bucket]})));
+
+  // views render
+  stockView(); ok('stock view renders', document.getElementById('app').innerHTML.indexOf('المخزون')>=0);
+  newInv('S'); invForm(); ok('inv form renders', document.getElementById('app').innerHTML.indexOf('فاتورة بيع')>=0);
+  draft=null; party('clients'); ok('parties render', document.getElementById('app').innerHTML.indexOf('عميل أ')>=0);
+  statement('clients','c1'); ok('statement renders', document.getElementById('app').innerHTML.indexOf('كشف حساب')>=0);
+  repView(); ok('reports render', document.getElementById('app').innerHTML.indexOf('ضريبة المخرجات')>=0);
+  setView(); ok('settings render', document.getElementById('app').innerHTML.indexOf('الإعدادات')>=0);
+  payView(); ok('payments render', document.getElementById('app').innerHTML.indexOf('التحصيل')>=0);
+  var docHtml=invDoc(invS); ok('invoice doc has QR svg', docHtml.indexOf('<svg')>0 && docHtml.indexOf('فاتورة ضريبية')>0);
+
+  // english
+  setLang('en');
+  ok('english dir ltr', document.documentElement.dir==='ltr');
+  go('home'); ok('english home', document.getElementById('app').innerHTML.indexOf('This month')>=0);
+  setLang('ar');
+
+  // persistence
+  var raw=localStorage.getItem('hesabat-data-v1');
+  ok('guest demo not persisted by design', raw===null, raw?'written':'memory only');
+  ok('in-memory data intact', D.invoices.length===2, D.invoices.length);
+}catch(e){ ERR.push('EXCEPTION: '+e.message+' | '+e.stack.split('\n')[1]); }
+var pre=document.createElement('pre'); pre.id='res';
+pre.textContent='===RESULTS===\n'+R.join('\n')+'\n===ERRORS===\n'+(ERR.join('\n')||'none')+'\n===PAYLOAD===\n'+(window.__payload||'')+'\n===ENDPAYLOAD===';
+document.body.appendChild(pre);
+</script></body></html>

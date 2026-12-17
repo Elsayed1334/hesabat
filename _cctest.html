@@ -1,0 +1,72 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>cctest</title></head><body>
+<header><div id="tagline"></div><button id="langbtn"></button></header>
+<main id="app"></main><nav id="nav"></nav><div id="printArea"></div>
+<script src="qr.js"></script>
+<script src="app.js"></script>
+<script>
+var R=[],ERR=[];
+window.onerror=function(m,s,l){ERR.push(m+' @'+l)};
+function ok(n,c,e){R.push((c?'PASS':'FAIL')+' | '+n+(e!==undefined?' | '+e:''))}
+try{
+  D=normalize({co:{name:'مؤسسة النخيل',cur:'SAR',vatRate:0.15,payMethods:['نقدي','آجل']},
+    products:[{id:'p1',code:'A1',name:'كرتون A4',unit:'قطعة',buy:10,sell:100,open:100,openCost:10,reorder:5,vatr:0.15,openDate:today()}],
+    clients:[{id:'c1',name:'عميل أ'}],suppliers:[],invoices:[],expenses:[],adj:[],payments:[],payrolls:[],employees:[],advances:[],transfers:[],quotes:[],seq:{S:0,P:0,Q:0}});
+  ok('no centers initially', D.costCenters.length===0);
+
+  // إنشاء مركزين
+  D.costCenters.push({id:'cc1',name:'فرع الرياض'});
+  D.costCenters.push({id:'cc2',name:'فرع جدة'});
+
+  // فاتورة بيع 1000 على cc1
+  newInv('S'); draft.party='c1'; draft.cc='cc1'; draft.items=[{d:'كرتون A4',pid:'p1',q:10,p:100,vat:0.15,wh:defWh(),f:1}]; saveInv();
+  ok('invoice cc saved', D.invoices[0].cc==='cc1', D.invoices[0].cc);
+  var e1=entries(null,today()).filter(function(e){return e.ref==='INV-0001'})[0];
+  ok('entry has cc', e1 && e1.cc==='cc1', e1&&e1.cc);
+
+  // مصروف 200 على cc1
+  D.expenses.push({id:'x1',date:today(),cat:'إيجار',desc:'إيجار',amt:200,vat:false,cc:'cc1',branch:D.co.branch});
+  // مصروف 300 بدون مركز
+  D.expenses.push({id:'x2',date:today(),cat:'كهرباء',desc:'',amt:300,vat:false,cc:'',branch:D.co.branch});
+  // قيد يدوي على cc2: مدين مصروف 150 / دائن صندوق
+  newJournal(); draft.desc='صيانة فرع جدة'; draft.lines=[{acc:'6100',dr:150,cr:'',cc:'cc2'},{acc:'1000',dr:'',cr:150,cc:'cc2'}]; saveJournal();
+  ok('journal saved', D.journals.length===1);
+
+  var rep=ccReport(null,today());
+  var r1=rep.filter(function(x){return x.id==='cc1'})[0];
+  var r2=rep.filter(function(x){return x.id==='cc2'})[0];
+  var rn=rep.filter(function(x){return x.id===''})[0];
+  ok('cc1 revenue 1000', r1 && r1.rev===1000, r1&&r1.rev);
+  ok('cc1 expenses 300', r1 && r1.exp===300, r1&&r1.exp);
+  ok('cc1 net 700', r1 && r1.net===700, r1&&r1.net);
+  ok('cc2 expenses 150', r2 && r2.exp===150, r2&&r2.exp);
+  ok('cc2 net -150', r2 && r2.net===-150, r2&&r2.net);
+  ok('unassigned expenses 300', rn && rn.exp===300, rn&&rn.exp);
+  ok('report rows count', rep.length===3, rep.length);
+  var T=tb(today());
+  ok('tb still balanced', Math.abs(T.dr-T.cr)<0.01, T.dr+'/'+T.cr);
+
+  // الشاشات
+  accView('cc');
+  var h=document.getElementById('app').innerHTML;
+  ok('cc tab renders', h.indexOf('فرع الرياض')>=0 && h.indexOf('مراكز التكلفة')>=0);
+  ok('cc tab has report numbers', h.indexOf('1,000.00')>=0 && h.indexOf('700.00')>=0);
+  ok('cc tab in tabs', h.indexOf('cc')>=0);
+  // إضافة مركز من الشاشة
+  document.getElementById('ccn').value='فرع الدمام';
+  addCC();
+  ok('addCC works', D.costCenters.length===3 && D.costCenters[2].name==='فرع الدمام');
+  window.confirm=function(){return true};
+  delCC('cc1');
+  ok('delCC works', D.costCenters.length===2 && !D.costCenters.some(function(c){return c.id==='cc1'}));
+
+  // الفورمز فيها اختيار المركز
+  newInv('S'); ok('invoice form has cc select', document.getElementById('app').innerHTML.indexOf('مركز التكلفة')>=0);
+  expView(); ok('expense form has cc select', document.getElementById('app').innerHTML.indexOf('مركز التكلفة')>=0);
+  newVoucher('RV'); ok('voucher form has cc select', document.getElementById('app').innerHTML.indexOf('مركز التكلفة')>=0);
+  newReturn('SR'); ok('return form has cc select', document.getElementById('app').innerHTML.indexOf('مركز التكلفة')>=0);
+  newJournal(); ok('journal form has cc select', document.getElementById('app').innerHTML.indexOf('مركز التكلفة')>=0);
+}catch(e){ ERR.push('EXCEPTION: '+e.message+' | '+(e.stack||'').split('\n')[1]); }
+var pre=document.createElement('pre'); pre.id='res';
+pre.textContent='===RESULTS===\n'+R.join('\n')+'\n===ERRORS===\n'+(ERR.join('\n')||'none')+'\n===END===';
+document.body.appendChild(pre);
+</script></body></html>

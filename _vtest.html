@@ -1,0 +1,120 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>vtest</title></head><body>
+<header><div id="tagline"></div><button id="langbtn"></button></header>
+<main id="app"></main><nav id="nav"></nav><div id="printArea"></div>
+<script src="qr.js"></script>
+<script src="app.js"></script>
+<script>
+var R=[],ERR=[];
+window.onerror=function(m,s,l){ERR.push(m+' @'+l)};
+function ok(name,cond,extra){R.push((cond?'PASS':'FAIL')+' | '+name+(extra!==undefined?' | '+extra:''))}
+var ALERTS=[];
+try{
+  window.alert=function(m){ALERTS.push(m)};
+  D=normalize({co:{name:'مؤسسة النخيل',vat:'300000000000003',cur:'SAR',vatRate:0.15,cashOpen:1000,payMethods:['نقدي','شبكة','تحويل','آجل']},
+    products:[],clients:[{id:'c1',name:'شركة الأفق'}],suppliers:[{id:'s1',name:'مورد أ'}],
+    invoices:[],expenses:[],adj:[],payments:[],payrolls:[],employees:[],advances:[],transfers:[],quotes:[],seq:{S:0,P:0,Q:0}});
+
+  // 1) سند قبض
+  newVoucher('RV');
+  ok('rv type', draft.type==='RV');
+  draft.amt=1150; draft.party='c1'; draft.acc='1100'; draft.pm='نقدي'; draft.desc='تحصيل دفعة';
+  saveVoucher();
+  ok('rv saved', D.vouchers.length===1 && D.vouchers[0].no==='RV-0001', D.vouchers[0]&&D.vouchers[0].no);
+  ok('rv amount numeric', n(D.vouchers[0].amt)===1150);
+
+  // 2) سند صرف
+  newVoucher('PV'); draft.amt=500; draft.acc='6100'; draft.pm='نقدي'; draft.desc='سداد مصروف'; saveVoucher();
+  ok('pv saved', D.vouchers.length===2 && D.vouchers[1].no==='PV-0001', D.vouchers[1]&&D.vouchers[1].no);
+
+  // 3) الأثر في القيود
+  var E=entries(null, today());
+  var rvE=E.filter(function(e){return e.ref==='RV-0001'})[0];
+  ok('rv entry exists', !!rvE);
+  ok('rv entry dr cash', rvE && rvE.lines.some(function(l){return l.acc==='1000' && n(l.dr)===1150}));
+  ok('rv entry cr receivable', rvE && rvE.lines.some(function(l){return l.acc==='1100' && n(l.cr)===1150}));
+  var pvE=E.filter(function(e){return e.ref==='PV-0001'})[0];
+  ok('pv entry dr expense', pvE && pvE.lines.some(function(l){return l.acc==='6100' && n(l.dr)===500}));
+  ok('pv entry cr cash', pvE && pvE.lines.some(function(l){return l.acc==='1000' && n(l.cr)===500}));
+
+  // 4) ميزان المراجعة متوازن + رصيد الصندوق
+  var T=tb(today());
+  ok('tb balanced', Math.abs(T.dr-T.cr)<0.01, T.dr+' / '+T.cr);
+  var cash=T.rows.filter(function(r){return r.code==='1000'})[0];
+  ok('cash balance = 1000 + 1150 - 500', cash && Math.abs(cash.bal-1650)<0.01, cash&&cash.bal);
+
+  // 5) قيد يدوي
+  newJournal();
+  draft.desc='إهلاك شهر';
+  draft.lines=[{acc:'6100',dr:300,cr:''},{acc:'1000',dr:'',cr:300}];
+  saveJournal();
+  ok('jv saved', D.journals.length===1 && D.journals[0].no==='JV-0001', D.journals[0]&&D.journals[0].no);
+  ok('jv in entries', entries(null,today()).some(function(e){return e.ref==='JV-0001'}));
+  var T2=tb(today());
+  ok('tb balanced after jv', Math.abs(T2.dr-T2.cr)<0.01, T2.dr+' / '+T2.cr);
+  var cash2=T2.rows.filter(function(r){return r.code==='1000'})[0];
+  ok('cash after jv = 1350', cash2 && Math.abs(cash2.bal-1350)<0.01, cash2&&cash2.bal);
+
+  // 6) قيد غير متوازن مرفوض
+  newJournal(); draft.desc='غلط'; draft.lines=[{acc:'6100',dr:100,cr:''},{acc:'1000',dr:'',cr:90}];
+  saveJournal();
+  ok('unbalanced rejected', D.journals.length===1 && ALERTS.length===1, ALERTS[0]);
+
+  // 7) قيد بسطر واحد مرفوض
+  newJournal(); draft.lines=[{acc:'6100',dr:100,cr:''}]; saveJournal();
+  ok('single line rejected', D.journals.length===1);
+
+  // 8) تعديل سند لا يغيّر الرقم
+  editVoucher(D.vouchers[0].id); draft.desc='تحصيل معدل'; saveVoucher();
+  ok('edit keeps number', D.vouchers[0].no==='RV-0001' && D.vouchers[0].desc==='تحصيل معدل');
+  ok('no duplicate voucher', D.vouchers.length===2);
+
+  // 9) حذف سند يشيل القيد
+  window.confirm=function(){return true};
+  draft=JSON.parse(JSON.stringify(D.vouchers[1])); draft.edit=1; delVoucher();
+  ok('voucher deleted', D.vouchers.length===1);
+  ok('pv entry gone', !entries(null,today()).some(function(e){return e.ref==='PV-0001'}));
+
+  // 10) ترقيم مستقل
+  ok('seq independent', D.seq.RV===1 && D.seq.PV===1 && D.seq.JV===1, JSON.stringify(D.seq));
+
+  // 11) تفقيط
+  ok('tafqeet 1150', /ألف/.test(tafqeet(1150)) && /مائة/.test(tafqeet(1150)) && /خمسون/.test(tafqeet(1150)), tafqeet(1150));
+  ok('tafqeet 12345', tafqeet(12345)==='اثنا عشر ألف وثلاثمائة وخمسة وأربعون', tafqeet(12345));
+  ok('tafqeet 1000000', tafqeet(1000000)==='مليون', tafqeet(1000000));
+  ok('tafqeet 500', tafqeet(500)==='خمسمائة', tafqeet(500));
+  ok('tafqeet 21', tafqeet(21)==='واحد وعشرون', tafqeet(21));
+
+  // 12) مستند السند
+  var doc=voucherDoc(D.vouchers[0],'A4');
+  ok('voucher doc title', doc.indexOf('سند قبض')>=0);
+  ok('voucher doc amount', doc.indexOf('1,150.00')>=0);
+  ok('voucher doc words', doc.indexOf('فقط')>=0 && doc.indexOf('لا غير')>=0);
+  ok('voucher doc party', doc.indexOf('شركة الأفق')>=0);
+  ok('voucher doc no qr', doc.indexOf('qrbox')<0);
+  var pa=document.getElementById('printArea');
+  printVoucher(D.vouchers[0].id,'A5'); ok('printVoucher works', pa.innerHTML.indexOf('سند قبض')>=0);
+
+  // 13) شاشات
+  vouchersView('RV'); ok('vouchers list', document.getElementById('app').innerHTML.indexOf('RV-0001')>=0);
+  accView('jv'); var h=document.getElementById('app').innerHTML;
+  ok('jv tab has manual entry', h.indexOf('JV-0001')>=0);
+  ok('jv tab has buttons', h.indexOf('vouchersView')>=0 && h.indexOf('newJournal')>=0);
+
+  // 14) الشاشات بتترسم من غير أخطاء
+  newVoucher('RV'); ok('voucher form renders', document.getElementById('app').innerHTML.indexOf('استلمنا من')>=0);
+  newJournal(); ok('journal form renders', document.getElementById('app').innerHTML.indexOf('قيد يومية يدوي')>=0);
+
+  // 15) طباعة القيد
+  var jd=journalDoc(D.journals[0],'A4');
+  ok('journal doc title', jd.indexOf('قيد يومية يدوي')>=0);
+  ok('journal doc number', jd.indexOf('JV-0001')>=0);
+  ok('journal doc lines', jd.indexOf('300.00')>=0);
+  printJournal(D.journals[0].id,'A5');
+  ok('printJournal works', document.getElementById('printArea').innerHTML.indexOf('JV-0001')>=0);
+  editJournal(D.journals[0].id);
+  ok('journal edit has print btns', document.getElementById('app').innerHTML.indexOf('printJournal')>=0);
+}catch(e){ ERR.push('EXCEPTION: '+e.message+' | '+(e.stack||'').split('\n')[1]); }
+var pre=document.createElement('pre'); pre.id='res';
+pre.textContent='===RESULTS===\n'+R.join('\n')+'\n===ERRORS===\n'+(ERR.join('\n')||'none')+'\n===END===';
+document.body.appendChild(pre);
+</script></body></html>

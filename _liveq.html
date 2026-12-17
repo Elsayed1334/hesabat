@@ -1,0 +1,21 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>test</title></head><body>
+<header><div id="tagline"></div><button id="langbtn"></button></header>
+<main id="app"></main><nav id="nav"></nav><div id="printArea"></div>
+<script src="https://sanad.itqan-ifrs.com/qr.js"></script>
+<script src="https://sanad.itqan-ifrs.com/app.js"></script>
+<script>
+var R=[],ERR=[];
+window.onerror=function(m,s,l){ERR.push(m+' @'+l)};
+function ok(n,c,e){R.push((c?'PASS':'FAIL')+' | '+n+(e!==undefined?' | '+e:''))}
+try{
+  D=normalize({co:{name:'لايف',vatRate:0.15,cur:'SAR'},products:[],clients:[{id:'c1',name:'عميل'}],suppliers:[],invoices:[],expenses:[],adj:[],payments:[],payrolls:[],employees:[],advances:[],transfers:[],quotes:[],seq:{S:0,P:0,Q:0}});
+  newQuote(); ok('live newQuote',draft.type==='Q');
+  draft.party='c1'; draft.items=[{d:'بند',pid:'',q:1,p:1000,vat:0.15}]; saveInv();
+  ok('live save',D.quotes.length===1 && D.quotes[0].no==='QUO-0001', D.quotes[0]&&D.quotes[0].no);
+  quoteToInv(D.quotes[0].id); ok('live convert',D.invoices.length===1 && D.invoices[0].quoteNo==='QUO-0001');
+  ok('live doc',invDoc(D.quotes[0],'A4').indexOf('عرض سعر')>=0);
+}catch(e){ERR.push('EXC '+e.message)}
+var pre=document.createElement('pre');pre.id='res';
+pre.textContent='===RESULTS===\n'+R.join('\n')+'\n===ERRORS===\n'+(ERR.join('\n')||'none')+'\n===END===';
+document.body.appendChild(pre);
+</script></body></html>

@@ -1,0 +1,21 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>shot6</title>
+<style>html,body{margin:0;background:#f4f7fa}iframe{border:0;display:block;width:100vw;height:100vh}</style></head><body>
+<script>
+localStorage.clear();
+if(location.search.indexOf('v=admin')>=0) sessionStorage.setItem('sanad-admin','1');
+window.SanadAuth={user:{uid:"u1",email:"boss@shop.com",verified:true},onChange:function(cb){cb(this.user)},
+ pull:function(){return Promise.resolve(null)},push:function(){return Promise.resolve()},msg:function(m){return m},signOut:function(){},
+ fs:function(m,p,b){ if(m==='GET'&&p.indexOf('sanad_codes')===0) return Promise.resolve({documents:[
+   {name:'projects/itqan-ifrs/databases/(default)/documents/sanad_codes/SANAD-MO-AB12-CD34-EF56',fields:{plan:{stringValue:'month'},days:{integerValue:'30'},usedBy:{stringValue:'u9'},usedEmail:{stringValue:'shop@client.com'},usedAt:{stringValue:'2026-12-10T10:00:00Z'}}},
+   {name:'projects/itqan-ifrs/databases/(default)/documents/sanad_codes/SANAD-YE-ZZ99-YY88-XX77',fields:{plan:{stringValue:'year'},days:{integerValue:'365'},usedBy:{nullValue:null},usedAt:{nullValue:null},usedEmail:{nullValue:null}}}]});
+   if(m==='GET'&&p.indexOf('sanad_index')===0) return Promise.resolve({documents:[
+   {name:'projects/itqan-ifrs/databases/(default)/documents/sanad_index/u9',fields:{name:{stringValue:'مؤسسة الوفاء'},email:{stringValue:'shop@client.com'},plan:{stringValue:'month'},end:{stringValue:'2027-01-09'},created:{stringValue:'2026-12-10'}}},
+   {name:'projects/itqan-ifrs/databases/(default)/documents/sanad_index/u10',fields:{name:{stringValue:'شركة الأفق'},email:{stringValue:'afaq@client.com'},plan:{stringValue:'trial'},end:{stringValue:'2026-12-24'},created:{stringValue:'2026-12-10'}}}]});
+   return Promise.resolve({}); }, uid:function(){return 'u1'}, email:function(){return 'boss@shop.com'}};
+</script>
+<iframe id="f"></iframe>
+<script>
+var q=new URLSearchParams(location.search), v=q.get('v')||'sub', f=document.getElementById('f');
+f.src='index.html#account';
+f.onload=function(){ try{ f.contentWindow.eval("go('"+v+"')"); }catch(e){ document.title='ERR '+e.message } };
+</script></body></html>

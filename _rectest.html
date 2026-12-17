@@ -1,0 +1,83 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>rectest</title></head><body>
+<header><div id="tagline"></div><button id="langbtn"></button></header>
+<main id="app"></main><nav id="nav"></nav><div id="printArea"></div>
+<script src="qr.js"></script>
+<script src="app.js"></script>
+<script>
+var R=[],ERR=[];
+window.onerror=function(m,s,l){ERR.push(m+' @'+l)};
+function ok(n,c,e){R.push((c?'PASS':'FAIL')+' | '+n+(e!==undefined?' | '+e:''))}
+try{
+  window.alert=function(m){R.push('ALERT | '+m)};
+  D=normalize({co:{name:'مؤسسة النخيل',cur:'SAR',vatRate:0.15,payMethods:['نقدي','آجل']},
+    products:[{id:'p1',code:'A1',name:'اشتراك شهري',unit:'خدمة',buy:0,sell:500,open:0,openCost:0,reorder:0,vatr:0.15,svc:1}],
+    clients:[{id:'c1',name:'عميل أ'}],suppliers:[],invoices:[],expenses:[],adj:[],payments:[],payrolls:[],employees:[],advances:[],transfers:[],quotes:[],seq:{S:0,P:0,Q:0}});
+
+  // فترة شهر مع نهاية شهر
+  ok('addPeriod month', addPeriod('2026-01-31','month')==='2026-02-28', addPeriod('2026-01-31','month'));
+  ok('addPeriod week', addPeriod('2026-12-28','week')==='2027-01-04', addPeriod('2026-12-28','week'));
+  ok('addPeriod year', addPeriod('2026-12-16','year')==='2027-12-16', addPeriod('2026-12-16','year'));
+  ok('addPeriod day', addPeriod('2026-12-31','day')==='2027-01-01', addPeriod('2026-12-31','day'));
+
+  // قالب مستحق اليوم
+  newRecurring('S');
+  draft.title='اشتراك شهري'; draft.party='c1'; draft.every='month'; draft.next=today();
+  draft.items=[{d:'اشتراك شهري',pid:'p1',q:1,p:500,vat:0.15,f:1,u:'خدمة'}];
+  saveRecurring();
+  ok('template saved', D.recurring.length===1 && D.recurring[0].title==='اشتراك شهري');
+  ok('due now', recDue(D.recurring[0])===true);
+
+  // توليد
+  var made=runRecurring(false);
+  ok('generated one invoice', made===1 && D.invoices.length===1, made);
+  var inv=D.invoices[0];
+  ok('invoice numbering', inv.no==='INV-0001', inv.no);
+  ok('invoice date = due', inv.date===today(), inv.date);
+  ok('invoice totals 575', tot(inv).total===575, tot(inv).total);
+  ok('invoice linked to template', inv.recId===D.recurring[0].id);
+  ok('next advanced', D.recurring[0].next===addPeriod(today(),'month'), D.recurring[0].next);
+  ok('not due anymore', recDue(D.recurring[0])===false);
+
+  // تشغيل تاني مش بيولّد حاجة
+  ok('second run makes none', runRecurring(false)===0 && D.invoices.length===1);
+
+  // قالب موقوف مش بيتولّد
+  D.recurring[0].active=false; D.recurring[0].next=today();
+  ok('paused not due', recDue(D.recurring[0])===false);
+  ok('paused no generation', runRecurring(false)===0 && D.invoices.length===1);
+  D.recurring[0].active=true;
+
+  // تاريخ انتهاء
+  D.recurring[0].next=today(); D.recurring[0].end=addDaysStr(today(),-1);
+  ok('ended template not due', recDue(D.recurring[0])===false);
+  D.recurring[0].end=''; D.recurring[0].next=addDaysStr(today(),5);
+  ok('future not due', recDue(D.recurring[0])===false);
+
+  // توليد يدوي الآن
+  var before=D.invoices.length;
+  runRecurringOne(D.recurring[0].id);
+  ok('manual generation', D.invoices.length===before+1, D.invoices.length);
+  ok('manual opens invoice form', draft && draft.type==='S' && draft.edit===1);
+
+  // القيود متوازنة
+  var T=tb(today());
+  ok('tb balanced', Math.abs(T.dr-T.cr)<0.01, T.dr+'/'+T.cr);
+
+  // الشاشات
+  recurringView('S');
+  var h=document.getElementById('app').innerHTML;
+  ok('recurring list renders', h.indexOf('اشتراك شهري')>=0);
+  newRecurring('S');
+  ok('recurring form renders', document.getElementById('app').innerHTML.indexOf('التكرار')>=0);
+  draft=null; invList('S');
+  ok('sales has recurring button', document.getElementById('app').innerHTML.indexOf('recurringView')>=0);
+
+  // حذف
+  window.confirm=function(){return true};
+  draft=JSON.parse(JSON.stringify(D.recurring[0])); draft.edit=1; delRecurring();
+  ok('delete template', D.recurring.length===0);
+}catch(e){ ERR.push('EXCEPTION: '+e.message+' | '+(e.stack||'').split('\n')[1]); }
+var pre=document.createElement('pre'); pre.id='res';
+pre.textContent='===RESULTS===\n'+R.join('\n')+'\n===ERRORS===\n'+(ERR.join('\n')||'none')+'\n===END===';
+document.body.appendChild(pre);
+</script></body></html>

@@ -1,0 +1,108 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>qtest</title></head><body>
+<header><div id="tagline"></div><button id="langbtn"></button></header>
+<main id="app"></main><nav id="nav"></nav><div id="printArea"></div>
+<script src="qr.js"></script>
+<script src="app.js"></script>
+<script>
+var R=[],ERR=[];
+window.onerror=function(m,s,l){ERR.push(m+' @'+l)};
+function ok(name,cond,extra){R.push((cond?'PASS':'FAIL')+' | '+name+(extra!==undefined?' | '+extra:''))}
+try{
+  D.co={name:'متجر الاختبار',vat:'310000000000003',cr:'1010101010',phone:'0500000000',addr:'الرياض',vatRate:0.15,cur:'SAR'};
+  D.clients=[{id:'c1',name:'عميل أ',phone:'0500000000',vat:'311111111111113'}];
+  D.suppliers=[{id:'s1',name:'مورد أ',phone:'',vat:''}];
+  D.products=[{id:'p1',code:'A1',name:'صنف أ',unit:'حبة',buy:10,sell:20,open:0,openCost:0,reorder:5,vatr:0.15,openDate:today()}];
+  D.invoices=[];D.payments=[];D.expenses=[];D.adj=[];D.quotes=[];D.seq={S:0,P:0,Q:0};
+
+  // 1) عرض سعر جديد
+  newQuote();
+  ok('newQuote type', draft.type==='Q', draft.type);
+  ok('valid default +30d', draft.valid===addDaysStr(today(),30), draft.valid);
+  draft.party='c1';
+  draft.items=[{d:'خدمة تصميم',pid:'',q:1,p:1000,vat:0.15},{d:'استضافة',pid:'',q:2,p:250,vat:0.15}];
+  var T1=tot(draft);
+  ok('quote totals', T1.sub===1500 && T1.vat===225 && T1.total===1725, JSON.stringify([T1.sub,T1.vat,T1.total]));
+  saveInv();
+  ok('quote saved', D.quotes.length===1);
+  ok('quote no QUO-0001', D.quotes[0].no==='QUO-0001', D.quotes[0].no);
+  ok('quote keeps valid', D.quotes[0].valid===addDaysStr(today(),30));
+  ok('quote no payment fields', D.quotes[0].paid===undefined && D.quotes[0].pm===undefined);
+  ok('invoices untouched', D.invoices.length===0);
+
+  // 2) عرض تاني → ترقيم مستقل
+  newQuote(); draft.party='c1'; draft.items=[{d:'بند',pid:'',q:1,p:100,vat:0.15}]; saveInv();
+  ok('quote no 2', D.quotes[1].no==='QUO-0002', D.quotes[1].no);
+
+  // 3) فاتورة عادية بعد العروض → INV-0001 (ترقيم مستقل)
+  newInv('S'); draft.party='c1'; draft.items=[{d:'صنف أ',pid:'p1',q:3,p:20,vat:0.15,wh:defWh(),f:1}]; saveInv();
+  ok('invoice no INV-0001', D.invoices[0].no==='INV-0001', D.invoices[0].no);
+  ok('seq independent', D.seq.Q===2 && D.seq.S===1, JSON.stringify(D.seq));
+
+  // 4) تعديل عرض لا يعيد الترقيم
+  var qid=D.quotes[0].id;
+  editQuote(qid);
+  ok('edit loads quote', draft.edit===1 && draft.type==='Q' && draft.id===qid);
+  draft.note='ملاحظة';
+  saveInv();
+  ok('edit keeps no', D.quotes[0].no==='QUO-0001' && D.quotes.length===2, D.quotes[0].no);
+  ok('edit saved note', D.quotes[0].note==='ملاحظة');
+
+  // 5) التحويل لفاتورة
+  var before=D.invoices.length;
+  quoteToInv(qid);
+  ok('converted invoice created', D.invoices.length===before+1);
+  var inv=D.invoices[D.invoices.length-1];
+  ok('invoice from quote type S', inv.type==='S', inv.type);
+  ok('invoice keeps items', inv.items.length===2 && inv.items[0].p===1000, inv.items.length);
+  ok('invoice party', inv.party==='c1');
+  ok('invoice totals', tot(inv).total===1725, tot(inv).total);
+  ok('invoice paid 0', n(inv.paid)===0);
+  ok('quote marked converted', D.quotes[0].status==='converted' && D.quotes[0].invNo===inv.no, D.quotes[0].status+' '+D.quotes[0].invNo);
+  ok('draft is the invoice', draft.type==='S' && draft.edit===1);
+
+  // 6) تحويل تاني مرفوض
+  var n2=D.invoices.length;
+  window.alert=function(m){R.push('ALERT | '+m)};
+  quoteToInv(qid);
+  ok('no double convert', D.invoices.length===n2);
+
+  // 7) مستند الطباعة
+  var doc=invDoc(D.quotes[0],'A4');
+  ok('quote doc title', doc.indexOf('عرض سعر')>=0);
+  ok('quote doc has valid until', doc.indexOf('صالح حتى')>=0);
+  ok('quote doc no QR', doc.indexOf('qrbox')<0);
+  ok('quote doc no payment', doc.indexOf('طريقة الدفع')<0);
+  var idoc=invDoc(inv,'A4');
+  ok('invoice doc still has QR', idoc.indexOf('qrbox')>=0);
+  ok('invoice doc payment rows', idoc.indexOf('طريقة الدفع')>=0);
+
+  // 8) قائمة العروض
+  quoteList();
+  var h=document.getElementById('app').innerHTML;
+  ok('quote list renders', h.indexOf('QUO-0001')>=0 && h.indexOf('QUO-0002')>=0);
+  ok('quote list shows converted', h.indexOf('محوّل')>=0);
+
+  // 9) شاشة المبيعات فيها زر العروض
+  go('sales');
+  ok('sales has quotes button', document.getElementById('app').innerHTML.indexOf('quoteList()')>=0);
+
+  // 10) وضع الأسعار شامل الضريبة
+  D.co.pricesInc=true;
+  newQuote(); draft.party='c1'; draft.items=[{d:'بند',pid:'',q:1,p:1150,vat:0.15}]; var Ti=tot(draft);
+  ok('inclusive quote totals', Math.abs(Ti.total-1150)<0.01 && Math.abs(Ti.sub-1000)<0.01 && Math.abs(Ti.vat-150)<0.01, JSON.stringify([Ti.sub,Ti.vat,Ti.total]));
+  D.co.pricesInc=false;
+
+  // 11) طباعة عرض عبر printInv (يبحث في العروض)
+  var pa=document.getElementById('printArea');
+  printInv(D.quotes[0].id,'A5');
+  ok('printInv finds quote', pa.innerHTML.indexOf('عرض سعر')>=0, pa.innerHTML.length);
+
+  // 12) الحذف
+  var cnt=D.quotes.length; draft=JSON.parse(JSON.stringify(D.quotes[1])); draft.edit=1;
+  window.confirm=function(){return true}; delInv();
+  ok('delete quote', D.quotes.length===cnt-1, D.quotes.length);
+}catch(e){ ERR.push('EXCEPTION: '+e.message+' | '+e.stack.split('\n')[1]); }
+var pre=document.createElement('pre'); pre.id='res';
+pre.textContent='===RESULTS===\n'+R.join('\n')+'\n===ERRORS===\n'+(ERR.join('\n')||'none')+'\n===END===';
+document.body.appendChild(pre);
+</script></body></html>

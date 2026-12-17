@@ -1,0 +1,18 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"></head><body>
+<main id="app"></main><nav id="nav"></nav><div id="printArea"></div>
+<script src="qr.js"></script><script src="app.js"></script>
+<script>
+var R=[],ERR=[];window.onerror=function(m,s,l){ERR.push(m+' @'+l)};
+function ok(n,c,e){R.push((c?'PASS':'FAIL')+' | '+n+(e!==undefined?' | '+e:''))}
+try{
+  D=demoSeed();
+  ok('demo quotes', D.quotes.length===1);
+  ok('demo vouchers', D.vouchers.length===1 && D.vouchers[0].no==='RV-0001');
+  ok('demo journals', D.journals.length===1);
+  var T=tb(today());
+  ok('demo tb balanced', Math.abs(T.dr-T.cr)<0.01, T.dr+'/'+T.cr);
+  ok('demo voucher entry', entries(null,today()).some(function(e){return e.ref==='RV-0001'}));
+}catch(e){ERR.push('EXC '+e.message)}
+var pre=document.createElement('pre');pre.id='res';pre.textContent='===RESULTS===\n'+R.join('\n')+'\n===ERRORS===\n'+(ERR.join('\n')||'none')+'\n===END===';
+document.body.appendChild(pre);
+</script></body></html>

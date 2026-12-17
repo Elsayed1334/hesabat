@@ -1,0 +1,17 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>test</title></head><body>
+<header><div id="tagline"></div><button id="langbtn"></button></header>
+<main id="app"></main><nav id="nav"></nav><div id="printArea"></div>
+<script src="https://sanad.itqan-ifrs.com/qr.js"></script>
+<script src="https://sanad.itqan-ifrs.com/app.js"></script>
+<script>
+var R=[],ERR=[];
+window.onerror=function(m,s,l){ERR.push(m+' @'+l)};
+function ok(n,c,e){R.push((c?'PASS':'FAIL')+' | '+n+(e!==undefined?' | '+e:''))}
+try{
+  D=normalize({co:{name:'لايف',vatRate:0.15,cur:'SAR'},products:[],clients:[{id:'c1',name:'عميل'}],suppliers:[],invoices:[],expenses:[],adj:[],payments:[],payrolls:[],employees:[],advances:[],transfers:[],quotes:[],seq:{S:0,P:0,Q:0}});
+  newVoucher('RV'); draft.amt=1150; draft.acc='1100'; saveVoucher(); ok('live voucher', D.vouchers.length===1 && D.vouchers[0].no==='RV-0001', D.vouchers[0]&&D.vouchers[0].no); newJournal(); draft.lines=[{acc:'6100',dr:100,cr:''},{acc:'1000',dr:'',cr:100}]; saveJournal(); ok('live journal', D.journals.length===1 && D.journals[0].no==='JV-0001'); var TT=tb(today()); ok('live tb balanced', Math.abs(TT.dr-TT.cr)<0.01, TT.dr+'/'+TT.cr); ok('live voucher doc', voucherDoc(D.vouchers[0],'A4').indexOf('سند قبض')>=0);
+}catch(e){ERR.push('EXC '+e.message)}
+var pre=document.createElement('pre');pre.id='res';
+pre.textContent='===RESULTS===\n'+R.join('\n')+'\n===ERRORS===\n'+(ERR.join('\n')||'none')+'\n===END===';
+document.body.appendChild(pre);
+</script></body></html>

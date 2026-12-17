@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#fff;overflow:hidden}iframe{border:0;display:block;width:100vw;height:100vh}</style></head><body>
+<script>
+var D={
+ co:{name:'مؤسسة النخبة للتجارة',vat:'310123456700003',cr:'1010556677',phone:'0551234567',addr:'بريدة، القصيم',vatRate:0.15,cur:'SAR',cashOpen:20000},
+ clients:[{id:'cl1',name:'مؤسسة الوفاء للتجزئة',phone:'0551112233',vat:'310111222300003'},
+          {id:'cl2',name:'شركة الأفق للمقاولات',phone:'0503334455',vat:'310999888700003'},
+          {id:'cl3',name:'محل البدر',phone:'0567778899',vat:''}],
+ suppliers:[{id:'su1',name:'شركة الرياض للتوريدات',phone:'0112223333',vat:'310555666700003'}],
+ products:[{id:'p1',code:'CF-1',name:'قهوة عربية فاخرة ١ كجم',unit:'كجم',buy:32,sell:45,open:40,openCost:30,reorder:15,vatr:0.15,openDate:'2026-11-01'},
+           {id:'p2',code:'DT-5',name:'تمر سكري فاخر ٥ كجم',unit:'كرتون',buy:55,sell:79,open:25,openCost:52,reorder:10,vatr:0.15,openDate:'2026-11-01'},
+           {id:'p3',code:'OL-750',name:'زيت زيتون بكر ٧٥٠ مل',unit:'زجاجة',buy:18,sell:27,open:60,openCost:17,reorder:20,vatr:0.15,openDate:'2026-11-01'},
+           {id:'p4',code:'DLV',name:'توصيل داخل المدينة',unit:'خدمة',buy:0,sell:15,open:0,openCost:0,reorder:0,vatr:0.15,svc:true}],
+ invoices:[
+  {id:'inv4',type:'P',no:'BILL-0001',date:'2026-11-28',ts:'2026-11-28T10:15:00+03:00',party:'su1',paid:0,note:'',
+   items:[{d:'قهوة عربية فاخرة ١ كجم',pid:'p1',q:30,p:32,vat:0.15},{d:'تمر سكري فاخر ٥ كجم',pid:'p2',q:15,p:55,vat:0.15}]},
+  {id:'inv1',type:'S',no:'INV-0001',date:'2026-12-02',ts:'2026-12-02T09:20:00+03:00',party:'cl1',paid:0,note:'تسليم المقر الرئيسي',
+   items:[{d:'قهوة عربية فاخرة ١ كجم',pid:'p1',q:10,p:45,vat:0.15},{d:'تمر سكري فاخر ٥ كجم',pid:'p2',q:4,p:79,vat:0.15}]},
+  {id:'inv3',type:'S',no:'INV-0002',date:'2026-10-05',ts:'2026-10-05T11:00:00+03:00',party:'cl3',paid:0,note:'',
+   items:[{d:'قهوة عربية فاخرة ١ كجم',pid:'p1',q:5,p:45,vat:0.15}]},
+  {id:'inv2',type:'S',no:'INV-0003',date:'2026-12-06',ts:'2026-12-06T13:40:00+03:00',party:'cl2',paid:0,note:'',
+   items:[{d:'زيت زيتون بكر ٧٥٠ مل',pid:'p3',q:20,p:27,vat:0.15}]},
+  {id:'inv5',type:'P',no:'BILL-0002',date:'2026-12-10',ts:'2026-12-10T08:30:00+03:00',party:'su1',paid:0,note:'',
+   items:[{d:'زيت زيتون بكر ٧٥٠ مل',pid:'p3',q:40,p:18,vat:0.15}]},
+  {id:'inv6',type:'S',no:'INV-0004',date:'2026-12-12',ts:'2026-12-12T16:05:00+03:00',party:'cl1',paid:0,note:'',
+   items:[{d:'تمر سكري فاخر ٥ كجم',pid:'p2',q:6,p:79,vat:0.15},{d:'توصيل داخل المدينة',pid:'p4',q:1,p:15,vat:0.15}]}
+ ],
+ payments:[{id:'py1',invId:'inv1',date:'2026-12-03',ts:'2026-12-03T12:00:00+03:00',amt:400,method:'تحويل بنكي',note:''},
+           {id:'py2',invId:'inv4',date:'2026-12-01',ts:'2026-12-01T12:00:00+03:00',amt:1000,method:'نقداً',note:''}],
+ expenses:[{id:'e1',date:'2026-12-01',cat:'إيجار',desc:'إيجار المستودع',amt:4000,vat:false},
+           {id:'e2',date:'2026-12-04',cat:'كهرباء وماء',desc:'فاتورة الكهرباء',amt:350,vat:true},
+           {id:'e3',date:'2026-12-07',cat:'تسويق',desc:'إعلان إنستقرام',amt:600,vat:true}],
+ adj:[{id:'a1',pid:'p2',date:'2026-12-08',ts:'2026-12-08T09:00:00+03:00',qty:-2,note:'تالف',user:''}],
+ seq:{S:4,P:2},lang:'ar'
+};
+
+localStorage.setItem('hesabat-data-v1',JSON.stringify(D));
+</script>
+<iframe id="f"></iframe>
+<script>
+var q=new URLSearchParams(location.search), f=document.getElementById('f');
+f.src='index.html'+(q.get('hash')?'#'+q.get('hash'):'')+(q.get('qs')?('?'+q.get('qs')):'');
+f.onload=function(){
+  var call=q.get('call');
+  if(call){ try{ f.contentWindow.eval(call); }catch(e){ document.title='ERR '+e.message; } }
+};
+</script></body></html>

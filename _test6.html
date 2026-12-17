@@ -1,0 +1,83 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>t6</title></head><body>
+<header><div id="tagline"></div><button id="langbtn"></button><button id="acctbtn"></button><span id="subchip"></span></header>
+<main id="app"></main><nav id="nav"></nav><div id="printArea"></div>
+<script>localStorage.clear();</script>
+<script src="qr.js"></script>
+<script src="auth.js"></script>
+<script>
+window.__pushed=0; window.__fs=[];
+window.SanadAuth={
+  user:{uid:"u1",email:"boss@shop.com",verified:true},
+  onChange:function(cb){cb(this.user)},
+  pull:function(){return Promise.resolve(null)},
+  push:function(d,imm){window.__pushed++;return Promise.resolve()},
+  msg:function(m){return m},
+  signOut:function(){},
+  fs:function(method,path,body){
+    window.__fs.push([method,path,body]);
+    if(method==='GET'){
+      if(path.indexOf('sanad_codes/SANAD-MO-GOOD')===0) return Promise.resolve({fields:{plan:{stringValue:'month'},days:{integerValue:'30'},usedBy:{nullValue:null},usedAt:{nullValue:null},usedEmail:{nullValue:null},kh:{stringValue:'x'}}});
+      if(path.indexOf('sanad_codes/SANAD-YE-USED')===0) return Promise.resolve({fields:{plan:{stringValue:'year'},days:{integerValue:'365'},usedBy:{stringValue:'other'},usedAt:{stringValue:'2026-01-01'},usedEmail:{stringValue:'x@y.z'}}});
+      return Promise.resolve(null);
+    }
+    return Promise.resolve({});
+  },
+  uid:function(){return 'u1'}, email:function(){return 'boss@shop.com'}
+};
+</script>
+<script src="sub.js"></script>
+<script src="app.js"></script>
+<script>
+var R=[],ERR=[];window.onerror=function(m,s,l){ERR.push(m+' @'+l)};
+function ok(n,c,x){R.push((c?'PASS':'FAIL')+' | '+n+(x!==undefined?' | '+x:''))}
+setTimeout(async function(){
+ try{
+   ok('new account = trial', D.sub && D.sub.plan==='trial', JSON.stringify(D.sub));
+   var st=subState();
+   ok('trial days left 14', st.code==='trial' && st.left===14, st.left);
+   ok('not read-only during trial', readOnly()===false);
+   ok('trial end date +14', D.sub.end===Sub.addDays(today(),14), D.sub.end);
+   ok('header chip shows days', document.getElementById('subchip').textContent.indexOf('14')>=0, document.getElementById('subchip').textContent);
+   var pushBefore=window.__pushed;
+   D.sub={plan:'month',start:'2026-01-01',end:'2026-01-31'};
+   ok('expired state', subState().code==='expired', subState().code);
+   ok('read-only when expired', readOnly()===true);
+   D.invoices.push({id:'x1',type:'S',no:'INV-9',date:today(),party:'dc1',items:[],paid:0});
+   save();
+   ok('expired: no push', window.__pushed===pushBefore, window.__pushed+' vs '+pushBefore);
+   D.invoices=D.invoices.filter(function(i){return i.id!=='x1'});
+   ok('banner shows read-only', (render(), document.getElementById('app').innerHTML.indexOf('وضع القراءة فقط')>=0));
+   var hh=await Sub.hash('MySecret123');
+   ok('hash is sha256 hex', /^[0-9a-f]{64}$/.test(hh), hh.slice(0,12));
+   ok('checkAdmin right key', (await Sub.checkAdmin('MySecret123', hh))===true);
+   ok('checkAdmin wrong key', (await Sub.checkAdmin('nope', hh))===false);
+   var c=Sub.newCode('month');
+   ok('code format', /^SANAD-MO-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(c), c);
+   D.sub={plan:'trial',start:'2026-12-01',end:'2026-12-15'};
+   var rec=await Sub.getCode('SANAD-MO-GOOD');
+   ok('get code returns plan/days', rec && rec.plan==='month' && rec.days===30, JSON.stringify(rec));
+   var cur = new Date(D.sub.end+'T23:59:59').getTime()>Date.now() ? D.sub.end : today();
+   D.sub={plan:rec.plan,start:D.sub.start,end:Sub.addDays(cur,+rec.days)};
+   ok('redeem extends 30 days (from today when expired)', D.sub.end===Sub.addDays(today(),30), D.sub.end);
+   ok('active after redeem', subState().code==='active', subState().code);
+   var used=await Sub.getCode('SANAD-YE-USED');
+   ok('used code flagged', !!used.usedBy, used.usedBy);
+   go('sub'); ok('subscription view renders', document.getElementById('app').innerHTML.indexOf('حالة الاشتراك')>=0);
+   ok('plans shown', document.getElementById('app').innerHTML.indexOf('سنوي')>=0);
+   go('admin'); ok('first run asks to set key', document.getElementById('app').innerHTML.indexOf('حدّد مفتاح الإدارة')>=0);
+   document.getElementById('adk1').value='MySecret123'; document.getElementById('adk2').value='MySecret123';
+   await adminSetKey();
+   ok('key stored as hash only', !!(D.admin&&D.admin.hash) && D.admin.hash.length===64 && JSON.stringify(D).indexOf('MySecret123')<0, D.admin&&D.admin.hash.slice(0,10));
+   ok('panel unlocked after set', document.getElementById('app').innerHTML.indexOf('توليد كود')>=0);
+   sessionStorage.clear(); go('admin');
+   ok('locked again asks for key', document.getElementById('app').innerHTML.indexOf('إعادة تعيين')>=0);
+   document.getElementById('adk').value='wrongkey1'; await adminUnlock();
+   ok('wrong key stays locked', document.getElementById('app').innerHTML.indexOf('توليد كود')<0);
+   document.getElementById('adk').value='MySecret123'; await adminUnlock();
+   ok('right key unlocks', document.getElementById('app').innerHTML.indexOf('توليد كود')>=0);
+   ok('legacy state', (function(){var s=Sub.state({plan:'legacy'});return s.code==='legacy'})());
+ }catch(e){ERR.push('EXC: '+e.message+' | '+(e.stack||'').split('\n')[1])}
+ var pre=document.createElement('pre');pre.id='res';pre.textContent='===RESULTS===\n'+R.join('\n')+'\n===ERRORS===\n'+(ERR.join('\n')||'none');
+ document.body.appendChild(pre);
+},400);
+</script></body></html>

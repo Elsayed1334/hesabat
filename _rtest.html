@@ -1,0 +1,90 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>rtest</title></head><body>
+<header><div id="tagline"></div><button id="langbtn"></button></header>
+<main id="app"></main><nav id="nav"></nav><div id="printArea"></div>
+<script src="qr.js"></script>
+<script src="app.js"></script>
+<script>
+var R=[],ERR=[];
+window.onerror=function(m,s,l){ERR.push(m+' @'+l)};
+function ok(n,c,e){R.push((c?'PASS':'FAIL')+' | '+n+(e!==undefined?' | '+e:''))}
+var ALERTS=[];
+try{
+  window.alert=function(m){ALERTS.push(m)};
+  D=normalize({co:{name:'مؤسسة النخيل',cur:'SAR',vatRate:0.15,payMethods:['نقدي','تحويل','آجل']},
+    products:[{id:'p1',code:'A1',name:'كرتون A4',unit:'قطعة',buy:10,sell:20,open:100,openCost:10,reorder:5,vatr:0.15,openDate:today()}],
+    clients:[{id:'c1',name:'شركة الأفق'}],suppliers:[{id:'s1',name:'مورد أ'}],
+    invoices:[],expenses:[],adj:[],payments:[],payrolls:[],employees:[],advances:[],transfers:[],quotes:[],seq:{S:0,P:0,Q:0}});
+
+  // فاتورة بيع 5 × 20
+  newInv('S'); draft.party='c1'; draft.items=[{d:'كرتون A4',pid:'p1',q:5,p:20,vat:0.15,wh:defWh(),f:1}]; saveInv();
+  var inv=D.invoices[0];
+  ok('sale stock 95', stockMap()['p1'].qty===95, stockMap()['p1'].qty);
+  ok('sale total 115', tot(inv).total===115, tot(inv).total);
+
+  // مرتجع بيع 2 × 20 من الفاتورة
+  retFromInv(inv.id);
+  ok('prefill type SR', draft.type==='SR');
+  ok('prefill party', draft.party==='c1');
+  ok('prefill invNo', draft.invNo==='INV-0001', draft.invNo);
+  ok('prefill items', draft.items.length===1 && n(draft.items[0].q)===5, JSON.stringify(draft.items.map(function(x){return x.q})));
+  draft.items[0].q=2;
+  ok('return totals 40/6/46', (function(){var T=retTot(draft);return T.sub===40&&T.vat===6&&T.total===46})(), JSON.stringify(retTot(draft)));
+  saveReturn();
+  ok('return saved', D.returns.length===1 && D.returns[0].no==='SR-0001', D.returns[0]&&D.returns[0].no);
+  ok('stock back to 97', stockMap()['p1'].qty===97, stockMap()['p1'].qty);
+
+  // القيود
+  var E=entries(null,today());
+  var rv=E.filter(function(e){return e.ref==='SR-0001'})[0];
+  ok('sr entry exists', !!rv);
+  ok('sr entry dr sales 40', rv && rv.lines.some(function(l){return l.acc==='4000'&&n(l.dr)===40}));
+  ok('sr entry dr vat 6', rv && rv.lines.some(function(l){return l.acc==='2100'&&n(l.dr)===6}));
+  ok('sr entry cr receivable 46', rv && rv.lines.some(function(l){return l.acc==='1100'&&n(l.cr)===46}));
+  var costE=E.filter(function(e){return e.ref==='SR-0001' && e.desc.indexOf('تكلفة')>=0})[0];
+  ok('sr cost entry back to inventory', costE && costE.lines.some(function(l){return l.acc==='1200'&&n(l.dr)>0}));
+  var T=tb(today());
+  ok('tb balanced', Math.abs(T.dr-T.cr)<0.01, T.dr+'/'+T.cr);
+
+  // رصيد العميل = 115 - 46
+  party('clients');
+  var h=document.getElementById('app').innerHTML;
+  ok('client balance 69', h.indexOf('69.00')>=0, h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,200));
+
+  // مرتجع شراء
+  newInv('P'); draft.party='s1'; draft.items=[{d:'كرتون A4',pid:'p1',q:10,p:10,vat:0.15,wh:defWh(),f:1}]; saveInv();
+  ok('after purchase stock 107', stockMap()['p1'].qty===107, stockMap()['p1'].qty);
+  newReturn('PR'); draft.party='s1'; draft.items=[{d:'كرتون A4',pid:'p1',q:3,p:10,vat:0.15,f:1}]; saveReturn();
+  ok('pr saved', D.returns.length===2 && D.returns[1].no==='PR-0001', D.returns[1]&&D.returns[1].no);
+  ok('after pr stock 104', stockMap()['p1'].qty===104, stockMap()['p1'].qty);
+  var T2=tb(today());
+  ok('tb balanced after pr', Math.abs(T2.dr-T2.cr)<0.01, T2.dr+'/'+T2.cr);
+  var prE=entries(null,today()).filter(function(e){return e.ref==='PR-0001'})[0];
+  ok('pr entry dr payable 34.5', prE && prE.lines.some(function(l){return l.acc==='2000'&&n(l.dr)===34.5}), prE&&JSON.stringify(prE.lines));
+
+  // مستند
+  var doc=returnDoc(D.returns[0],'A4');
+  ok('doc title', doc.indexOf('مرتجع بيع')>=0);
+  ok('doc number', doc.indexOf('SR-0001')>=0);
+  ok('doc totals', doc.indexOf('46.00')>=0);
+  ok('doc footer', doc.indexOf('صدر بواسطة سند')>=0);
+  printReturn(D.returns[0].id,'A5');
+  ok('printReturn works', document.getElementById('printArea').innerHTML.indexOf('SR-0001')>=0);
+
+  // تعديل لا يغيّر الرقم + حذف
+  editReturn(D.returns[0].id); draft.reason='تالف'; saveReturn();
+  ok('edit keeps no', D.returns[0].no==='SR-0001' && D.returns[0].reason==='تالف');
+  window.confirm=function(){return true};
+  draft=JSON.parse(JSON.stringify(D.returns[1])); draft.edit=1; delReturn();
+  ok('delete return', D.returns.length===1);
+  ok('stock back after delete', stockMap()['p1'].qty===107, stockMap()['p1'].qty);
+
+  // الشاشات
+  returnsView('SR'); ok('returns list', document.getElementById('app').innerHTML.indexOf('SR-0001')>=0);
+  newReturn('SR'); ok('return form renders', document.getElementById('app').innerHTML.indexOf('رقم المرتجع')>=0);
+  invList('S'); ok('sales has returns button', document.getElementById('app').innerHTML.indexOf('returnsView')>=0);
+  ok('seq independent', D.seq.SR===1 && D.seq.PR===1, JSON.stringify(D.seq));
+}catch(e){ ERR.push('EXCEPTION: '+e.message+' | '+(e.stack||'').split('\n')[1]); }
+var pre=document.createElement('pre'); pre.id='res';
+pre.textContent='===RESULTS===\n'+R.join('\n')+'\n===ERRORS===\n'+(ERR.join('\n')||'none')+'\n===END===';
+document.body.appendChild(pre);
+</script></body></html>
