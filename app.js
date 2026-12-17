@@ -1475,6 +1475,11 @@ function invForm() {
       (d.type === 'P' && d.party ? '<button class="btn s sm" style="margin-bottom:6px" onclick="copyLastPurch()">' + (lang === 'ar' ? 'نسخ بنود آخر فاتورة من نفس المورد' : 'Copy lines from this supplier\'s last bill') + '</button>' : '') +
       '<div class="grid"><div><label>' + t(d.type === 'Q' ? 'quoteNo' : 'no') + '</label><input value="' + esc(d.no) + '" placeholder="' + t('noAuto') + '" onchange="draft.no=this.value"></div>' +
       '<div><label>' + t('date') + '</label><input type="date" value="' + d.date + '" onchange="draft.date=this.value"></div></div>' +
+      '<div class="grid"><div><label>' + (lang === 'ar' ? 'العملة' : 'Currency') + '</label><select onchange="draft.cur=this.value;invForm()">' +
+        ['SAR', 'USD', 'EUR', 'AED', 'KWD', 'EGP', 'GBP'].map(function (c) { return '<option value="' + c + '"' + (((d.cur || baseCur()) === c) ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
+        '<div><label>' + (lang === 'ar' ? 'سعر الصرف للعملة الأساسية' : 'Rate to base currency') + '</label>' +
+        '<input type="number" step="any" inputmode="decimal" value="' + (d.cur && d.cur !== baseCur() ? (d.fx || '') : '') + '"' + (d.cur && d.cur !== baseCur() ? '' : ' disabled') + ' onchange="draft.fx=this.value;invForm()"></div></div>' +
+        (d.cur && d.cur !== baseCur() ? '<div class="hint" style="margin-top:4px">' + (lang === 'ar' ? 'الإجمالي بالعملة الأساسية: ' : 'Total in base currency: ') + f(n(T.total * (n(d.fx) > 0 ? n(d.fx) : 1))) + ' ' + esc(baseCur()) + '</div>' : '') +
       ((D.costCenters || []).length ? '<label>' + t('cc') + '</label><select onchange="draft.cc=this.value">' + ccOptions(d.cc) + '</select>' : '') +
       (d.type === 'Q' ? '<label>' + t('validUntil') + '</label><input type="date" value="' + (d.valid || '') + '" onchange="draft.valid=this.value">' : '') +
       (D.branches.length > 1 ? '<label>' + t('branch') + '</label><select onchange="draft.branch=this.value">' + D.branches.map(function (b) { return '<option value="' + b.id + '"' + (b.id === (d.branch || D.co.branch) ? ' selected' : '') + '>' + esc(lang === 'ar' ? b.name : (b.nameEn || b.name)) + '</option>'; }).join('') + '</select>' : '') +
@@ -1648,6 +1653,7 @@ function saveInv() {
   }
   if (!d.party) return alert(t('needParty'));
   if (!d.items.length || d.items.some(function (x) { return !x.d && !n(x.p); })) return alert(t('needItems'));
+  if (d.cur && d.cur !== baseCur() && !(n(d.fx) > 0)) return alert(lang === 'ar' ? 'أدخل سعر الصرف للعملة الأجنبية قبل الحفظ' : 'Enter the exchange rate before saving');
   if (!d.no) { d.no = (d.type === 'S' ? 'INV-' : 'BILL-') + String(++D.seq[d.type]).padStart(4, '0'); }
   if (!d.ts) d.ts = nowISO();
   d.paid = n(d.paid);
@@ -1737,7 +1743,9 @@ function invDoc(inv, size) {
     '<div class="foot"><table class="tot">' +
     '<tr><td>' + t('subtotal') + '</td><td>' + f(T.sub) + '</td></tr>' +
     '<tr><td>' + t('vat') + '</td><td>' + f(T.vat) + '</td></tr>' +
-    '<tr class="grand"><td>' + t('total') + '</td><td>' + f(T.total) + ' ' + esc(cur()) + '</td></tr>' +
+    '<tr class="grand"><td>' + t('total') + '</td><td>' + f(T.total) + ' ' + esc(curLabel(inv)) + '</td></tr>' +
+    (fxOf(inv) !== 1 ? '<tr><td>' + (lang === 'ar' ? 'سعر الصرف' : 'Exchange rate') + '</td><td>' + f(fxOf(inv)) + ' ' + esc(baseCur()) + '</td></tr>' +
+      '<tr><td>' + (lang === 'ar' ? 'الإجمالي بالعملة الأساسية' : 'Total in base currency') + '</td><td>' + f(n(T.total * fxOf(inv))) + ' ' + esc(baseCur()) + '</td></tr>' : '') +
     (inv.type === 'Q' ? '' : '<tr><td>' + t('payM') + '</td><td>' + esc(inv.pm || '') + '</td></tr>' +
       '<tr><td>' + t('paid') + '</td><td>' + f(pay) + '</td></tr>' +
       '<tr><td>' + t('remaining') + '</td><td>' + f(rem) + '</td></tr>') + '</table>' +
@@ -2835,6 +2843,14 @@ function cashAcc(method) {
   return '1010';
 }
 function isCredit(method) { return /آجل|اجل|credit|on account/i.test(String(method || '')); }
+function baseCur() { return (D.co && D.co.cur) || 'SAR'; }
+function fxOf(i) {
+  var c = i && i.cur;
+  if (!c || c === baseCur()) return 1;
+  var r = n(i.fx);
+  return r > 0 ? r : 1;
+}
+function curLabel(i) { return (i && i.cur && i.cur !== baseCur()) ? i.cur : baseCur(); }
 function entries(from, to) {
   var out = [], calc = stockCalc();
   function push(date, ref, desc, lines, cc) {
@@ -2850,17 +2866,18 @@ function entries(from, to) {
   });
   D.invoices.forEach(function (i) {
     var T = tot(i), key = i.type === 'S' ? 'clients' : 'suppliers', who = partyName(key, i.party);
+    var X = fxOf(i);                      /* العملة الأجنبية بتترحّل بالعملة الوظيفية بسعر يوم الفاتورة (IAS 21) */
     if (i.type === 'S') {
-      push(i.date, i.no, t('saleInv') + ' — ' + who, [{ acc: '1100', dr: T.total }, { acc: '4000', cr: T.sub }, { acc: '2100', cr: T.vat }], i.cc);
+      push(i.date, i.no, t('saleInv') + ' — ' + who, [{ acc: '1100', dr: n(T.total * X) }, { acc: '4000', cr: n(T.sub * X) }, { acc: '2100', cr: n(T.vat * X) }], i.cc);
       var cost = 0;
       (i.items || []).forEach(function (it, idx) { cost += n(calc.cost[i.id + '|' + idx] || 0); });
       cost = n(cost);
       if (cost) push(i.date, i.no, t('cost') + ' — ' + i.no, [{ acc: '5000', dr: cost }, { acc: '1200', cr: cost }], i.cc);
     } else {
-      push(i.date, i.no, t('purchInv') + ' — ' + who, [{ acc: '1200', dr: T.sub }, { acc: '2110', dr: T.vat }, { acc: '2000', cr: T.total }], i.cc);
+      push(i.date, i.no, t('purchInv') + ' — ' + who, [{ acc: '1200', dr: n(T.sub * X) }, { acc: '2110', dr: n(T.vat * X) }, { acc: '2000', cr: n(T.total * X) }], i.cc);
     }
     // المدفوع على الفاتورة نفسها: بينزل على الخزنة/البنك حسب طريقة الدفع
-    var pd = n(i.paid || 0);
+    var pd = n(n(i.paid || 0) * X);
     if (pd > 0) {
       var ca = cashAcc(i.pm);
       if (i.type === 'S') push(i.date, i.no, t('paid') + ' — ' + (i.pm || '') + ' — ' + who, [{ acc: ca, dr: pd }, { acc: '1100', cr: pd }], i.cc);
@@ -3005,10 +3022,60 @@ function plCash(from, to) {
 
 /* ---------- accounting UI ---------- */
 var accSub = 'tb';
+var FXR = {};                       /* أسعار الإقفال اللي بيدخلها المستخدم لكل عملة */
+function fxGroups() {
+  var g = {};
+  (D.invoices || []).forEach(function (i) {
+    var X = fxOf(i);
+    if (X === 1) return;
+    var rem = remOf(i);
+    if (!(rem > 0.004)) return;
+    var k = i.cur + '|' + i.type + '|' + i.party;
+    if (!g[k]) g[k] = { cur: i.cur, type: i.type, party: i.party, f: 0, b: 0, X: X };
+    g[k].f = n(g[k].f + rem);
+    g[k].b = n(g[k].b + rem * X);
+  });
+  return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return b.b - a.b; });
+}
+function fxPostAsk() {
+  if (!confirm(lang === 'ar' ? 'تسجيل قيد فروق العملة؟' : 'Post the FX entry?')) return;
+  fxRevalue(true);
+}
+function fxRevalue(apply) {
+  var G = fxGroups(), lines = [], byCur = {};
+  G.forEach(function (x) {
+    var R = n(FXR[x.cur]);
+    if (!(R > 0)) return;
+    var nb = n(x.f * R), diff = n(nb - x.b);
+    if (Math.abs(diff) < 0.01) return;
+    var isRecv = x.type === 'S';
+    if (isRecv) {
+      if (diff > 0) { lines.push({ acc: '1100', dr: diff }); lines.push({ acc: '4950', cr: diff }); }
+      else { lines.push({ acc: '6900', dr: -diff }); lines.push({ acc: '1100', cr: -diff }); }
+    } else {
+      if (diff > 0) { lines.push({ acc: '6900', dr: diff }); lines.push({ acc: '2000', cr: diff }); }
+      else { lines.push({ acc: '2000', dr: -diff }); lines.push({ acc: '4950', cr: -diff }); }
+    }
+    byCur[x.cur] = n((byCur[x.cur] || 0) + diff);
+  });
+  if (!apply || !lines.length) return { lines: lines, byCur: byCur };
+  ACC['6900'] = ACC['6900'] || { ar: 'خسائر فروق عملة', en: 'FX loss', t: 'exp' };
+  ACC['4950'] = ACC['4950'] || { ar: 'أرباح فروق عملة', en: 'FX gain', t: 'rev' };
+  D.seq.JV = (D.seq.JV || 0) + 1;
+  D.journals.push({
+    id: uid(), no: 'JV-' + String(D.seq.JV).padStart(4, '0'), date: today(), ts: nowISO(),
+    desc: (lang === 'ar' ? 'إعادة تقييم أرصدة عملات: ' : 'FX revaluation: ') + Object.keys(byCur).join(', '),
+    lines: lines
+  });
+  save();
+  if (window.Roles) Roles.log(lang === 'ar' ? 'فروق عملة' : 'FX revaluation', Object.keys(byCur).join(', '));
+  accView('fx');
+  toast(lang === 'ar' ? 'اتسجل قيد فروق العملة' : 'FX revaluation posted');
+}
 function accView(sub) {
   if (sub) accSub = sub;
   var P = per();
-  var tabsHtml = [['tb', t('trialBal')], ['is', t('income')], ['bs', t('balanceSheet')], ['cf', t('cashFlow')], ['jv', t('journal')], ['led', t('ledger')], ['cc', t('costCenters')], ['vat', t('vatMonth')]]
+  var tabsHtml = [['tb', t('trialBal')], ['is', t('income')], ['bs', t('balanceSheet')], ['cf', t('cashFlow')], ['jv', t('journal')], ['led', t('ledger')], ['cc', t('costCenters')], ['vat', t('vatMonth')], ['fx', lang === 'ar' ? 'فروق العملة' : 'FX revaluation']]
     .map(function (x) { return '<button class="chip ' + (accSub === x[0] ? 'on' : '') + '" onclick="accView(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join(' ');
   var body = '';
   if (accSub === 'tb') {
@@ -3094,6 +3161,38 @@ function accView(sub) {
           return '<tr><td>' + esc(r.name) + '</td><td class="amt">' + (r.rev ? f(r.rev) : '') + '</td><td class="amt">' + (r.exp ? f(r.exp) : '') + '</td><td class="amt ' + (r.net >= 0 ? 'pos' : 'neg') + '">' + f(r.net) + '</td></tr>';
         }).join('') || '<tr><td colspan="4" class="empty">' + t('noData') + '</td></tr>') +
       '</table></div><div class="hint">' + t('ccHint') + '</div></div>';
+  } else if (accSub === 'fx') {
+    ACC['6900'] = ACC['6900'] || { ar: 'خسائر فروق عملة', en: 'FX loss', t: 'exp' };
+    ACC['4950'] = ACC['4950'] || { ar: 'أرباح فروق عملة', en: 'FX gain', t: 'rev' };
+    var G = fxGroups();
+    if (!G.length) {
+      body = '<div class="card"><div class="empty">' + (lang === 'ar'
+        ? 'مفيش أرصدة مفتوحة بعملة أجنبية. سوّ فاتورة بعملة غير ' + baseCur() + ' الأول.'
+        : 'No open foreign currency balances yet.') + '</div></div>';
+    } else {
+      var curs = [];
+      G.forEach(function (x) { if (curs.indexOf(x.cur) < 0) curs.push(x.cur); });
+      var prev = fxRevalue(false);
+      body = '<div class="card"><h3>' + (lang === 'ar' ? 'إعادة تقييم أرصدة العملات' : 'FX revaluation') + '</h3>' +
+        '<div class="hint">' + (lang === 'ar'
+          ? 'الأرصدة المفتوحة بالعملة الأجنبية بتتقاس بسعر الإقفال في نهاية الفترة (IAS 21)، والفرق بيروح ربح أو خسارة فروق عملة.'
+          : 'Open foreign balances are retranslated at the closing rate (IAS 21); the difference goes to FX gain or loss.') + '</div>' +
+        '<div class="grid" style="margin-top:8px">' + curs.map(function (c) {
+          return '<div><label>' + esc(c) + ' — ' + (lang === 'ar' ? 'سعر الإقفال' : 'Closing rate') + '</label>' +
+            '<input type="number" step="any" inputmode="decimal" value="' + (FXR[c] || '') + '" onchange="FXR[\'' + c + '\']=this.value;accView(\'fx\')"></div>';
+        }).join('') + '</div>' +
+        '<div class="tw" style="margin-top:10px"><table><tr><th>' + (lang === 'ar' ? 'الطرف' : 'Party') + '</th><th>' + (lang === 'ar' ? 'النوع' : 'Type') + '</th><th>' + (lang === 'ar' ? 'العملة' : 'Cur') + '</th><th>' + (lang === 'ar' ? 'المفتوح' : 'Open') + '</th><th>' + (lang === 'ar' ? 'بالعملة الأساسية' : 'In base') + '</th><th>' + (lang === 'ar' ? 'الفرق' : 'Diff') + '</th></tr>' +
+        G.map(function (x) {
+          var R = n(FXR[x.cur]), nb = R > 0 ? n(x.f * R) : null, df = nb === null ? null : n(nb - x.b);
+          return '<tr><td>' + esc(partyName(x.type === 'S' ? 'clients' : 'suppliers', x.party)) + '</td>' +
+            '<td>' + (x.type === 'S' ? (lang === 'ar' ? 'لنا' : 'Recv') : (lang === 'ar' ? 'علينا' : 'Pay')) + '</td>' +
+            '<td>' + esc(x.cur) + '</td><td class="amt">' + f(x.f) + '</td><td class="amt">' + f(x.b) + '</td>' +
+            '<td class="amt" style="color:' + (df === null ? '' : (df >= 0 ? '#0b7a4b' : '#b00020')) + '">' + (df === null ? '—' : f(df)) + '</td></tr>';
+        }).join('') + '</table></div>' +
+        (prev.lines.length ? '<button class="btn" style="margin-top:10px" onclick="fxPostAsk()">' + (lang === 'ar' ? 'تسجيل قيد فروق العملة' : 'Post FX entry') + '</button>'
+          : '<div class="hint" style="margin-top:8px">' + (lang === 'ar' ? 'أدخل سعر الإقفال لكل عملة عشان يظهر الفرق.' : 'Enter a closing rate to see the difference.') + '</div>') +
+        '</div>';
+    }
   } else if (accSub === 'vat') {
     var mo = ui.month || today().slice(0, 7);
     body = vatFormHTML(mo);
