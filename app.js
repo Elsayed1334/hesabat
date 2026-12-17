@@ -331,6 +331,17 @@ async function resolveTenant(u) {
     var c = fsStr(idx, 'company'), r = fsStr(idx, 'role');
     if (c) CID = c;
     if (r) MYROLE = r;
+  } else if (MYEMAIL) {
+    /* مفيش فهرس لسه؟ يمكن المالك ضافه بالإيميل — نشوف دعوة الإيميل ونكتب فهرسنا */
+    var inv = null;
+    try { inv = await SanadAuth.fs('GET', 'sanad_invites/' + encodeURIComponent(MYEMAIL)); } catch (e) {}
+    var ic = fsStr(inv, 'company'), ir = fsStr(inv, 'role');
+    if (ic) {
+      CID = ic; MYROLE = ir || 'accountant';
+      try { await SanadAuth.fs('PATCH', 'sanad_member_index/' + u.uid, { fields: {
+        company: { stringValue: ic }, role: { stringValue: MYROLE },
+        email: { stringValue: MYEMAIL }, since: { stringValue: nowISO() } } }); } catch (e) {}
+    }
   }
   if (window.SanadAuth && SanadAuth.setCompany) SanadAuth.setCompany(CID);
   if (window.Roles && Roles.setServerRole) Roles.setServerRole(MYROLE);
@@ -339,9 +350,10 @@ async function resolveTenant(u) {
 async function ensureOwnerMember(u) {
   if (!CID || CID !== u.uid) return;
   try {
-    var m = await SanadAuth.fs('GET', 'sanad/' + CID + '/members/' + u.uid);
+    var mk = encodeURIComponent(MYEMAIL || u.uid);
+    var m = await SanadAuth.fs('GET', 'sanad/' + CID + '/members/' + mk);
     if (m) return;
-    await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + u.uid, { fields: {
+    await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + mk, { fields: {
       role: { stringValue: 'owner' }, email: { stringValue: MYEMAIL },
       name: { stringValue: (D.co && D.co.name) || '' }, active: { booleanValue: true },
       addedAt: { stringValue: nowISO() } } });
@@ -367,12 +379,14 @@ async function startSession(u) {
   } else {
     var legacy2 = readJSON(LEGACY);
     var migrated = readJSON('sanad-migrated-' + u.uid);
-    if (legacy2 && (legacy2.invoices || legacy2.clients) && !migrated) {
+    var devMig = readJSON('sanad-migrated-device');
+    if (legacy2 && (legacy2.invoices || legacy2.clients) && !migrated && !devMig) {
       D = normalize(legacy2);
       if (!D.sub) D.sub = { plan: 'legacy', start: today(), end: '' };
       try {
         await SanadAuth.push(D, true);
         localStorage.setItem('sanad-migrated-' + u.uid, '1');
+        try { localStorage.setItem('sanad-migrated-device', JSON.stringify({ uid: u.uid, at: nowISO() })); } catch (e) {}
         localStorage.setItem(cacheKey(u.uid), JSON.stringify(D));
         LASTSYNC = 'ok';
       } catch (e) { LASTSYNC = 'err'; }
@@ -3090,6 +3104,11 @@ async function memberAdd() {
     await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + encodeURIComponent(em), { fields: {
       role: { stringValue: rl }, email: { stringValue: em }, name: { stringValue: '' },
       active: { booleanValue: true }, addedAt: { stringValue: nowISO() } } });
+    try {
+      await SanadAuth.fs('PATCH', 'sanad_invites/' + encodeURIComponent(em), { fields: {
+        company: { stringValue: CID }, role: { stringValue: rl },
+        by: { stringValue: MYEMAIL || '' }, addedAt: { stringValue: nowISO() } } });
+    } catch (e) {}
     document.getElementById('mmail').value = '';
     toast(lang === 'ar' ? 'اتضاف' : 'Added');
     MEMBUSY = false; memberLoad();
@@ -3101,6 +3120,7 @@ async function memberDel(id) {
   if (!confirm(lang === 'ar' ? 'أشيل العضو ده؟' : 'Remove this member?')) return;
   try {
     await SanadAuth.fs('DELETE', 'sanad/' + CID + '/members/' + encodeURIComponent(id));
+    try { await SanadAuth.fs('DELETE', 'sanad_invites/' + encodeURIComponent(id)); } catch (e) {}
     toast(lang === 'ar' ? 'اتشال' : 'Removed');
     MEMBUSY = false; memberLoad();
   } catch (e) { alert('ERR ' + e.message); }

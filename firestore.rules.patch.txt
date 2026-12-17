@@ -105,3 +105,12 @@
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, write: if false;
     }
+
+    // ── دعوة عضو بالإيميل: العضو يقرا دعوته بس، والمالك هو اللي يكتبها ──
+    match /sanad_invites/{email} {
+      allow get: if hasEmail() && email == myEmail();
+      allow list: if false;
+      allow create, update: if signedIn() && request.resource.data.company is string
+                            && isOwnerOf(request.resource.data.company);
+      allow delete: if isPlatformAdmin();
+    }
