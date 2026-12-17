@@ -2070,6 +2070,23 @@ function agingRows(type, partyId) {
   });
   return out.sort(function (a, b) { return b.days - a.days; });
 }
+function fxCard(type, id) {
+  var m = {};
+  (D.invoices || []).forEach(function (i) {
+    if (i.type !== type || i.party != id) return;
+    var r = remOf(i); if (!(r > 0.004)) return;
+    var c = curLabel(i);
+    if (!m[c]) m[c] = { f: 0, b: 0 };
+    m[c].f = n(m[c].f + r); m[c].b = n(m[c].b + r * fxOf(i));
+  });
+  var keys = Object.keys(m);
+  if (!keys.length || (keys.length === 1 && keys[0] === baseCur())) return '';
+  var tb = 0;
+  var rows = keys.map(function (c) { tb = n(tb + m[c].b); return '<tr><td>' + esc(c) + '</td><td class="amt">' + f(m[c].f) + '</td><td class="amt">' + f(m[c].b) + '</td></tr>'; }).join('');
+  return '<div class="card"><h3>' + (lang === 'ar' ? 'الأرصدة حسب العملة' : 'Balances by currency') + '</h3><div class="tw"><table><tr><th>' + (lang === 'ar' ? 'العملة' : 'Currency') + '</th><th>' + (lang === 'ar' ? 'المفتوح' : 'Open') + '</th><th>' + (lang === 'ar' ? 'بالعملة الأساسية' : 'In base') + '</th></tr>' +
+    rows + '<tr><td><b>' + (lang === 'ar' ? 'الإجمالي' : 'Total') + '</b></td><td></td><td class="amt"><b>' + f(tb) + ' ' + esc(baseCur()) + '</b></td></tr></table></div>' +
+    '<div class="hint">' + (lang === 'ar' ? 'الأرصدة الأجنبية محوّلة بسعر يوم كل فاتورة — لفروق نهاية الفترة استخدم شاشة فروق العملة في المحاسبة.' : 'Foreign balances converted at each invoice rate; use the FX revaluation screen for period-end differences.') + '</div></div>';
+}
 function statement(kind, id) {
   var p = D[kind].find(function (x) { return x.id == id; }); if (!p) return party(kind);
   var type = kind === 'clients' ? 'S' : 'P', key = kind;
@@ -2098,6 +2115,7 @@ function statement(kind, id) {
     '<button class="btn s sm" onclick="exportStatement(\'' + kind + '\',\'' + id + '\')">' + t('export') + '</button></div></div>' +
     '<div class="card"><h3>' + t('aging') + '</h3><div class="tw"><table><tr><th>' + t('age0') + '</th><th>' + t('age1') + '</th><th>' + t('age2') + '</th><th>' + t('age3') + '</th><th>' + t('totalRem') + '</th></tr>' +
     '<tr><td>' + f(b[0]) + '</td><td>' + f(b[1]) + '</td><td>' + f(b[2]) + '</td><td>' + f(b[3]) + '</td><td><b>' + f(b[0] + b[1] + b[2] + b[3]) + '</b></td></tr></table></div></div>' +
+    fxCard(type, id) +
     '<div class="card"><div class="tw"><table><tr><th>' + t('date') + '</th><th>' + t('ref') + '</th><th>' + t('desc') + '</th><th>' + t('debit') + '</th><th>' + t('credit') + '</th><th>' + t('balance') + '</th></tr>' + (trs || '<tr><td colspan="6" class="empty">' + t('noData') + '</td></tr>') + '</table></div></div>';
 }
 function statementDoc(kind, id) {
