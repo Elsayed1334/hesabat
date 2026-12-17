@@ -2836,7 +2836,7 @@ function p23Cards(P) {
   var qRows = C.map(function (x) {
     return '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.kind) + '</td><td>' + esc(x.no) + '</td><td>' + esc(x.party) + '</td><td class="amt">' + f(x.amt) + '</td><td>' + esc(x.st) + '</td></tr>';
   }).join('');
-  return chartMonthly() + '<div class="card"><h3>' + (ar ? 'ربحية الأصناف' : 'Item profitability') + '</h3><div class="tw"><table>' + tHead +
+  return chartMonthly() + chartExpenses(P) + '<div class="card"><h3>' + (ar ? 'ربحية الأصناف' : 'Item profitability') + '</h3><div class="tw"><table>' + tHead +
     (tRows || '<tr><td colspan="5">' + t('none') + '</td></tr>') + '</table></div>' +
     '<div class="hint">' + (ar ? 'التكلفة من متوسط المخزون المرجّح وقت البيع، والمبالغ بعملة الشركة الأساسية. البنود المكتوبة وصف حر من غير ربط بصنف مش داخلة في التقرير.' : 'Cost uses weighted average stock at time of sale; amounts in base currency. Free-text lines with no item link are not included.') + '</div></div>' +
     '<div class="card"><h3>' + (ar ? 'ربحية العملاء' : 'Customer profitability') + '</h3><div class="tw"><table>' + cHead +
@@ -2985,6 +2985,27 @@ function chartMonthly() {
     '<svg viewBox="0 0 ' + W + ' ' + (H + 18) + '" width="100%" height="' + (H + 18) + '" role="img">' + bars + '</svg>' +
     '<div class="row" style="gap:14px;font-size:12px"><span><b style="color:#0f766e">■</b> ' + (ar ? 'مبيعات' : 'Sales') + '</span><span><b style="color:#f59e0b">■</b> ' + (ar ? 'مشتريات' : 'Purchases') + '</span>' +
     '<span class="hint">' + (ar ? 'بالصافي قبل الضريبة وبعملة الشركة' : 'Net of VAT, in base currency') + '</span></div></div>';
+}
+function chartExpenses(P) {
+  var ar = lang === 'ar', by = {}, tot0 = 0;
+  (D.expenses || []).forEach(function (e) {
+    if (!inPer(P, e.date)) return;
+    var v = n(n(e.amt) * (e.vat ? 1 + vatR() : 1));
+    by[e.cat || '—'] = n((by[e.cat || '—'] || 0) + v);
+    tot0 = n(tot0 + v);
+  });
+  var rows = Object.keys(by).map(function (k) { return { k: k, v: by[k] }; }).sort(function (a, b) { return b.v - a.v; });
+  if (!rows.length) return '';
+  var max = rows[0].v || 1;
+  var bars = rows.slice(0, 8).map(function (r, i) {
+    var w = Math.max(2, Math.round(180 * (r.v / max)));
+    return '<div style="display:flex;align-items:center;gap:8px;margin:4px 0">' +
+      '<span style="flex:0 0 110px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.k) + '</span>' +
+      '<svg width="' + w + '" height="14" viewBox="0 0 ' + w + ' 14"><rect width="' + w + '" height="14" fill="#ef4444" rx="3"></rect></svg>' +
+      '<span style="font-size:12px">' + f(r.v) + '</span></div>';
+  }).join('');
+  return '<div class="card"><h3>' + (ar ? 'المصروفات حسب البند' : 'Expenses by category') + '</h3>' + bars +
+    '<div class="hint">' + (ar ? 'الإجمالي ' : 'Total ') + f(tot0) + ' ' + esc(baseCur()) + '</div></div>';
 }
 /* ---------- settings ---------- */
 async function toggleApprovals(on) {
