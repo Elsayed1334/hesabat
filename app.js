@@ -362,6 +362,7 @@ async function resolveTenant(u) {
   }
   if (window.SanadAuth && SanadAuth.setCompany) SanadAuth.setCompany(CID);
   if (window.Roles && Roles.setServerRole) Roles.setServerRole(MYROLE);
+  try { if (MYROLE === 'owner' && CID === u.uid) coCode(); } catch (e) {}
   /* صلاحيات العضو الدقيقة (لو المالك ظبطها) */
   try {
     var md = await SanadAuth.fs('GET', 'sanad/' + CID + '/members/' + encodeURIComponent(MYEMAIL));
@@ -756,6 +757,31 @@ function render() {
   }
   if (bn) { var ap = $('#app'); if (ap) ap.insertAdjacentHTML('afterbegin', bn); }
   window.scrollTo(0, 0);
+}
+function coCode() {
+  D.co = D.co || {};
+  if (!D.co.code) {
+    var r = '';
+    for (var i = 0; i < 4; i++) r += String(Math.floor(Math.random() * 10));
+    D.co.code = 'SANAD-' + r;
+    try { save(); } catch (e) {}
+  }
+  return D.co.code;
+}
+function coCodeSet(v) {
+  if (MYROLE !== 'owner') return toast(lang === 'ar' ? 'الكود بيتغيّر من المالك بس' : 'Owner only');
+  var c = String(v || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
+  if (c.length < 4) return toast(lang === 'ar' ? 'الكود ٤ حروف على الأقل (حروف إنجليزي وأرقام)' : 'Code: 4+ chars');
+  D.co.code = c;
+  if (window.Roles) Roles.log(lang === 'ar' ? 'كود الشركة' : 'Company code', c);
+  save();
+  toast(lang === 'ar' ? 'اتحفظ كود الشركة: ' + c : 'Company code saved: ' + c);
+  setView();
+}
+function coCopy() {
+  var c = coCode();
+  try { navigator.clipboard.writeText(c); toast(lang === 'ar' ? 'اتنسخ' : 'Copied'); }
+  catch (e) { prompt(lang === 'ar' ? 'انسخ الكود' : 'Copy the code', c); }
 }
 function secT(title) { return '<div style="font-size:12.5px;font-weight:700;color:#5b7186;margin:0 0 6px">' + title + '</div>'; }
 function head(title, extra) {
@@ -2006,6 +2032,10 @@ function setView() {
     '<div class="grid"><div><label>' + t('coCr') + '</label><input id="cc" value="' + esc(c.cr || '') + '"></div>' +
     '<div><label>' + t('coPhone') + '</label><input id="cp" value="' + esc(c.phone || '') + '" inputmode="tel"></div></div>' +
     '<label>' + t('coAddr') + '</label><input id="ca" value="' + esc(c.addr || '') + '">' +
+    (MYROLE === 'owner' ? '<label style="margin-top:10px">' + (lang === 'ar' ? 'كود الشركة (الموظف بيدخل بيه)' : 'Company code (staff use it to sign in)') + '</label>' +
+      '<div class="row"><input id="cocode" dir="ltr" value="' + esc(coCode()) + '" style="flex:1;margin:0">' +
+      '<button class="btn s sm" type="button" onclick="coCopy()">' + (lang === 'ar' ? 'نسخ' : 'Copy') + '</button>' +
+      '<button class="btn s sm" type="button" onclick="coCodeSet(document.getElementById(\'cocode\').value)">' + (lang === 'ar' ? 'حفظ الكود' : 'Save code') + '</button></div>' : '') +
     (MYROLE === 'owner' ? '<label style="margin-top:10px"><input type="checkbox" id="appr"' + (c.approvals ? ' checked' : '') + ' onchange="toggleApprovals(this.checked)"> ' +
       (lang === 'ar' ? 'اعتماد العمليات — فواتير ومصروفات الموظفين تستنى موافقتك قبل ما تتحسب في التقارير' : 'Approvals — staff invoices and expenses wait for your approval') + '</label>' : '') +
     '<div class="grid"><div><label>' + t('currency') + '</label><input id="cu" value="' + esc(c.cur || 'SAR') + '"></div>' +
@@ -3294,6 +3324,7 @@ function accountView() {
     '<div class="card"><b>' + (lang === 'ar' ? 'دخول الموظف' : 'Staff sign-in') + '</b>' +
       '<div class="hint">' + (lang === 'ar' ? 'باسم المستخدم وكلمة السر اللي صاحب العمل اداهم لك — مفيش إيميل.' : 'Use the username and password your employer gave you.') + '</div>' +
       '<label>' + (lang === 'ar' ? 'اسم المستخدم' : 'Username') + '</label><input id="su_user" dir="ltr" autocomplete="username" style="margin-bottom:6px">' +
+      '<label>' + (lang === 'ar' ? 'كود الشركة' : 'Company code') + '</label><input id="su_code" dir="ltr" placeholder="SANAD-0000" autocomplete="off" style="margin-bottom:6px">' +
       '<label>' + (lang === 'ar' ? 'كلمة السر' : 'Password') + '</label><input id="su_pw" type="password" dir="ltr" autocomplete="current-password">' +
       '<div class="row" style="margin-top:8px"><button class="btn" onclick="staffSignIn()">' + (lang === 'ar' ? 'دخول' : 'Sign in') + '</button></div></div>' +
     '<div class="card"><div class="hint">' + t('acctHint') + '</div></div>';
@@ -3624,7 +3655,7 @@ async function staffAdd() {
   if (pw.length < 6) return staffErr(lang === 'ar' ? 'كلمة السر ٦ حروف على الأقل' : 'Password: 6+ characters');
   staffErr('');
   try {
-    var r = await SanadAuth.createStaff(un, pw);
+    var r = await SanadAuth.createStaff(un, pw, coCode());
     var em = String(r.email).toLowerCase();
     await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + encodeURIComponent(em), { fields: {
       role: { stringValue: rl }, email: { stringValue: em }, username: { stringValue: disp }, staffKey: { stringValue: un },
@@ -3648,7 +3679,7 @@ async function staffPwChange(id) {
   if (!oldP) return;
   var newP = await uiPrompt(lang === 'ar' ? 'كلمة السر الجديدة (٦ حروف على الأقل)' : 'New password (6+)');
   if (!newP || newP.length < 6) return toast(lang === 'ar' ? 'كلمة السر قصيرة' : 'Too short');
-  try { await SanadAuth.setStaffPassword(un, oldP, newP); toast(lang === 'ar' ? 'اتغيرت كلمة السر' : 'Password changed'); }
+  try { await SanadAuth.setStaffPassword(un, oldP, newP, coCode()); toast(lang === 'ar' ? 'اتغيرت كلمة السر' : 'Password changed'); }
   catch (e) { toast(lang === 'ar' ? 'كلمة السر الحالية غلط' : 'Wrong current password'); }
 }
 async function staffToggle(id, on) {
@@ -3660,10 +3691,12 @@ async function staffToggle(id, on) {
 }
 async function staffSignIn() {
   var un = SanadAuth.staffKey((document.getElementById('su_user') || {}).value || '');
-  var pw = (document.getElementById('su_pw').value || '').trim();
-  if (!un || !pw) return toast(lang === 'ar' ? 'اكتب اسم المستخدم وكلمة السر' : 'Enter username and password');
-  try { await SanadAuth.signInStaff(un, pw); }
-  catch (e) { toast(lang === 'ar' ? 'اسم المستخدم أو كلمة السر غلط' : 'Wrong username or password'); }
+  var code = ((document.getElementById('su_code') || {}).value || '').trim();
+  var pw = ((document.getElementById('su_pw') || {}).value || '').trim();
+  var msg = lang === 'ar' ? 'بيانات الدخول غلط' : 'Invalid sign-in details';
+  if (!un || !pw || !code) return toast(msg);
+  try { await SanadAuth.signInStaff(un, code, pw); }
+  catch (e) { toast(msg); }
 }
 async function memberLoad() {
   var box = document.getElementById('memlist'); if (!box || MEMBUSY) return;

@@ -280,21 +280,40 @@
     staffKey: function (u) {
       return String(u || '').toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9._-]/g, '');
     },
+    codeKey: function (c) {
+      return String(c || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    },
     staffDisplay: function (u) {
       return String(u || '').trim().replace(/\s+/g, ' ');
     },
-    staffEmail: function (u) {
+    staffEmail: function (u, code) {
+      var k = g.SanadAuth.staffKey(u);
+      var c = g.SanadAuth.codeKey(code);
+      return c ? (k + '@' + c + '.staff.sanad.local') : (k + '@staff.sanad.local');
+    },
+    legacyStaffEmail: function (u) {
       return g.SanadAuth.staffKey(u) + '@staff.sanad.local';
     },
-    async createStaff(username, pw) {
-      var j = await idt('accounts:signUp', { email: g.SanadAuth.staffEmail(username), password: pw, returnSecureToken: true });
+    async createStaff(username, pw, code) {
+      var j = await idt('accounts:signUp', { email: g.SanadAuth.staffEmail(username, code), password: pw, returnSecureToken: true });
       return { uid: j.localId, email: String(j.email || '').toLowerCase() };
     },
-    async signInStaff(username, pw) {
-      return await g.SanadAuth.signIn(g.SanadAuth.staffEmail(username), pw);
+    async signInStaff(username, code, pw) {
+      var mail = g.SanadAuth.staffEmail(username, code);
+      try {
+        return await g.SanadAuth.signIn(mail, pw);
+      } catch (e) {
+        /* حساب قديم اتعمل قبل كود الشركة */
+        var legacy = g.SanadAuth.legacyStaffEmail(username);
+        if (legacy === mail) throw e;
+        return await g.SanadAuth.signIn(legacy, pw);
+      }
     },
-    async setStaffPassword(username, oldPw, newPw) {
-      var j = await idt('accounts:signInWithPassword', { email: g.SanadAuth.staffEmail(username), password: oldPw, returnSecureToken: true });
+    async setStaffPassword(username, oldPw, newPw, code) {
+      var mail = g.SanadAuth.staffEmail(username, code);
+      var j = null;
+      try { j = await idt('accounts:signInWithPassword', { email: mail, password: oldPw, returnSecureToken: true }); }
+      catch (e) { j = await idt('accounts:signInWithPassword', { email: g.SanadAuth.legacyStaffEmail(username), password: oldPw, returnSecureToken: true }); }
       await idt('accounts:update', { idToken: j.idToken, password: newPw, returnSecureToken: true });
       return true;
     },
