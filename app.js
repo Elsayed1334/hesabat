@@ -2454,6 +2454,15 @@ function assetDispose(id) {
   if (window.Roles) Roles.log(ar ? 'استبعاد أصل' : 'Asset disposed', a.name + ' — ' + f(book));
   save(); assetsView();
 }
+function depPostDate(m) {          /* تاريخ القيد: آخر يوم في الشهر، أو النهارده لو الشهر الحالي */
+  try {
+    var y = +String(m).slice(0, 4), mo = +String(m).slice(5, 7);
+    var last = new Date(y, mo, 0).getDate();
+    var end = m + '-' + (last < 10 ? '0' + last : last);
+    var t = today();
+    return end > t ? t : end;
+  } catch (e) { return today(); }
+}
 function postDep() {
   if (window.Roles && !Roles.guard('write')) return;
   var ar = lang === 'ar';
@@ -2471,7 +2480,8 @@ function postDep() {
   });
   if (!cnt) return toast(ar ? 'مفيش إهلاك جديد للشهر ده' : 'Nothing to post for this month');
   D.seq = D.seq || {}; D.seq.JV = n(D.seq.JV) + 1;
-  D.journals.push({ id: uid(), no: 'JV-' + String(D.seq.JV).padStart(4, '0'), date: m + '-28', ts: nowISO(),
+  var depDate = depPostDate(m);
+  D.journals.push({ id: uid(), no: 'JV-' + String(D.seq.JV).padStart(4, '0'), date: depDate, ts: nowISO(),
     desc: (ar ? 'إهلاك شهر ' : 'Depreciation ') + m,
     lines: [{ acc: '6200', dr: n(total), cr: 0 }, { acc: '1310', dr: 0, cr: n(total) }] });
   if (window.Roles) Roles.log(ar ? 'إهلاك' : 'Depreciation', m + ' — ' + f(n(total)));
