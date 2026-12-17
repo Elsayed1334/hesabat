@@ -1682,9 +1682,9 @@ function bDays(a, b) {
 }
 function bestMatch(r) {
   var amount = Math.abs(n(r.amt)), best = null, bestScore = 0;
-  function consider(id, total, date, party) {
+  function consider(id, total, date, party, bonus) {
     if (Math.abs(n(total) - amount) > 0.02) return;
-    var sc = 3;
+    var sc = 3 + (bonus || 0);
     var dd = bDays(r.date, date);
     if (dd <= 3) sc += 3; else if (dd <= 7) sc += 2; else if (dd <= 15) sc += 1;
     var pn = String(party || '').trim();
@@ -1696,7 +1696,7 @@ function bestMatch(r) {
   });
   (D.payments || []).forEach(function (p) {
     var inv = (D.invoices || []).filter(function (x) { return x.id === p.invId; })[0];
-    consider('pay:' + p.id, n(p.amt), p.date, inv ? partyName('clients', inv.party) : '');
+    consider('pay:' + p.id, n(p.amt), p.date, inv ? partyName('clients', inv.party) : '', 1);
   });
   return bestScore >= 3 ? best : null;
 }
