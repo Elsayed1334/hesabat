@@ -2,7 +2,7 @@
    ملاحظة صريحة: الحماية هنا على العميل (من غير سيرفر)، فهي تمنع الغلط العادي
    مش القرصنة المتعمدة — أي مستخدم يقدر تقنيًا يعدّل وثيقته. */
 (function (g) {
-  var TRIAL_DAYS = 7;
+  var TRIAL_DAYS = 14;
   // مفيش مفتاح إدارة ثابت في الكود: المستخدم بيحدّده أول مرة، وبنخزن الهاش بس.
   /* الأسعار: باقة المؤسسين لأول ٢٠ عميل مفعّل، وبعدها السعر العادي.
      العدّاد بيقرا sanad_stats/global (عام للقراءة) وبيزيد مرة مع كل كود تفعيل. */
@@ -13,7 +13,7 @@
   var PLANS = [
     { id: 'free', ar: 'ضيف (مجاني)', en: 'Guest (free)', price: 0, priceF: 0, days: 0,
       arF: ['تجرّب البرنامج كله', 'بيانات تجريبية في الذاكرة', 'مفيش حفظ — بتتصفّر مع إعادة التحميل'], enF: ['Try the whole app', 'Demo data in memory', 'Nothing is saved — resets on reload'] },
-    { id: 'month', ar: 'شهري', en: 'Monthly', price: 79, priceF: 49, days: 30,
+    { id: 'month', ar: 'شهري', en: 'Monthly', price: 99, priceF: 99, days: 30,
       arF: ['شركة كاملة على حسابك', 'حفظ ومزامنة على كل الأجهزة', 'فواتير ومخزون وتقارير وضريبة', 'دعم على واتساب'], enF: ['Full company on your account', 'Saved and synced on all devices', 'Invoices, inventory, reports, VAT', 'WhatsApp support'] },
     { id: 'year', ar: 'سنوي', en: 'Yearly', price: 699, priceF: 399, days: 365,
       arF: ['كل اللي في الشهري', 'وفّر ٢٦٪ مقارنة بالشهري (٣٢٪ بسعر المؤسسين)', 'أولوية في الدعم'], enF: ['Everything in Monthly', 'Save 26% vs monthly (32% at the founding price)', 'Priority support'] }

@@ -678,11 +678,16 @@ function render() {
     if (!window.__rolesInit) { window.__rolesInit = 1; Roles.restore(); }
     if (!Roles.canTab(tab)) { Roles.deny(); return; }
   }
-  if (MODE === 'account' && subState().code === 'expired' && !window.__browseExpired && ['home', 'sales', 'purch', 'stock', 'exp', 'cl', 'su', 'acc', 'pay', 'rep', 'pos'].indexOf(tab) >= 0) { expiredScreen(); return; }
-  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: function () { if (IS_OWNER) return companiesView(); adminView(); }, rep: repView, set: setView, team: function () { teamView(); } }[tab];
+  // الفترة خلصت؟ مفيش قفل للبيانات — بس شريط تحذير والكتابة مقفولة
+  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: function () { if (IS_OWNER) return companiesView(); adminView(); }, subscribe: subscribeView, rep: repView, set: setView, team: function () { teamView(); } }[tab];
   if (v) v();
   if (!window.__recRan) { window.__recRan = 1; setTimeout(function () { try { runRecurring(false); } catch (e) {} }, 400); }
   var bn = bannerHTML();
+  if (MODE === 'account' && subState().code === 'expired') {
+    bn = (bn || '') + '<div class="card" style="border-color:#f0d79a;background:#fffdf7;margin-bottom:8px"><div class="row between"><div><b>' + (lang === 'ar' ? 'الفترة التجريبية خلصت — الحساب في وضع قراءة' : 'Trial ended — read-only') + '</b>' +
+      '<div class="hint">' + (lang === 'ar' ? 'بياناتك كلها موجودة ومتاحة. للكتابة تاني فعّل الاشتراك.' : 'All your data is here. Subscribe to write again.') + '</div></div>' +
+      '<button class="btn sm" onclick="go(\'subscribe\')">' + (lang === 'ar' ? 'اشترك' : 'Subscribe') + '</button></div></div>';
+  }
   if (bn) { var ap = $('#app'); if (ap) ap.insertAdjacentHTML('afterbegin', bn); }
   window.scrollTo(0, 0);
 }
@@ -1555,7 +1560,9 @@ function setView() {
     '<label class="btn s sm" style="margin:0">' + t('logoUp') + '<input type="file" accept="image/*" style="display:none" onchange="upLogo(this.files[0])"></label>' +
     (c.logo ? ' <button class="btn d" onclick="D.co.logo=\'\';save();setView()">' + t('removeLogo') + '</button>' : '') + '</div>' +
     '<div class="card"><div class="row between"><div><b>' + (lang === 'ar' ? 'نسخة احتياطية' : 'Backup') + '</b><div class="hint">' + (lang === 'ar' ? 'تنزيل كل بيانات الشركة كملف JSON على جهازك.' : 'Download all company data as JSON.') + '</div></div><button class="btn s sm" onclick="exportMine()">' + (lang === 'ar' ? 'تصدير JSON' : 'Export JSON') + '</button></div></div>' +
-    '<div class="card"><div class="row between"><div><b>' + t('sub') + '</b><div class="hint">' + subLabel(subState()) + '</div></div><button class="btn s sm" onclick="go(\'sub\')">' + t('subStatus') + '</button></div></div>' +
+    '<div class="card"><div class="row between"><div><b>' + t('sub') + '</b><div class="hint">' + subLabel(subState()) + (subState().end ? ' · ' + t('endsOn') + ': ' + esc(subState().end) : '') + '</div></div>' +
+      '<div class="row" style="gap:6px"><button class="btn sm" onclick="go(\'subscribe\')">' + (lang === 'ar' ? 'اشترك' : 'Subscribe') + '</button>' +
+      '<button class="btn s sm" onclick="go(\'sub\')">' + t('subStatus') + '</button></div></div></div>' +
     '<div class="card"><h3>' + t('branches') + '</h3>' +
     D.branches.map(function (b) {
       return '<div class="row between" style="margin-bottom:6px"><input style="flex:1;margin:0" value="' + esc(b.name) + '" onchange="renBranch(\'' + b.id + '\',this.value)">' +
@@ -2772,7 +2779,7 @@ async function trialSignup() {
     if (u) {
       D = demoSeed();
       D.co.name = (lang === 'ar' ? 'شركة تجريبية — ' : 'Trial company — ') + mail.split('@')[0];
-      D.sub = { plan: 'trial', start: today(), end: Sub.addDays(today(), 7) };
+      D.sub = { plan: 'trial', start: today(), end: Sub.addDays(today(), (window.Sub && Sub.TRIAL_DAYS) || 14) };
       await SanadAuth.push(D, true);
       try {
         await SanadAuth.fs('PATCH', 'sanad_trials/' + u.uid, { fields: {
@@ -2782,7 +2789,7 @@ async function trialSignup() {
       } catch (e) {}
       MODE = 'account';
       await loadLic();
-      alert(lang === 'ar' ? 'حسابك التجريبي جاهز — ٧ أيام بكل المزايا وبيانات جاهزة. (لو الإيميل محتاج تأكيد، أكّده من الرسالة اللي هتوصلك.)' : 'Your trial is ready — 7 days, all features, sample data.');
+      alert(lang === 'ar' ? 'حسابك التجريبي جاهز — ١٤ يوم بكل المزايا بدون بطاقة. (لو الإيميل محتاج تأكيد، أكّده من الرسالة اللي هتوصلك.)' : 'Your trial is ready — 14 days, all features, no card.');
       go('home');
       return;
     }
@@ -2810,8 +2817,13 @@ function accountView() {
     '<label>' + t('password') + '</label><input id="au_pw" type="password" dir="ltr" autocomplete="' + (up ? 'new-password' : 'current-password') + '">' +
     '<div id="au_msg" class="hint" style="min-height:18px"></div>' +
     '<div class="row"><button class="btn" id="au_go">' + t(up ? 'signUp' : 'signIn') + '</button>' +
-    '<button class="btn g" id="au_trial" onclick="trialSignup()">' + (lang === 'ar' ? 'ابدأ تجربة ٧ أيام' : 'Start 7-day trial') + '</button>' +
     (up ? '' : '<button class="btn s sm" id="au_forgot">' + t('forgot') + '</button>') + '</div>' +
+    '<div class="pick2">' +
+      '<button class="pick" id="au_trial" onclick="trialSignup()"><b>' + (lang === 'ar' ? 'جرّب مجانًا ١٤ يوم' : 'Try free for 14 days') + '</b>' +
+        '<small>' + (lang === 'ar' ? 'كل المميزات · بدون بطاقة' : 'All features · no card') + '</small></button>' +
+      '<button class="pick" onclick="go(\'subscribe\')"><b>' + (lang === 'ar' ? 'اشترك على طول' : 'Subscribe now') + '</b>' +
+        '<small>' + (lang === 'ar' ? '٩٩ ريال / شهر' : '99 SAR / month') + '</small></button>' +
+    '</div>' +
     '<div style="margin-top:10px"><button class="btn s" id="au_google" style="width:100%">' + t('googleBtn') + '</button></div>' +
     '<div style="margin-top:8px"><button class="btn s" style="width:100%" onclick="go(\'home\')">' + t('guest') + '</button></div></div>' +
     '<div class="card"><div class="hint">' + t('acctHint') + '</div></div>';
@@ -2867,6 +2879,43 @@ function subLabel(st) {
   if (st.code === 'expired') return t('expired');
   if (st.code === 'legacy') return t('legacy');
   return t('sub');
+}
+function subscribeView() {
+  var AR = lang === 'ar';
+  var st = subState();
+  var price = 99;
+  var status = st.code === 'trial' ? (AR ? 'تجربة مجانية — باقي ' + st.left + ' يوم' : 'Free trial — ' + st.left + ' days left')
+    : st.code === 'active' ? (AR ? 'مشترك — ينتهي ' + (st.end || '') : 'Active — ends ' + (st.end || ''))
+    : st.code === 'expired' ? (AR ? 'التجربة خلصت — قراءة فقط' : 'Trial ended — read-only')
+    : (AR ? 'مفيش اشتراك' : 'No subscription');
+  document.getElementById('app').innerHTML = head(AR ? 'الاشتراك' : 'Subscription', '<button class="btn s sm" onclick="go(\'set\')">‹ ' + t('back') + '</button>') +
+    '<div class="card"><div class="row between"><div><b>' + esc(status) + '</b>' +
+    (st.end ? '<div class="hint">' + (AR ? 'ينتهي في ' : 'Ends ') + esc(st.end) + '</div>' : '') + '</div>' +
+    (function () {
+      var b = st.code === 'expired' ? ['no', AR ? 'قراءة فقط' : 'Read only']
+        : st.code === 'trial' ? ['mid', AR ? 'تجربة' : 'Trial']
+        : st.code === 'active' ? ['ok', AR ? 'مشترك' : 'Active']
+        : st.code === 'owner' ? ['ok', AR ? 'مالك' : 'Owner']
+        : ['', AR ? 'بدون اشتراك' : 'No plan'];
+      return '<span class="badge ' + b[0] + '">' + esc(b[1]) + '</span>';
+    })() + '</div></div>' +
+    '<div class="card"><div class="row between"><b>' + (AR ? 'الخطة الشهرية' : 'Monthly plan') + '</b>' +
+    '<span class="amt">' + price + ' ' + t('sar') + ' <small style="opacity:.7">/ ' + (AR ? 'شهر' : 'month') + '</small></span></div>' +
+    '<ul class="hint" style="margin:8px 0 0;padding-inline-start:18px">' +
+    (AR ? ['شركة كاملة على حسابك', 'حفظ ومزامنة على كل الأجهزة', 'فواتير ومخزون وتقارير وضريبة', 'دعم على واتساب'] : ['Full company on your account', 'Saved and synced on all devices', 'Invoices, inventory, reports, VAT', 'WhatsApp support']).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') +
+    '</ul><div class="row" style="margin-top:10px"><button class="btn" onclick="payPlaceholder()">' + (AR ? 'اشترك الآن' : 'Subscribe now') + '</button>' +
+    '<button class="btn s" onclick="go(\'sub\')">' + (AR ? 'أكواد التفعيل' : 'Activation codes') + '</button></div></div>' +
+    '<div id="paybox"></div>' +
+    '<div class="card"><div class="hint">' + (AR ? 'بياناتك مش هتتقفل في أي حالة — لو الاشتراك وقف، الحساب بيفضل قراءة فقط وتقدر تشوف كل حاجة.' : 'Your data is never locked — if a subscription lapses the account is read-only and you can still see everything.') + '</div></div>';
+}
+function payPlaceholder() {
+  var AR = lang === 'ar';
+  var box = document.getElementById('paybox');
+  if (!box) return;
+  box.innerHTML = '<div class="card" style="border-color:#cfe6ee;background:#f7fcfd"><b>' + (AR ? 'الدفع هيتفتح قريب' : 'Payments open soon') + '</b>' +
+    '<div class="hint" style="margin-top:6px">' + (AR ? 'بنربط بوابة الدفع دلوقتي. لحد ما تفتح، تقدر تفعّل حسابك بكود تفعيل أو تكلّمنا على واتساب.' : 'We are connecting the payment gateway. Until then you can activate with a code or message us.') + '</div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="go(\'sub\')">' + (AR ? 'عندي كود تفعيل' : 'I have a code') + '</button>' +
+    (supportWa() ? '<a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/' + supportWa() + '?text=' + encodeURIComponent(AR ? 'عايز أشترك في سند' : 'I want to subscribe to Sanad') + '">' + (AR ? 'كلّمنا على واتساب' : 'WhatsApp us') + '</a>' : '') + '</div></div>';
 }
 function subscriptionView() {
   var st = subState(), plans = window.Sub ? Sub.PLANS : [];
