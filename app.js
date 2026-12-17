@@ -2446,8 +2446,8 @@ function assetDispose(id) {
   var lines = [{ acc: '1310', dr: acc, cr: 0 }];
   if (proceeds > 0) lines.push({ acc: '1000', dr: proceeds, cr: 0 });
   var diff = n(proceeds - book);
-  if (diff < 0) lines.push({ acc: '5900', dr: n(-diff), cr: 0 });
-  else if (diff > 0) lines.push({ acc: '5900', dr: 0, cr: diff });
+  if (diff < 0) lines.push({ acc: '6300', dr: n(-diff), cr: 0 });
+  else if (diff > 0) lines.push({ acc: '4900', dr: 0, cr: diff });
   lines.push({ acc: '1300', dr: 0, cr: n(a.cost) });
   D.seq = D.seq || {}; D.seq.JV = n(D.seq.JV) + 1;
   D.journals.push({ id: uid(), no: 'JV-' + String(D.seq.JV).padStart(4, '0'), date: today(), ts: nowISO(), desc: (ar ? 'استبعاد أصل: ' : 'Disposal: ') + a.name, lines: lines });
@@ -2737,6 +2737,8 @@ var ACC = {
   '1310': { ar: 'مجمع إهلاك الأصول', en: 'Accumulated depreciation', t: 'asset' },
   '6100': { ar: 'الرواتب والأجور', en: 'Salaries and wages', t: 'exp' },
   '6200': { ar: 'مصروف الإهلاك', en: 'Depreciation expense', t: 'exp' },
+  '6300': { ar: 'خسائر استبعاد أصول', en: 'Loss on asset disposal', t: 'exp' },
+  '4900': { ar: 'أرباح بيع أصول', en: 'Gain on asset disposal', t: 'rev' },
   '6150': { ar: 'تأمينات صاحب العمل', en: 'Employer GOSI', t: 'exp' }
 };
 function expAcc(cat) {
