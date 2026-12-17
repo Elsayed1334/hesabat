@@ -1373,7 +1373,7 @@ function home() {
     '<div class="card stat"><span>' + t('pay') + '</span><b>' + f(pay) + '</b></div>' +
     '<div class="card stat"><span>' + t('vatdue') + '</span><b>' + f(m.s.vat - m.p.vat - m.ev) + '</b></div>' +
     '<div class="card stat"><span>' + t('stockVal') + '</span><b>' + f(invVal) + '</b></div></div></div>' +
-    '<div class="col">' + (alerts || '') + '<div class="card"><div class="row"><button class="btn" onclick="go(\'sales\');newInv(\'S\')">' + t('newSale') + '</button>' +
+    '<div class="col">' + (alerts || '') + collectCard() + '<div class="card"><div class="row"><button class="btn" onclick="go(\'sales\');newInv(\'S\')">' + t('newSale') + '</button>' +
     '<button class="btn s" onclick="go(\'purch\');newInv(\'P\')">' + t('newPurch') + '</button>' +
     '<button class="btn s" onclick="go(\'exp\')">' + t('newExp') + '</button>' +
     '<button class="btn s" onclick="payView()">' + t('collect') + '</button>' +
@@ -1837,7 +1837,8 @@ function invDoc(inv, size) {
     (inv.type === 'Q' ? '' : '<tr><td>' + t('payM') + '</td><td>' + esc(inv.pm || '') + '</td></tr>' +
       '<tr><td>' + t('paid') + '</td><td>' + f(pay) + '</td></tr>' +
       '<tr><td>' + t('remaining') + '</td><td>' + f(rem) + '</td></tr>') + '</table>' +
-    (inv.type === 'Q' ? '' : '<div class="qrbox">' + qrSvg(zatcaPayload(inv), 124) + '<div class="small" style="text-align:center;margin-top:4px">' + t('qrNote') + '</div></div>') + '</div>' +
+    (inv.type === 'Q' ? '' : '<div class="qrbox">' + qrSvg(zatcaPayload(inv), 124) + '<div class="small" style="text-align:center;margin-top:4px">' + t('qrNote') + '</div></div>') +
+    (inv.type === 'S' ? payQrCo(inv) : '') + '</div>' +
     (inv.note ? '<div class="small" style="margin-top:8px"><b>' + t('notes') + ':</b> ' + esc(inv.note) + '</div>' : '') +
     '<div class="thanks">' + t('thanks') + ' · ' + t('genBy') + '</div></div>';
 }
@@ -2835,7 +2836,7 @@ function p23Cards(P) {
   var qRows = C.map(function (x) {
     return '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.kind) + '</td><td>' + esc(x.no) + '</td><td>' + esc(x.party) + '</td><td class="amt">' + f(x.amt) + '</td><td>' + esc(x.st) + '</td></tr>';
   }).join('');
-  return '<div class="card"><h3>' + (ar ? 'ربحية الأصناف' : 'Item profitability') + '</h3><div class="tw"><table>' + tHead +
+  return chartMonthly() + '<div class="card"><h3>' + (ar ? 'ربحية الأصناف' : 'Item profitability') + '</h3><div class="tw"><table>' + tHead +
     (tRows || '<tr><td colspan="5">' + t('none') + '</td></tr>') + '</table></div>' +
     '<div class="hint">' + (ar ? 'التكلفة من متوسط المخزون المرجّح وقت البيع، والمبالغ بعملة الشركة الأساسية. البنود المكتوبة وصف حر من غير ربط بصنف مش داخلة في التقرير.' : 'Cost uses weighted average stock at time of sale; amounts in base currency. Free-text lines with no item link are not included.') + '</div></div>' +
     '<div class="card"><h3>' + (ar ? 'ربحية العملاء' : 'Customer profitability') + '</h3><div class="tw"><table>' + cHead +
@@ -2898,6 +2899,93 @@ function exportReport() {
   dl('sanad-report.csv', '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\n'), 'text/csv');
 }
 
+/* ---------- بند ٢١: QR الدفع + تذكير التحصيل + رسوم بيانية ---------- */
+function payCoReady() { var c = D.co || {}; return !!(c.payIban || c.payBank || c.payStc); }
+function payCoPayload(inv) {
+  var c = D.co || {}, T = tot(inv), rem = remOf(inv);
+  var amt = n(rem > 0 ? rem : T.total);
+  var L = ['SANAD-PAY'];
+  L.push('INV ' + (inv.no || ''));
+  L.push('AMT ' + amt.toFixed(2) + ' ' + curLabel(inv));
+  if (c.name) L.push('TO ' + c.name);
+  if (c.payBank) L.push('BANK ' + c.payBank);
+  if (c.payHolder) L.push('ACC ' + c.payHolder);
+  if (c.payIban) L.push('IBAN ' + String(c.payIban).replace(/\s+/g, '').toUpperCase());
+  if (c.payStc) L.push('STC ' + c.payStc);
+  if (c.vat) L.push('VAT ' + c.vat);
+  return L.join('\n');
+}
+function payQrCo(inv) {
+  if (!payCoReady()) return '';
+  return '<div class="qrbox">' + qrSvg(payCoPayload(inv), 110) +
+    '<div class="small" style="text-align:center;margin-top:4px">' + (lang === 'ar' ? 'امسح للدفع' : 'Scan to pay') + '</div></div>';
+}
+function savePayCo() {
+  D.co.payBank = ($('#pb').value || '').trim();
+  D.co.payHolder = ($('#ph').value || '').trim();
+  D.co.payIban = ($('#pi').value || '').trim().toUpperCase();
+  D.co.payStc = ($('#ps').value || '').trim();
+  save(); toast(t('saved')); setView();
+}
+function collectRows() {
+  var days = n((D.co || {}).remindDays || 30), out = [];
+  (D.invoices || []).forEach(function (i) {
+    if (i.type !== 'S') return;
+    var rem = remOf(i);
+    if (rem <= 0.01) return;
+    var d = bDateMs(i.date);
+    if (d === null) return;
+    var age = Math.floor((Date.now() - d) / 86400000);
+    if (age < days) return;
+    out.push({ id: i.id, no: i.no, date: i.date, age: age, rem: rem, party: partyName('clients', i.party), fx: fxOf(i) });
+  });
+  out.sort(function (a, b) { return b.age - a.age; });
+  return out;
+}
+function collectCard() {
+  if (!(D.co || {}).collectRemind) return '';
+  var rows = collectRows(), ar = lang === 'ar';
+  if (!rows.length) return '';
+  var totAmt = n(rows.reduce(function (a, r) { return a + n(r.rem * r.fx); }, 0));
+  return '<div class="card"><div class="row between"><div><b>' + (ar ? 'تذكير تحصيل' : 'Collection reminder') + '</b>' +
+    '<div class="hint">' + (ar ? 'فواتير عدّى عليها ' + n(D.co.remindDays || 30) + ' يوم ولسه عليها متبقي — الإجمالي ' : 'Invoices older than ' + n(D.co.remindDays || 30) + ' days with a balance — total ') + f(totAmt) + ' ' + esc(baseCur()) + '</div></div></div>' +
+    '<div class="tw"><table><tr><th>' + t('no') + '</th><th>' + t('date') + '</th><th>' + t('customer') + '</th><th>' + t('remaining') + '</th><th></th></tr>' +
+    rows.slice(0, 12).map(function (r) {
+      var wa = 'https://wa.me/?text=' + encodeURIComponent((ar ? 'تذكير ودّي بخصوص فاتورة ' : 'Friendly reminder about invoice ') + (r.no || '') + ' — ' + f(n(r.rem * r.fx)) + ' ' + baseCur());
+      return '<tr><td>' + esc(r.no || '') + '</td><td>' + esc(r.date) + '</td><td>' + esc(r.party) + '</td><td class="amt">' + f(n(r.rem * r.fx)) + '</td>' +
+        '<td><a class="btn s sm" href="' + wa + '" target="_blank" rel="noopener">' + (ar ? 'واتساب' : 'WhatsApp') + '</a></td></tr>';
+    }).join('') + '</table></div>' +
+    '<div class="hint">' + (ar ? 'الرسالة بتتفتح في واتساب وانت اللي بتبعت — مفيش إرسال تلقائي.' : 'Opens WhatsApp with the text; you send it. Nothing is automatic.') + '</div></div>';
+}
+function chartMonthly() {
+  var ar = lang === 'ar', months = [], now = new Date(), i;
+  for (i = 5; i >= 0; i--) {
+    var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push({ key: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), label: (d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2), s: 0, p: 0 });
+  }
+  var idx = {};
+  months.forEach(function (m) { idx[m.key] = m; });
+  (D.invoices || []).forEach(function (inv) {
+    var m = idx[String(inv.date || '').slice(0, 7)];
+    if (!m) return;
+    var v = n(n(tot(inv).sub) * ((typeof fxOf === 'function' ? fxOf(inv) : 1) || 1));
+    if (inv.type === 'S') m.s = n(m.s + v); else if (inv.type === 'P') m.p = n(m.p + v);
+  });
+  var max = 1;
+  months.forEach(function (m) { max = Math.max(max, m.s, m.p); });
+  var W = 320, H = 120, bw = W / (months.length * 2.6), gap = W / months.length;
+  var bars = '';
+  months.forEach(function (m, k) {
+    var x = k * gap + gap / 2 - bw, hs = Math.round(H * (m.s / max)), hp = Math.round(H * (m.p / max));
+    bars += '<rect x="' + n(x) + '" y="' + (H - hs) + '" width="' + n(bw) + '" height="' + hs + '" fill="#0f766e"></rect>';
+    bars += '<rect x="' + n(x + bw + 2) + '" y="' + (H - hp) + '" width="' + n(bw) + '" height="' + hp + '" fill="#f59e0b"></rect>';
+    bars += '<text x="' + n(x + bw) + '" y="' + (H + 12) + '" font-size="8" text-anchor="middle" fill="#64748b">' + esc(m.label) + '</text>';
+  });
+  return '<div class="card"><h3>' + (ar ? 'المبيعات والمشتريات آخر ٦ شهور' : 'Sales and purchases, last 6 months') + '</h3>' +
+    '<svg viewBox="0 0 ' + W + ' ' + (H + 18) + '" width="100%" height="' + (H + 18) + '" role="img">' + bars + '</svg>' +
+    '<div class="row" style="gap:14px;font-size:12px"><span><b style="color:#0f766e">■</b> ' + (ar ? 'مبيعات' : 'Sales') + '</span><span><b style="color:#f59e0b">■</b> ' + (ar ? 'مشتريات' : 'Purchases') + '</span>' +
+    '<span class="hint">' + (ar ? 'بالصافي قبل الضريبة وبعملة الشركة' : 'Net of VAT, in base currency') + '</span></div></div>';
+}
 /* ---------- settings ---------- */
 async function toggleApprovals(on) {
   if (MYROLE !== 'owner') return toast(lang === 'ar' ? 'الإعداد ده للمالك بس' : 'Owner only');
@@ -2959,6 +3047,16 @@ function setView() {
         (D.co.payMethods.length > 1 ? '<button class="btn d" onclick="delPM(' + k + ')">×</button>' : '') + '</div>';
     }).join('') +
     '<div class="row"><button class="btn s sm" onclick="addPM()">' + t('addPM') + '</button></div></div>' +
+    '<div class="card"><h3>' + (lang === 'ar' ? 'بيانات التحصيل (بتظهر كـ QR على الفاتورة)' : 'Payment details (shown as a QR on the invoice)') + '</h3>' +
+    '<div class="grid"><div><label>' + (lang === 'ar' ? 'البنك' : 'Bank') + '</label><input id="pb" value="' + esc(c.payBank || '') + '"></div>' +
+    '<div><label>' + (lang === 'ar' ? 'صاحب الحساب' : 'Account holder') + '</label><input id="ph" value="' + esc(c.payHolder || '') + '"></div></div>' +
+    '<label>' + (lang === 'ar' ? 'الآيبان' : 'IBAN') + '</label><input id="pi" dir="ltr" value="' + esc(c.payIban || '') + '">' +
+    '<label>' + (lang === 'ar' ? 'رقم STC Pay (اختياري)' : 'STC Pay number (optional)') + '</label><input id="ps" dir="ltr" inputmode="tel" value="' + esc(c.payStc || '') + '">' +
+    '<div class="row"><button class="btn" onclick="savePayCo()">' + t('save') + '</button></div></div>' +
+    '<div class="card"><h3>' + (lang === 'ar' ? 'تذكير التحصيل' : 'Collection reminder') + '</h3>' +
+    '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="cremind"' + (c.collectRemind ? ' checked' : '') + ' onchange="D.co.collectRemind=this.checked;save();setView()"> ' + (lang === 'ar' ? 'فعّل تذكير التحصيل في الرئيسية' : 'Show collection reminder on home') + '</label>' +
+    '<div class="grid"><div><label>' + (lang === 'ar' ? 'بعد كام يوم من تاريخ الفاتورة يعتبر متأخر' : 'Days after invoice date to consider overdue') + '</label><input id="crdays" type="number" step="1" value="' + n(c.remindDays || 30) + '" onchange="D.co.remindDays=n(this.value)||30;save()"></div></div>' +
+    '<div class="hint">' + (lang === 'ar' ? 'التذكير بيظهر لك في البرنامج بس، وانت اللي بتقرر تبعت واتساب للعميل بنفسك.' : 'The reminder appears in the app only; you decide whether to message the customer.') + '</div></div>' +
     '<div class="card"><h3>' + t('backup') + '</h3><div class="hint">' + t('backupHint') + '</div>' +
     '<div class="row" style="margin-top:6px"><button class="btn s sm" onclick="dl(\'sanad-backup.json\',JSON.stringify(D),\'application/json\')">' + t('dlBackup') + '</button>' +
     '<label class="btn s sm" style="margin:0">' + t('restore') + '<input type="file" accept=".json" style="display:none" onchange="restoreFile(this.files[0])"></label></div></div>' +
