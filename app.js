@@ -262,7 +262,7 @@ function save() {
   // guest-demo: ذاكرة فقط، مفيش حفظ
 }
 /* ---------- شريط حالة الاتصال: أوفلاين + مزامنة ---------- */
-function setNet(off) {
+function setNet(state) {
   var el = document.getElementById('netstrip-off');
   if (!el) {
     el = document.createElement('div');
@@ -270,16 +270,34 @@ function setNet(off) {
     el.style.cssText = 'position:fixed;left:0;right:0;bottom:64px;z-index:60;display:none;text-align:center;padding:7px 10px;font:600 12.5px/1.6 system-ui,Tahoma,Arial;background:#fff5e6;color:#8a5a00;border-top:1px solid #f0d79a;border-bottom:1px solid #f0d79a';
     document.body.appendChild(el);
   }
-  el.textContent = lang === 'ar'
-    ? 'أوفلاين — كل اللي بتعمله بيتحفظ على جهازك، وهيتزامن أول ما النت يرجع'
-    : 'Offline — everything is saved on your device and will sync when you are back online';
-  el.style.display = off ? 'block' : 'none';
-  window.__NETOFF = !!off;
+  var off = state === 'off' || state === true;
+  var pend = state === 'pending';
+  el.textContent = off
+    ? (lang === 'ar' ? 'أوفلاين — كل اللي بتعمله بيتحفظ على جهازك، وهيتزامن أول ما النت يرجع' : 'Offline — everything is saved on your device and will sync when you are back online')
+    : (lang === 'ar' ? 'تعديلاتك محفوظة على جهازك — بتحاول المزامنة تاني…' : 'Your changes are saved on this device — retrying sync…');
+  el.style.display = (off || pend) ? 'block' : 'none';
+  el.style.background = off ? '#fff5e6' : '#eef7f0';
+  el.style.color = off ? '#8a5a00' : '#0f7a4a';
+  el.style.borderColor = off ? '#f0d79a' : '#cfe8d8';
+  window.__NETOFF = off; window.__PEND = pend;
 }
 function netInit() {
-  setNet(navigator.onLine === false);
-  window.addEventListener('offline', function () { setNet(true); });
-  window.addEventListener('online', function () { setNet(false); if (typeof toast === 'function') toast(lang === 'ar' ? 'رجع النت — جاري التزامن' : 'Back online — syncing'); });
+  setNet(navigator.onLine === false ? 'off' : 'ok');
+  window.addEventListener('offline', function () { setNet('off'); });
+  window.addEventListener('online', function () {
+    setNet(window.__PEND ? 'pending' : 'ok');
+    if (window.__PEND && window.MODE === 'account' && window.SanadAuth && window.D) { try { SanadAuth.push(D, true); } catch (e) {} }
+    if (typeof toast === 'function') toast(lang === 'ar' ? 'رجع النت — جاري التزامن' : 'Back online — syncing');
+  });
+  window.addEventListener('sanad-sync', function (e) {
+    var ok = !!(e.detail && e.detail.ok);
+    setNet(navigator.onLine === false ? 'off' : (ok ? 'ok' : 'pending'));
+  });
+  setInterval(function () {
+    if (window.__PEND && navigator.onLine !== false && window.MODE === 'account' && window.SanadAuth && window.D) {
+      try { SanadAuth.push(D, true); } catch (e) {}
+    }
+  }, 45000);
 }
 function boot() {
   try { netInit(); } catch (e) {}
