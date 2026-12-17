@@ -682,11 +682,6 @@ function stockCalc() {
     if (!valid[a.pid]) return;
     events.push({ date: a.date, ts: a.ts || '', ord: 3, type: 'adj', pid: a.pid, wh: a.wh || DEF, q: n(a.qty), adjId: a.id });
   });
-  (D.notes || []).forEach(function (nt) {
-    var NT = noteTot(nt), whoN = partyName(nt.type === 'CN' ? 'clients' : 'suppliers', nt.party);
-    if (nt.type === 'CN') push(nt.date, nt.no, noteLabel(nt.type) + ' - ' + whoN, [{ acc: '4000', dr: NT.sub }, { acc: '2100', dr: NT.vat }, { acc: '1100', cr: NT.total }], nt.cc);
-    else push(nt.date, nt.no, noteLabel(nt.type) + ' - ' + whoN, [{ acc: '2000', dr: NT.total }, { acc: '1200', cr: NT.sub }, { acc: '2110', cr: NT.vat }], nt.cc);
-  });
   (D.returns || []).forEach(function (r) {
     (r.items || []).forEach(function (it, idx) {
       if (!it.pid || !valid[it.pid]) return;
@@ -2842,6 +2837,11 @@ function entries(from, to) {
     if (!val) return;
     if (a.qty > 0) push(a.date, '', t('adjustM') + ': ' + p.name, [{ acc: '1200', dr: val }, { acc: '5900', cr: val }]);
     else push(a.date, '', t('adjustM') + ': ' + p.name, [{ acc: '5900', dr: -val }, { acc: '1200', cr: -val }]);
+  });
+  (D.notes || []).forEach(function (nt) {
+    var NT = noteTot(nt), whoN = partyName(nt.type === 'CN' ? 'clients' : 'suppliers', nt.party);
+    if (nt.type === 'CN') push(nt.date, nt.no, noteLabel(nt.type) + ' - ' + whoN, [{ acc: '4000', dr: NT.sub }, { acc: '2100', dr: NT.vat }, { acc: '1100', cr: NT.total }], nt.cc);
+    else push(nt.date, nt.no, noteLabel(nt.type) + ' - ' + whoN, [{ acc: '2000', dr: NT.total }, { acc: '1200', cr: NT.sub }, { acc: '2110', cr: NT.vat }], nt.cc);
   });
   (D.returns || []).forEach(function (r) {
     var T = retTot(r), who = partyName(r.type === 'SR' ? 'clients' : 'suppliers', r.party);
