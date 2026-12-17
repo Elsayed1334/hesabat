@@ -5314,9 +5314,65 @@ function exportMine() {
     'sanad-' + safeName((D.co && D.co.name) || MYEMAIL) + '-' + today() + '.json');
 }
 /* ---------- لوحة الشركات (أدمن المنصة) ---------- */
+/* ---------- سياسة الاحتفاظ: تنظيف فعلي من لوحة المنصة ---------- */
+function daysSince(d) {
+  var t = bDateMs(d); if (t === null) return null;
+  return Math.floor((Date.now() - t) / 86400000);
+}
+function retentionRows() {
+  var rows = [];
+  (CU || []).forEach(function (c) {
+    var dEnd = c.end ? daysSince(c.end) : null, dUpd = c.updated ? daysSince(c.updated) : null;
+    var plan = String(c.plan || '');
+    if (dEnd !== null && dEnd > 90) rows.push({ id: c.id, name: c.name || c.email || c.id.slice(0, 8), why: (lang === 'ar' ? 'اشتراك انتهى من ' : 'ended ') + dEnd + (lang === 'ar' ? ' يوم' : 'd ago'), kind: 'closed' });
+    else if (plan === 'trial' && dUpd !== null && dUpd > 180) rows.push({ id: c.id, name: c.name || c.email || c.id.slice(0, 8), why: (lang === 'ar' ? 'تجربة غير مستخدمة من ' : 'unused trial ') + dUpd + (lang === 'ar' ? ' يوم' : 'd'), kind: 'trial' });
+  });
+  return rows;
+}
+async function purgeCompany(uid) {
+  if (!IS_OWNER) return;
+  var subs = ['members', 'files', 'invoices', 'payments', 'expenses'];
+  var n0 = 0;
+  for (var i = 0; i < subs.length; i++) {
+    try {
+      var j = await SanadAuth.fs('GET', 'sanad/' + uid + '/' + subs[i] + '?pageSize=300');
+      var docs = (j && j.documents) || [];
+      for (var k = 0; k < docs.length; k++) {
+        var id = docs[k].name.split('/').pop();
+        try { await SanadAuth.fs('DELETE', 'sanad/' + uid + '/' + subs[i] + '/' + id); n0++; } catch (e) {}
+      }
+    } catch (e) {}
+  }
+  var tops = ['sanad/' + uid, 'sanad_index/' + uid, 'sanad_customers/' + uid, 'sanad_lic/' + uid, 'sanad_trials/' + uid];
+  for (var m = 0; m < tops.length; m++) { try { await SanadAuth.fs('DELETE', tops[m]); n0++; } catch (e) {} }
+  return n0;
+}
+async function retentionPurge(uid, name) {
+  if (!IS_OWNER) return;
+  var msg = lang === 'ar'
+    ? 'حذف نهائي لبيانات «' + name + '»؟ ده بيمسح كل بيانات الشركة ومستنداتها ولا يمكن الرجوع فيه.'
+    : 'Permanently delete all data for "' + name + '"? This removes every record and cannot be undone.';
+  if (!(await uiConfirm(msg))) return;
+  try {
+    var n0 = await purgeCompany(uid);
+    toast(lang === 'ar' ? 'اتمسح نهائيًا (' + n0 + ' وثيقة)' : 'Purged (' + n0 + ' docs)');
+    cuLoad();
+  } catch (e) { toast('ERR ' + e.message); }
+}
+function retentionCard() {
+  if (!IS_OWNER) return '';
+  var rows = retentionRows(), ar = lang === 'ar';
+  return '<div class="card"><div class="row between"><div><b>' + (ar ? 'الاحتفاظ والتنظيف' : 'Retention and cleanup') + '</b>' +
+    '<div class="hint">' + (ar ? 'حسب السياسة: ٩٠ يوم بعد انتهاء الاشتراك، و١٨٠ يوم للتجربة غير المستخدمة.' : 'Policy: 90 days after subscription ends, 180 days for unused trials.') + '</div></div></div>' +
+    (rows.length ? '<div class="tw"><table><tr><th>' + (ar ? 'الشركة' : 'Company') + '</th><th>' + (ar ? 'السبب' : 'Reason') + '</th><th></th></tr>' +
+      rows.map(function (r) {
+        return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.why) + '</td><td><button class="btn d sm" onclick="retentionPurge(\'' + r.id + '\',\'' + String(r.name).replace(/'/g, '') + '\')">' + (ar ? 'حذف نهائي' : 'Purge') + '</button></td></tr>';
+      }).join('') + '</table></div>' : '<div class="hint">' + (ar ? 'مفيش حسابات عدّت مدة الاحتفاظ دلوقتي.' : 'No accounts past the retention window.') + '</div>') + '</div>';
+}
 function companiesView() {
   var ap = document.getElementById('app');
   ap.innerHTML = head(lang === 'ar' ? 'الشركات على سند' : 'Companies on SANAD', '<button class="btn s sm" onclick="go(\'home\')">‹ ' + t('home') + '</button>') +
+    retentionCard() +
     '<div class="card"><div class="row between"><div><b>' + (lang === 'ar' ? 'لوحة المنصة' : 'Platform panel') + '</b><div class="hint">' +
     (lang === 'ar' ? 'كل شركة بياناتها معزولة — من هنا توقف أو تفعّل أي شركة.' : 'Each company is isolated — suspend or activate here.') +
     '</div></div><button class="btn s sm" onclick="companiesLoad()">' + (lang === 'ar' ? 'تحديث' : 'Refresh') + '</button></div></div>' +
