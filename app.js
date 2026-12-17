@@ -45,6 +45,7 @@ var I = {
     statement: 'كشف حساب', aging: 'أعمار الديون', from: 'من', to: 'إلى', age0: '٠-٣٠', age1: '٣١-٦٠', age2: '٦١-٩٠', age3: '+٩٠',
     invDate: 'التاريخ', debit: 'مدين', credit: 'دائن', export: 'تصدير', balance: 'الرصيد',
     expCat: 'البند', expDesc: 'الوصف', expAmt: 'المبلغ (بدون ضريبة)', addExp: 'إضافة',
+    expKind: 'نوع المصروف', kindNormal: 'مصروف عادي', kindPrepaid: 'مدفوع مقدمًا', kindAccrued: 'مستحق غير مدفوع', fifoRep: 'تقييم المخزون FIFO', fifoDiff: 'الفرق عن المتوسط المرجّح', prepaidRep: 'مقدم ومستحق',
     cats: ['إيجار','رواتب','كهرباء وماء','اتصالات','وقود ومواصلات','مستلزمات','تسويق','صيانة','أخرى'],
     reports: 'التقارير', period: 'الفترة', vatReturn: 'ملخص ضريبة القيمة المضافة', outputVat: 'ضريبة المخرجات (مبيعات)',
     inputVat: 'ضريبة المدخلات (مشتريات ومصروفات)', netVat: 'صافي الضريبة', due: 'مستحق للهيئة', refund: 'مسترد',
@@ -134,6 +135,7 @@ var I = {
     statement: 'Statement', aging: 'Aging', from: 'From', to: 'To', age0: '0-30', age1: '31-60', age2: '61-90', age3: '90+',
     invDate: 'Date', debit: 'Debit', credit: 'Credit', export: 'Export', balance: 'Balance',
     expCat: 'Category', expDesc: 'Description', expAmt: 'Amount (excl. VAT)', addExp: 'Add',
+    expKind: 'Expense type', kindNormal: 'Normal expense', kindPrepaid: 'Prepaid', kindAccrued: 'Accrued (unpaid)', fifoRep: 'FIFO stock valuation', fifoDiff: 'Difference vs weighted average', prepaidRep: 'Prepaid and accrued',
     cats: ['Rent','Salaries','Utilities','Telecom','Fuel & transport','Supplies','Marketing','Maintenance','Other'],
     reports: 'Reports', period: 'Period', vatReturn: 'VAT summary', outputVat: 'Output VAT (sales)',
     inputVat: 'Input VAT (purchases & expenses)', netVat: 'Net VAT', due: 'Payable to authority', refund: 'Refundable',
@@ -2250,6 +2252,7 @@ function expView() {
     (D.branches.length > 1 ? '<label>' + t('branch') + '</label><select id="ebr">' + D.branches.map(function (b) { return '<option value="' + b.id + '"' + (b.id === D.co.branch ? ' selected' : '') + '>' + esc(lang === 'ar' ? b.name : (b.nameEn || b.name)) + '</option>'; }).join('') + '</select>' : '') +
     '<label>' + t('expDesc') + '</label><input id="ex">' +
     ((D.costCenters || []).length ? '<label>' + t('cc') + '</label><select id="ecc">' + ccOptions('') + '</select>' : '') +
+    '<label>' + t('expKind') + '</label><select id="ek"><option value="">' + t('kindNormal') + '</option><option value="prepaid">' + t('kindPrepaid') + '</option><option value="accrued">' + t('kindAccrued') + '</option></select>' +
     '<label>' + t('expAmt') + '</label><input id="ea" type="number" step="any" inputmode="decimal">' +
     '<label><input type="checkbox" id="ev" checked> ' + t('vatRate') + ' ' + f(vatR() * 100) + '%</label>' +
     '<button class="btn" onclick="addExp()">' + t('addExp') + '</button>' +
@@ -2259,7 +2262,7 @@ function expView() {
       '<div id="expattlist" style="margin-top:6px">' + expAttList() + '</div></div></div>' +
     '<div class="card">' + (L.map(function (e) {
       var g = n(e.amt) * (e.vat ? 1 + vatR() : 1);
-      return '<div class="li"><div class="t"><b>' + esc(e.cat) + '</b> <small>' + esc(e.desc || '') + '</small><small>' + esc(e.date) + ((e.files || []).length ? ' · 📎 ' + e.files.length : '') + (e.vat ? ' · +' + t('vatRate') + ' ' + f(n(e.amt) * vatR()) : '') + (D.branches.length > 1 && e.branch ? ' · ' + esc(brName(e.branch)) : '') + '</small></div>' +
+      return '<div class="li"><div class="t"><b>' + esc(e.cat) + '</b> <small>' + esc(e.desc || '') + '</small><small>' + esc(e.date) + ((e.files || []).length ? ' · 📎 ' + e.files.length : '') + (e.vat ? ' · +' + t('vatRate') + ' ' + f(n(e.amt) * vatR()) : '') + (e.kind === 'prepaid' ? ' · ' + t('kindPrepaid') : (e.kind === 'accrued' ? ' · ' + t('kindAccrued') : '')) + (D.branches.length > 1 && e.branch ? ' · ' + esc(brName(e.branch)) : '') + '</small></div>' +
         '<div class="row"><span class="amt">' + f(g) + '</span><button class="btn d" onclick="delExp(\'' + e.id + '\')">×</button></div></div>';
     }).join('') || '<div class="empty">' + t('noData') + '</div>') + '</div>';
 }
@@ -2284,7 +2287,7 @@ async function expAttAdd(inp) {
 function addExp() {
   if (window.Roles && !Roles.guard('write')) return;
   var a = n($('#ea').value); if (!a) return alert(t('needItems'));
-  var exNew = { id: uid(), date: $('#ed').value, cat: $('#ec').value, desc: $('#ex').value, amt: a, vat: $('#ev').checked, branch: ($('#ebr') ? $('#ebr').value : (D.co.branch || '')), cc: ($('#ecc') ? $('#ecc').value : ''), files: expFiles.slice() };
+  var exNew = { id: uid(), date: $('#ed').value, cat: $('#ec').value, desc: $('#ex').value, amt: a, vat: $('#ev').checked, kind: ($('#ek') ? $('#ek').value : ''), branch: ($('#ebr') ? $('#ebr').value : (D.co.branch || '')), cc: ($('#ecc') ? $('#ecc').value : ''), files: expFiles.slice() };
   if (D.co && D.co.approvals && MYROLE !== 'owner') { exNew.st = 'pending'; exNew.by = MYNAME || MYEMAIL; }
   D.expenses.push(exNew);
   expFiles = [];
@@ -2762,6 +2765,56 @@ function p23Cheques(P) {
   rows.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
   return rows;
 }
+function p23Fifo() {
+  var sc = null;
+  try { sc = stockCalc(); } catch (e) { return { rows: [], fifoVal: 0, avgVal: 0, diff: 0 }; }
+  var on = {};
+  (D.products || []).forEach(function (p) { if (!p.svc) on[p.id] = 1; });
+  var layers = {}, short = {};
+  function consume(L, q) {
+    var left = n(q);
+    while (left > 0.0001 && L.length) {
+      if (L[0].q <= left + 0.0001) { left = n(left - L[0].q); L.shift(); }
+      else { L[0].q = n(L[0].q - left); left = 0; }
+    }
+    return n(left);
+  }
+  (sc.events || []).forEach(function (e) {
+    if (!on[e.pid]) return;
+    var L = layers[e.pid] || (layers[e.pid] = []);
+    var q = n(e.q);
+    if (e.type === 'P') { if (q > 0) L.push({ q: q, p: n(e.p) }); }
+    else if (e.type === 'S' || e.type === 'pr') { var left = consume(L, q); if (left > 0) short[e.pid] = n((short[e.pid] || 0) + left); }
+    else if (e.type === 'sr') { var last = L.length ? L[L.length - 1].p : 0; L.push({ q: q, p: last }); }
+    else if (e.type === 'adj') {
+      if (q > 0) { var lp = L.length ? L[L.length - 1].p : 0; L.push({ q: q, p: lp }); }
+      else { var l2 = consume(L, -q); if (l2 > 0) short[e.pid] = n((short[e.pid] || 0) + l2); }
+    }
+  });
+  var rows = [], tF = 0, tA = 0;
+  Object.keys(layers).forEach(function (pid) {
+    var L = layers[pid], qty = 0, val = 0;
+    L.forEach(function (x) { qty = n(qty + x.q); val = n(val + x.q * x.p); });
+    if (!qty && !short[pid]) return;
+    var st = (sc.state || {})[pid] || { qty: 0, val: 0 };
+    var pr = (D.products || []).filter(function (x) { return x.id == pid; })[0];
+    var avg = n(st.val);
+    rows.push({ name: pr ? pr.name : String(pid), qty: qty, fifo: val, avg: avg, diff: n(val - avg), short: n(short[pid] || 0) });
+    tF = n(tF + val); tA = n(tA + avg);
+  });
+  rows.sort(function (a, b) { return Math.abs(b.diff) - Math.abs(a.diff); });
+  return { rows: rows, fifoVal: tF, avgVal: tA, diff: n(tF - tA) };
+}
+function p23Prepaid() {
+  var pre = [], acc = [];
+  (D.expenses || []).forEach(function (e) {
+    if (e.kind !== 'prepaid' && e.kind !== 'accrued') return;
+    var g = n(n(e.amt) * (e.vat ? 1 + vatR() : 1));
+    (e.kind === 'prepaid' ? pre : acc).push({ date: e.date, cat: e.cat, desc: e.desc || '', amt: g });
+  });
+  var sum = function (a) { return n(a.reduce(function (x, y) { return x + n(y.amt); }, 0)); };
+  return { pre: pre, acc: acc, preTotal: sum(pre), accTotal: sum(acc) };
+}
 function p23Cards(P) {
   var R = p23Profit(P), C = p23Cheques(P), ar = lang === 'ar';
   var top = function (arr, n0) { return arr.slice(0, n0 || 15); };
@@ -2784,7 +2837,29 @@ function p23Cards(P) {
     (cRows || '<tr><td colspan="4">' + t('none') + '</td></tr>') + '</table></div></div>' +
     '<div class="card"><h3>' + (ar ? 'سجل الشيكات' : 'Cheque register') + '</h3><div class="tw"><table>' + qHead +
     (qRows || '<tr><td colspan="6">' + t('none') + '</td></tr>') + '</table></div>' +
-    '<div class="hint">' + (ar ? 'بيعتمد على طريقة الدفع المسجلة على الفاتورة أو التحصيل.' : 'Based on the payment method recorded on the invoice or payment.') + '</div></div>';
+    '<div class="hint">' + (ar ? 'بيعتمد على طريقة الدفع المسجلة على الفاتورة أو التحصيل.' : 'Based on the payment method recorded on the invoice or payment.') + '</div></div>' +
+    p23ExtraCards();
+}
+function p23ExtraCards() {
+  var ar = lang === 'ar', F = p23Fifo(), PP = p23Prepaid();
+  var fHead = '<tr><th>' + (ar ? 'الصنف' : 'Item') + '</th><th>' + (ar ? 'الكمية' : 'Qty') + '</th><th>FIFO</th><th>' + (ar ? 'متوسط مرجّح' : 'Weighted avg') + '</th><th>' + t('fifoDiff') + '</th></tr>';
+  var fRows = F.rows.slice(0, 15).map(function (x) {
+    return '<tr><td>' + esc(x.name) + '</td><td class="amt">' + f(x.qty) + '</td><td class="amt">' + f(x.fifo) + '</td><td class="amt">' + f(x.avg) + '</td><td class="amt"><b class="' + (x.diff >= 0 ? 'pos' : 'neg') + '">' + f(x.diff) + '</b></td></tr>';
+  }).join('');
+  var pRows = function (arr) {
+    return arr.map(function (x) { return '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.cat) + ' ' + esc(x.desc) + '</td><td class="amt">' + f(x.amt) + '</td></tr>'; }).join('');
+  };
+  return '<div class="card"><h3>' + t('fifoRep') + '</h3><div class="tw"><table>' + fHead +
+    (fRows || '<tr><td colspan="5">' + t('none') + '</td></tr>') +
+    '<tr><td><b>' + t('total') + '</b></td><td></td><td class="amt"><b>' + f(F.fifoVal) + '</b></td><td class="amt"><b>' + f(F.avgVal) + '</b></td><td class="amt"><b>' + f(F.diff) + '</b></td></tr></table></div>' +
+    '<div class="hint">' + (ar ? 'FIFO بيقيّم المخزون بسعر أقدم الشحنات المتبقية، والفرق بيوضح تأثيره مقارنة بالمتوسط المرجّح اللي البرنامج بيستخدمه في القوائم.' : 'FIFO values stock at the oldest remaining purchase layers; the difference shows its effect versus the weighted average used in the statements.') + '</div></div>' +
+    '<div class="card"><h3>' + t('prepaidRep') + '</h3><div class="tw"><table>' +
+    '<tr><th>' + (ar ? 'التاريخ' : 'Date') + '</th><th>' + (ar ? 'البند' : 'Item') + '</th><th>' + (ar ? 'المبلغ' : 'Amount') + '</th></tr>' +
+    '<tr><td colspan="3"><b>' + t('kindPrepaid') + '</b></td></tr>' + (pRows(PP.pre) || '<tr><td colspan="3">' + t('none') + '</td></tr>') +
+    '<tr><td></td><td><b>' + t('total') + '</b></td><td class="amt"><b>' + f(PP.preTotal) + '</b></td></tr>' +
+    '<tr><td colspan="3"><b>' + t('kindAccrued') + '</b></td></tr>' + (pRows(PP.acc) || '<tr><td colspan="3">' + t('none') + '</td></tr>') +
+    '<tr><td></td><td><b>' + t('total') + '</b></td><td class="amt"><b>' + f(PP.accTotal) + '</b></td></tr></table></div>' +
+    '<div class="hint">' + (ar ? 'بيتعتمد على نوع المصروف اللي بتختاره في شاشة المصروفات: مدفوع مقدمًا أو مستحق غير مدفوع.' : 'Based on the expense type you pick on the expenses screen: prepaid or accrued.') + '</div></div>';
 }
 function branchSummary(P) {
   var rows = D.branches.map(function (b) {
