@@ -202,7 +202,7 @@ function catName(i) { var c = t('cats'); return (c && c[i]) || ''; }
 var LEGACY = 'hesabat-data-v1';
 var MODE = 'guest-demo';            // account | guest-local | guest-demo
 var USER = null, LASTSYNC = '';
-var LIC = null, IS_OWNER = false;
+var LIC = null, IS_OWNER = false, MUSTCHG = false, MUSTLOCK = false;
 function cacheKey(uid) { return 'sanad-data-' + uid; }
 function readJSON(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
 function normalize(d) {
@@ -289,12 +289,14 @@ async function loadLic() {
       LIC = { status: g('status') || 'trial', start: g('start') || '', end: g('end') || '', plan: g('plan') || '' };
     }
   } catch (e) { LIC = null; }
+  MUSTLOCK = !!(LIC && LIC.status === 'locked');
   /* لوحة عملاء الأدمن: أول دخول ياخد اسم الشركة وكودها، وبنسجّل آخر دخول وعدد الموظفين */
   try {
     var cu = await SanadAuth.fs('GET', 'sanad_customers/' + licId);
     if (cu && cu.fields) {
       var cv = function (k) { return (cu.fields[k] && cu.fields[k].stringValue !== undefined) ? cu.fields[k].stringValue : ''; };
       var cn = cv('name'), cc = cv('code');
+      MUSTCHG = (MYROLE === 'owner' && !!(cu.fields.mustChange && cu.fields.mustChange.booleanValue));
       if (MYROLE === 'owner' && D && D.co) {
         var ch = false;
         if (cn && !D.co.name) { D.co.name = cn; ch = true; }
@@ -483,7 +485,36 @@ async function startSession(u) {
     if (typed) sessionStorage.removeItem('su_code');
   } catch (e) {}
   await loadLic();
+  if (MUSTLOCK && !IS_OWNER) { lockScreen(); return; }
+  if (MUSTCHG) { mustChgScreen(); return; }
   setLangUI(); if (deepLinks()) return; render();
+}
+function lockScreen() {
+  document.getElementById('app').innerHTML =
+    '<div class="card" style="text-align:center;padding:26px 16px;border-color:#f0c9c9;background:#fffafa">' +
+    '<h2 style="margin:0 0 6px">' + (lang === 'ar' ? 'الحساب موقوف' : 'Account suspended') + '</h2>' +
+    '<div class="hint" style="margin-bottom:12px">' + (lang === 'ar' ? 'الحساب متوقف مؤقتًا. بياناتك كلها محفوظة زي ما هي ومش بتتمسح — كلّمنا على واتساب عشان نرجّعه.' : 'This account is paused. All your data is safe and untouched — message us on WhatsApp to restore it.') + '</div>' +
+    '<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/' + supportWa() + '">' + (lang === 'ar' ? 'كلّمنا على واتساب' : 'Message us on WhatsApp') + '</a></div>';
+}
+function mustChgScreen() {
+  document.getElementById('app').innerHTML =
+    '<div class="card"><h3>' + (lang === 'ar' ? 'غيّر كلمة السر قبل ما تبدأ' : 'Change your password first') + '</h3>' +
+    '<div class="hint" style="margin-bottom:8px">' + (lang === 'ar' ? 'الحساب ده اتعمل بكلمة سر مؤقتة. اختار كلمة سر خاصة بيك (٨ حروف على الأقل) قبل أي شاشة تانية.' : 'This account was created with a temporary password. Choose your own (8+ characters) before continuing.') + '</div>' +
+    '<label>' + (lang === 'ar' ? 'كلمة السر الجديدة' : 'New password') + '</label><input id="nc_pw" type="password" dir="ltr" autocomplete="new-password">' +
+    '<label>' + (lang === 'ar' ? 'تأكيد كلمة السر' : 'Confirm password') + '</label><input id="nc_pw2" type="password" dir="ltr" autocomplete="new-password">' +
+    '<div class="row" style="margin-top:10px"><button class="btn" onclick="mustChgSave()">' + (lang === 'ar' ? 'حفظ ومتابعة' : 'Save and continue') + '</button></div></div>';
+}
+async function mustChgSave() {
+  var a = (($('#nc_pw') || {}).value || ''), b = (($('#nc_pw2') || {}).value || '');
+  if (a.length < 8) return toast(lang === 'ar' ? 'كلمة السر ٨ حروف على الأقل' : 'Password: 8+ characters');
+  if (a !== b) return toast(lang === 'ar' ? 'كلمتين السر مش زي بعض' : 'Passwords do not match');
+  try {
+    await SanadAuth.changeOwnPassword(a);
+    try { await SanadAuth.fs('PATCH', 'sanad_customers/' + (CID || USER.uid), { fields: { mustChange: { booleanValue: false } } }); } catch (e) {}
+    MUSTCHG = false;
+    toast(lang === 'ar' ? 'اتحفظت — أهلاً بيك' : 'Saved — welcome');
+    location.reload();
+  } catch (e) { toast('ERR ' + e.message); }
 }
 function toggleLang() { lang = lang === 'ar' ? 'en' : 'ar'; D.lang = lang; save(); setLangUI(); render(); }
 
@@ -909,7 +940,7 @@ async function cuAdd() {
       await SanadAuth.fs('PATCH', 'sanad_customers/' + uid, { fields: {
         name: { stringValue: name }, email: { stringValue: mail }, since: { stringValue: t0 },
         status: { stringValue: 'trial' }, end: { stringValue: t1 }, code: { stringValue: code },
-        staffCount: { integerValue: 1 }, items: { integerValue: 0 }, lastLogin: { stringValue: '' } } });
+        staffCount: { integerValue: 1 }, items: { integerValue: 0 }, lastLogin: { stringValue: '' }, mustChange: { booleanValue: true } } });
     } catch (e) {}
     try {
       await SanadAuth.fs('PATCH', 'sanad_lic/' + uid, { fields: { status: Sub.fsVal('trial'), plan: Sub.fsVal('trial'), start: Sub.fsVal(t0), end: Sub.fsVal(t1), updated: Sub.fsVal(new Date().toISOString()) } });
@@ -933,11 +964,20 @@ async function cuLoad() {
   try {
     var j = await SanadAuth.fs('GET', 'sanad_customers?pageSize=200');
     var docs = (j && j.documents) || [];
+    var IX = {};
+    try {
+      var ij = await SanadAuth.fs('GET', 'sanad_index?pageSize=300');
+      ((ij && ij.documents) || []).forEach(function (d) {
+        var f = d.fields || {}, g2 = function (k) { return f[k] ? (f[k].stringValue !== undefined ? f[k].stringValue : '') : ''; };
+        IX[d.name.split('/').pop()] = { plan: g2('plan'), end: g2('end') };
+      });
+    } catch (e) {}
     CU = docs.map(function (d) {
       var f = d.fields || {}, g = function (k) {
         return f[k] ? (f[k].stringValue !== undefined ? f[k].stringValue : (f[k].integerValue !== undefined ? f[k].integerValue : '')) : '';
       };
-      return { id: d.name.split('/').pop(), name: g('name'), email: g('email'), since: g('since'), status: g('status'), end: g('end'), code: g('code'), staff: g('staffCount'), items: g('items'), last: g('lastLogin') };
+      var cid = d.name.split('/').pop(), ix = IX[cid] || {};
+      return { id: cid, name: g('name'), email: g('email'), since: g('since'), status: g('status'), end: (ix.end || g('end')), plan: (ix.plan || g('plan') || ''), code: g('code'), staff: g('staffCount'), items: g('items'), last: g('lastLogin') };
     });
     if (!CU.length) { box.innerHTML = '<div class="hint">' + (lang === 'ar' ? 'مفيش عملاء لسه — أضف أول عميل من الفورم فوق.' : 'No customers yet.') + '</div>'; return; }
     box.innerHTML = CU.map(function (x) {
@@ -3708,7 +3748,8 @@ async function redeemCode() {
       fields: { usedBy: Sub.fsVal(USER.uid), usedEmail: Sub.fsVal(USER.email || ''), usedAt: Sub.fsVal(new Date().toISOString()) }
     });
     var cur = D.sub && D.sub.end && new Date(D.sub.end + 'T23:59:59').getTime() > Date.now() ? D.sub.end : today();
-    D.sub = { plan: rec.plan || 'month', start: (D.sub && D.sub.start) || today(), end: Sub.addDays(cur, +rec.days || 30), code: code };
+    var forever = (+rec.days === 0);
+    D.sub = { plan: rec.plan || 'month', start: (D.sub && D.sub.start) || today(), end: forever ? '' : Sub.addDays(cur, +rec.days || 30), code: code };
     save();
     if (window.Sub && USER) Sub.writeIndex(USER.uid, USER.email, D.co, D.sub).catch(function () {});
     if (window.Sub) Sub.bumpActivated().then(function (n) { if (n) window.__stats = { activated: n }; });

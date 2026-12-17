@@ -328,6 +328,12 @@
       await idt('accounts:update', { idToken: j.idToken, password: newPw, returnSecureToken: true });
       return true;
     },
+    async changeOwnPassword(pw) {          /* تغيير كلمة سر الحساب الحالي (لأول دخول بحساب عميل جديد) */
+      var t = await token();
+      var j = await idt('accounts:update', { idToken: t, password: pw, returnSecureToken: true });
+      if (A) { A.idToken = j.idToken || A.idToken; A.refreshToken = j.refreshToken || A.refreshToken; A.exp = Date.now() + (+j.expiresIn || 3600) * 1000 - 60000; persist(); }
+      return true;
+    },
     signOut() { A = null; persist(); emit(); },
     pull: pull,
     pullAll: pullAll,

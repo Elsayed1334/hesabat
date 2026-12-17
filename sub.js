@@ -2,7 +2,9 @@
    ملاحظة صريحة: الحماية هنا على العميل (من غير سيرفر)، فهي تمنع الغلط العادي
    مش القرصنة المتعمدة — أي مستخدم يقدر تقنيًا يعدّل وثيقته. */
 (function (g) {
-  var TRIAL_DAYS = 14;
+  /* ---------- الأسعار في مكان واحد: تتغير من هنا بس ---------- */
+  var PRICES = { month: 99, year: 990, life: 2490, trialDays: 14 };
+  var TRIAL_DAYS = PRICES.trialDays;
   // مفيش مفتاح إدارة ثابت في الكود: المستخدم بيحدّده أول مرة، وبنخزن الهاش بس.
   /* الأسعار: باقة المؤسسين لأول ٢٠ عميل مفعّل، وبعدها السعر العادي.
      العدّاد بيقرا sanad_stats/global (عام للقراءة) وبيزيد مرة مع كل كود تفعيل. */
@@ -13,10 +15,12 @@
   var PLANS = [
     { id: 'free', ar: 'ضيف (مجاني)', en: 'Guest (free)', price: 0, priceF: 0, days: 0,
       arF: ['تجرّب البرنامج كله', 'بيانات تجريبية في الذاكرة', 'مفيش حفظ — بتتصفّر مع إعادة التحميل'], enF: ['Try the whole app', 'Demo data in memory', 'Nothing is saved — resets on reload'] },
-    { id: 'month', ar: 'شهري', en: 'Monthly', price: 99, priceF: 99, days: 30,
+    { id: 'month', ar: 'شهري', en: 'Monthly', price: PRICES.month, priceF: PRICES.month, days: 30,
       arF: ['شركة كاملة على حسابك', 'حفظ ومزامنة على كل الأجهزة', 'فواتير ومخزون وتقارير وضريبة', 'دعم على واتساب'], enF: ['Full company on your account', 'Saved and synced on all devices', 'Invoices, inventory, reports, VAT', 'WhatsApp support'] },
-    { id: 'year', ar: 'سنوي', en: 'Yearly', price: 699, priceF: 399, days: 365,
-      arF: ['كل اللي في الشهري', 'وفّر ٢٦٪ مقارنة بالشهري (٣٢٪ بسعر المؤسسين)', 'أولوية في الدعم'], enF: ['Everything in Monthly', 'Save 26% vs monthly (32% at the founding price)', 'Priority support'] }
+    { id: 'year', ar: 'سنوي', en: 'Yearly', price: PRICES.year, priceF: PRICES.year, days: 365,
+      arF: ['كل اللي في الشهري', 'أرخص من الدفع الشهري', 'أولوية في الدعم'], enF: ['Everything in Monthly', 'Cheaper than paying monthly', 'Priority support'] },
+    { id: 'life', ar: 'مدى الحياة', en: 'Lifetime', price: PRICES.life, priceF: PRICES.life, days: 0, forever: true,
+      arF: ['دفعة واحدة بدون تجديد', 'كل اللي في السنوي', 'بدون تاريخ انتهاء'], enF: ['One payment, no renewals', 'Everything in Yearly', 'No end date'] }
   ];
   var FB_PROJ = 'itqan-ifrs', FB_KEY = 'AIzaSyCWFxI-jWaO6XjdHCC8AAb780wjeWThg8U';
   function seatsLeft(stats) {
@@ -81,7 +85,7 @@
     return out;
   }
   g.Sub = {
-    TRIAL_DAYS: TRIAL_DAYS, PLANS: PLANS, FOUNDING: FOUNDING,
+    TRIAL_DAYS: TRIAL_DAYS, PLANS: PLANS, FOUNDING: FOUNDING, PRICES: PRICES,
     seatsLeft: seatsLeft, priceFor: priceFor, getStats: getStats, bumpActivated: bumpActivated,
     sha256: sha256, addDays: addDays, planById: planById, state: state, newCode: newCode,
     parseDoc: parseDoc, fsVal: fsVal,
