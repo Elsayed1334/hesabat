@@ -1722,6 +1722,7 @@ function saveInv() {
   var cap = (MYROLE === 'owner') ? 100 : n(MYMAXDISC);
   var over = (d.items || []).some(function (x) { return n(x.disc) > cap; }) || n(d.disc) > cap;
   if (over) return alert(lang === 'ar' ? ('الخصم أكبر من الحد المسموح لك (' + cap + '%)') : ('Discount above your limit (' + cap + '%)'));
+  if (!d.edit && d.type !== 'Q' && limitBlockInv()) return;
   if (d.type === 'Q') {
     if (!d.party) return alert(t('needParty'));
     if (!d.items.length || d.items.some(function (x) { return !x.d && !n(x.p); })) return alert(t('needItems'));
@@ -3072,6 +3073,11 @@ function setView() {
         (D.co.payMethods.length > 1 ? '<button class="btn d" onclick="delPM(' + k + ')">×</button>' : '') + '</div>';
     }).join('') +
     '<div class="row"><button class="btn s sm" onclick="addPM()">' + t('addPM') + '</button></div></div>' +
+    '<div class="card"><h3>' + (lang === 'ar' ? 'حدود الخطة' : 'Plan limits') + '</h3>' +
+    '<div class="hint">' + (trialOn()
+      ? (lang === 'ar' ? 'التجربة: ' + TRIAL_USERS + ' مستخدمين و' + TRIAL_INV_MONTH + ' فاتورة شهريًا. استخدمت ' + (MEMCACHE || []).length + ' مستخدم و' + monthInvCount() + ' فاتورة الشهر ده.'
+                       : 'Trial: ' + TRIAL_USERS + ' users and ' + TRIAL_INV_MONTH + ' invoices per month. You used ' + (MEMCACHE || []).length + ' users and ' + monthInvCount() + ' invoices this month.')
+      : (lang === 'ar' ? 'اشتراكك مفتوح — مفيش حدود على عدد المستخدمين أو الفواتير.' : 'Your subscription is open — no limits on users or invoices.')) + '</div></div>' +
     '<div class="card"><h3>' + (lang === 'ar' ? 'بيانات التحصيل (بتظهر كـ QR على الفاتورة)' : 'Payment details (shown as a QR on the invoice)') + '</h3>' +
     '<div class="grid"><div><label>' + (lang === 'ar' ? 'البنك' : 'Bank') + '</label><input id="pb" value="' + esc(c.payBank || '') + '"></div>' +
     '<div><label>' + (lang === 'ar' ? 'صاحب الحساب' : 'Account holder') + '</label><input id="ph" value="' + esc(c.payHolder || '') + '"></div></div>' +
@@ -4592,6 +4598,7 @@ function posAdd(pid, d) {
 }
 async function posCheckout() {
   if (window.Roles && !Roles.guard('pos')) return;
+  if (limitBlockInv()) return;
   var ids = Object.keys(pos.cart);
   if (!ids.length) return;
   var calc0 = stockCalc(), wh0 = pos.wh || defWh(), short = [];
@@ -4694,6 +4701,31 @@ async function resendVerify() {
   } catch (e) {
     toast(lang === 'ar' ? 'مش قادر أبعت الرابط دلوقتي — جرّب تاني' : 'Could not send the link — try again');
   }
+}
+/* ---------- حدود خطة التجربة (٣ مستخدمين + ٣٠٠ فاتورة شهريًا) ---------- */
+var TRIAL_USERS = 3, TRIAL_INV_MONTH = 300;
+function trialOn() { try { return subState().code === 'trial'; } catch (e) { return false; } }
+function monthInvCount() {
+  var m = String(today()).slice(0, 7), c = 0;
+  (D.invoices || []).forEach(function (i) { if (String(i.date || '').slice(0, 7) === m) c++; });
+  return c;
+}
+function limitBlockInv() {
+  if (!trialOn()) return false;
+  if (monthInvCount() < TRIAL_INV_MONTH) return false;
+  alert(lang === 'ar'
+    ? 'خطة التجربة بتسمح بـ' + TRIAL_INV_MONTH + ' فاتورة في الشهر، وانت وصلت للحد ده. بياناتك محفوظة زي ما هي — تقدر تكمل بالاشتراك، أو تستنى الشهر الجاي.'
+    : 'The trial plan allows ' + TRIAL_INV_MONTH + ' invoices per month and you have reached it. Your data is safe — subscribe to continue, or wait for next month.');
+  return true;
+}
+function limitBlockUser() {
+  if (!trialOn()) return false;
+  var n0 = (MEMCACHE || []).length;
+  if (n0 < TRIAL_USERS) return false;
+  alert(lang === 'ar'
+    ? 'خطة التجربة بتسمح بـ' + TRIAL_USERS + ' مستخدمين (منهم المالك)، وانت عند الحد. بياناتك محفوظة — تقدر تكمّل بالاشتراك.'
+    : 'The trial plan allows ' + TRIAL_USERS + ' users (including the owner) and you are at the limit. Your data is safe — subscribe to continue.');
+  return true;
 }
 function bannerHTML() {
   if (readOnly()) return '<div class="alert" style="cursor:pointer" onclick="go(\'sub\')"><b>' + t('readOnlyTitle') + '</b><br>' + t('readOnlyBody') + '</div>';
@@ -5238,6 +5270,7 @@ async function memberAdd() {
   var em = (document.getElementById('mmail').value || '').trim().toLowerCase();
   var rl = document.getElementById('mrole').value;
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast(lang === 'ar' ? 'اكتب إيميل صحيح' : 'Enter a valid email'); return; }
+  if (limitBlockUser()) return;
   try {
     await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + encodeURIComponent(em), { fields: {
       role: { stringValue: rl }, email: { stringValue: em }, name: { stringValue: '' },
