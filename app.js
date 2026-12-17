@@ -2861,6 +2861,11 @@ function accountView() {
     '</div>' +
     '<div style="margin-top:10px"><button class="btn s" id="au_google" style="width:100%">' + t('googleBtn') + '</button></div>' +
     '<div style="margin-top:8px"><button class="btn s" style="width:100%" onclick="go(\'home\')">' + t('guest') + '</button></div></div>' +
+    '<div class="card"><b>' + (lang === 'ar' ? 'دخول الموظف' : 'Staff sign-in') + '</b>' +
+      '<div class="hint">' + (lang === 'ar' ? 'باسم المستخدم وكلمة السر اللي صاحب العمل اداهم لك — مفيش إيميل.' : 'Use the username and password your employer gave you.') + '</div>' +
+      '<label>' + (lang === 'ar' ? 'اسم المستخدم' : 'Username') + '</label><input id="su_user" dir="ltr" autocomplete="username" style="margin-bottom:6px">' +
+      '<label>' + (lang === 'ar' ? 'كلمة السر' : 'Password') + '</label><input id="su_pw" type="password" dir="ltr" autocomplete="current-password">' +
+      '<div class="row" style="margin-top:8px"><button class="btn" onclick="staffSignIn()">' + (lang === 'ar' ? 'دخول' : 'Sign in') + '</button></div></div>' +
     '<div class="card"><div class="hint">' + t('acctHint') + '</div></div>';
   var msg = function (x) { var e = $('#au_msg'); if (e) e.textContent = x; };
   var busy = function (b, x) { b.disabled = x; b.textContent = x ? t('syncing') : t(up ? 'signUp' : 'signIn'); };
@@ -3082,14 +3087,73 @@ function teamView() {
     '<div class="hint">' + (lang === 'ar' ? 'دورك: ' : 'Your role: ') + '<b>' + esc(roleLabel(MYROLE)) + '</b> · ' + esc(MYEMAIL) + '</div></div>' +
     '<span class="badge ok">' + (lang === 'ar' ? 'معزولة' : 'Isolated') + '</span></div></div>' +
     (canManage ? '<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap">' +
-      '<input id="mmail" type="email" placeholder="' + (lang === 'ar' ? 'إيميل الموظف' : 'Member email') + '" style="flex:1;min-width:180px">' +
-      '<select id="mrole" style="width:auto">' + roleOptions('accountant') + '</select>' +
-      '<button class="btn" onclick="memberAdd()">+ ' + (lang === 'ar' ? 'إضافة عضو' : 'Add member') + '</button></div>' +
+      '<div class="grid"><div><label>' + (lang === 'ar' ? 'اسم المستخدم' : 'Username') + '</label><input id="muser" dir="ltr" placeholder="ahmed" style="margin:0"></div>' +
+      '<div><label>' + (lang === 'ar' ? 'كلمة السر' : 'Password') + '</label><div class="row" style="margin:0"><input id="mpw" dir="ltr" value="' + staffPwGen() + '" style="flex:1;margin:0">' +
+      '<button class="btn s sm" type="button" onclick="document.getElementById(\'mpw\').value=staffPwGen()">' + (lang === 'ar' ? 'اقتراح' : 'Suggest') + '</button></div></div></div>' +
+      '<div class="row" style="margin-top:6px"><select id="mrole" style="width:auto">' + roleOptions('accountant') + '</select>' +
+      '<button class="btn" onclick="staffAdd()">+ ' + (lang === 'ar' ? 'إضافة موظف' : 'Add staff') + '</button></div>' +
       '<div class="hint" style="margin-top:6px">' + (lang === 'ar'
-        ? 'العضو يسجّل بنفس الإيميل ده على سند، وأول دخول هيفتح على بيانات الشركة على طول بدور محدّد.'
-        : 'The member signs up with this email; their first sign-in opens this company with the chosen role.') + '</div></div>' : '') +
+        ? 'الموظف يدخل من «دخول الموظف» باسم المستخدم وكلمة السر — مفيش إيميل. تقدر تغيّر كلمة السر أو توقف الحساب في أي وقت.'
+        : 'Staff sign in with the username and password — no email. You can change the password or disable the account anytime.') + '</div>' +
+      '<details style="margin-top:8px"><summary class="hint">' + (lang === 'ar' ? 'إضافة عضو بالإيميل (اختياري)' : 'Add a member by email (optional)') + '</summary>' +
+      '<input id="mmail" type="email" placeholder="' + (lang === 'ar' ? 'إيميل الموظف' : 'Member email') + '" style="margin-top:6px">' +
+      '<div class="row" style="margin-top:6px"><button class="btn s" onclick="memberAdd()">+ ' + (lang === 'ar' ? 'إضافة بالإيميل' : 'Add by email') + '</button></div></details></div>' : '') +
     '<div id="memlist">' + '<div class="card"><div class="hint">…</div></div>' + '</div>';
   memberLoad();
+}
+function staffPwGen() {
+  var c = 'abcdefghjkmnpqrstuvwxyz23456789', s = '';
+  for (var i = 0; i < 8; i++) s += c[Math.floor(Math.random() * c.length)];
+  return s;
+}
+async function staffAdd() {
+  if (window.Roles && !Roles.guard('write')) return;
+  if (MYROLE !== 'owner') return toast(lang === 'ar' ? 'الإضافة لصاحب الحساب بس' : 'Only the owner can add staff');
+  var un = (document.getElementById('muser').value || '').trim().toLowerCase();
+  var pw = (document.getElementById('mpw').value || '').trim();
+  var rl = document.getElementById('mrole').value;
+  if (!/^[a-z0-9._-]{3,20}$/.test(un)) return toast(lang === 'ar' ? 'اسم المستخدم ٣ حروف على الأقل (حروف إنجليزي وأرقام)' : 'Username: 3+ letters/numbers');
+  if (pw.length < 6) return toast(lang === 'ar' ? 'كلمة السر ٦ حروف على الأقل' : 'Password: 6+ chars');
+  try {
+    var r = await SanadAuth.createStaff(un, pw);
+    var em = String(r.email).toLowerCase();
+    await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + encodeURIComponent(em), { fields: {
+      role: { stringValue: rl }, email: { stringValue: em }, username: { stringValue: un },
+      uid: { stringValue: r.uid }, active: { booleanValue: true }, addedAt: { stringValue: nowISO() } } });
+    try { await SanadAuth.fs('PATCH', 'sanad_invites/' + encodeURIComponent(em), { fields: {
+      company: { stringValue: CID }, role: { stringValue: rl }, by: { stringValue: MYEMAIL || '' } } }); } catch (e) {}
+    toast(lang === 'ar' ? 'اتضاف الموظف — اديله اسم المستخدم وكلمة السر' : 'Staff added');
+    document.getElementById('muser').value = '';
+    document.getElementById('mpw').value = staffPwGen();
+    MEMBUSY = false; memberLoad();
+  } catch (e) {
+    var m = String(e.message || '');
+    toast(/EMAIL_EXISTS/.test(m) ? (lang === 'ar' ? 'اسم المستخدم محجوز، جرّب غيره' : 'Username taken')
+      : (lang === 'ar' ? 'مش قادر أضيف: ' : 'Failed: ') + m);
+  }
+}
+async function staffPwChange(id) {
+  var un = String(id).split('@')[0];
+  var oldP = await uiPrompt(lang === 'ar' ? 'كلمة السر الحالية للموظف ' + un : 'Current password');
+  if (!oldP) return;
+  var newP = await uiPrompt(lang === 'ar' ? 'كلمة السر الجديدة (٦ حروف على الأقل)' : 'New password (6+)');
+  if (!newP || newP.length < 6) return toast(lang === 'ar' ? 'كلمة السر قصيرة' : 'Too short');
+  try { await SanadAuth.setStaffPassword(un, oldP, newP); toast(lang === 'ar' ? 'اتغيرت كلمة السر' : 'Password changed'); }
+  catch (e) { toast(lang === 'ar' ? 'كلمة السر الحالية غلط' : 'Wrong current password'); }
+}
+async function staffToggle(id, on) {
+  try {
+    await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + encodeURIComponent(id), { fields: { active: { booleanValue: !!on } } });
+    toast(on ? (lang === 'ar' ? 'اتفتح الحساب' : 'Enabled') : (lang === 'ar' ? 'اتوقف الحساب' : 'Disabled'));
+    MEMBUSY = false; memberLoad();
+  } catch (e) { toast('ERR ' + e.message); }
+}
+async function staffSignIn() {
+  var un = (document.getElementById('su_user').value || '').trim().toLowerCase();
+  var pw = (document.getElementById('su_pw').value || '').trim();
+  if (!un || !pw) return toast(lang === 'ar' ? 'اكتب اسم المستخدم وكلمة السر' : 'Enter username and password');
+  try { await SanadAuth.signInStaff(un, pw); }
+  catch (e) { toast(lang === 'ar' ? 'اسم المستخدم أو كلمة السر غلط' : 'Wrong username or password'); }
 }
 async function memberLoad() {
   var box = document.getElementById('memlist'); if (!box || MEMBUSY) return;
@@ -3115,8 +3179,12 @@ async function memberLoad() {
       return;
     }
     box.innerHTML = '<div class="card" style="padding:0"><div class="mlist">' + MEMCACHE.map(function (m) {
-      return '<div class="mrow"><div class="mrow-main"><b>' + esc(m.name || m.email) + '</b><div class="hint">' + esc(m.email) + '</div></div>' +
-        '<span class="badge ' + (m.role === 'owner' ? 'mid' : 'ok') + '">' + esc(roleLabel(m.role)) + '</span>' +
+      var isStaff = String(m.email).indexOf('@staff.sanad.local') > 0;
+      var shown = isStaff ? String(m.email).split('@')[0] : m.email;
+      return '<div class="mrow"><div class="mrow-main"><b>' + esc(m.name || shown) + '</b><div class="hint">' + esc(shown) + (isStaff ? (m.active ? '' : ' · ' + (lang === 'ar' ? 'موقوف' : 'disabled')) : '') + '</div></div>' +
+        '<span class="badge ' + (m.role === 'owner' ? 'mid' : (m.active ? 'ok' : 'no')) + '">' + esc(roleLabel(m.role)) + '</span>' +
+        (MYROLE === 'owner' && m.role !== 'owner' && isStaff ? '<button class="btn s sm" onclick="staffPwChange(\'' + esc(m.id).replace(/'/g, "\\'") + '\')">' + (lang === 'ar' ? 'كلمة السر' : 'Password') + '</button>' +
+          '<button class="btn s sm" onclick="staffToggle(\'' + esc(m.id).replace(/'/g, "\\'") + '\',' + (m.active ? 'false' : 'true') + ')">' + (m.active ? (lang === 'ar' ? 'إيقاف' : 'Disable') : (lang === 'ar' ? 'تشغيل' : 'Enable')) + '</button>' : '') +
         (MYROLE === 'owner' && m.role !== 'owner' ? '<button class="btn d sm" onclick="memberDel(\'' + esc(m.id).replace(/'/g, "\\'") + '\')">' + t('del') + '</button>' : '') +
         '</div>';
     }).join('') + '</div></div>';

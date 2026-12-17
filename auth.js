@@ -268,6 +268,23 @@
         '&response_type=id_token&scope=openid%20email%20profile&nonce=' + nc + '&prompt=select_account';
     },
     async reset(email) { await idt('accounts:sendOobCode', { requestType: 'PASSWORD_RESET', email: email }); },
+    /* ---------- دخول الموظف باسم مستخدم (بدون إيميل) ---------- */
+    staffEmail: function (u) {
+      var n = String(u || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      return n + '@staff.sanad.local';
+    },
+    async createStaff(username, pw) {
+      var j = await idt('accounts:signUp', { email: g.SanadAuth.staffEmail(username), password: pw, returnSecureToken: true });
+      return { uid: j.localId, email: String(j.email || '').toLowerCase() };
+    },
+    async signInStaff(username, pw) {
+      return await g.SanadAuth.signIn(g.SanadAuth.staffEmail(username), pw);
+    },
+    async setStaffPassword(username, oldPw, newPw) {
+      var j = await idt('accounts:signInWithPassword', { email: g.SanadAuth.staffEmail(username), password: oldPw, returnSecureToken: true });
+      await idt('accounts:update', { idToken: j.idToken, password: newPw, returnSecureToken: true });
+      return true;
+    },
     signOut() { A = null; persist(); emit(); },
     pull: pull,
     pullAll: pullAll,
