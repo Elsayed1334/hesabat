@@ -2730,6 +2730,7 @@ var ACC = {
   '2130': { ar: 'تأمينات اجتماعية مستحقة', en: 'GOSI payable', t: 'liab' },
   '2140': { ar: 'رواتب مستحقة', en: 'Salaries payable', t: 'liab' },
   '3000': { ar: 'رأس المال / أرصدة افتتاحية', en: 'Capital / opening', t: 'eq' },
+  '3100': { ar: 'الأرباح المحتجزة', en: 'Retained earnings', t: 'eq' },
   '4000': { ar: 'المبيعات', en: 'Sales', t: 'rev' },
   '5000': { ar: 'تكلفة المبيعات', en: 'Cost of sales', t: 'exp' },
   '5900': { ar: 'فروق جرد المخزون', en: 'Inventory adjustments', t: 'exp' },
@@ -3057,9 +3058,80 @@ function accView(sub) {
     '<div class="row" style="margin-bottom:8px;overflow-x:auto;flex-wrap:nowrap">' + tabsHtml + '</div>' +
     '<div class="row" style="margin-bottom:8px"><button class="btn sm" onclick="vouchersView(\'RV\')">' + t('vouchers') + '</button>' +
     '<button class="btn s sm" onclick="newJournal()">' + t('jvNew') + '</button>' +
-    '<button class="btn s sm" onclick="go(\'assets\')">' + (lang === 'ar' ? 'الأصول الثابتة' : 'Fixed assets') + '</button></div>' + body;
+    '<button class="btn s sm" onclick="go(\'assets\')">' + (lang === 'ar' ? 'الأصول الثابتة' : 'Fixed assets') + '</button>' + '</div>' + body +
+    (accSub === 'tb' ? fyCard() : '');
   setTimeout(function () { var on = document.querySelector('#app .chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }, 30);
 }
+
+/* ---------- إقفال السنة المالية وترحيل أرصدة الافتتاح ---------- */
+function fyClosedTo() { return (D.fy && D.fy.closedTo) ? String(D.fy.closedTo) : ''; }
+function fyBalances(fromExclusive, to) {
+  var bal = {};
+  entries(null, to).forEach(function (e) {
+    if (fromExclusive && String(e.date) <= fromExclusive) return;
+    e.lines.forEach(function (l) {
+      var t = (ACC[l.acc] || {}).t;
+      if (t !== 'rev' && t !== 'exp') return;
+      bal[l.acc] = n((bal[l.acc] || 0) + n(l.dr) - n(l.cr));
+    });
+  });
+  return bal;
+}
+function fyPreview(to) {
+  var b = fyBalances(fyClosedTo(), to), net = 0, cnt = 0;
+  Object.keys(b).forEach(function (k) { net = n(net - b[k]); if (Math.abs(b[k]) > 0.005) cnt++; });
+  return { net: net, accounts: cnt };
+}
+function fyCard() {
+  var ar = lang === 'ar';
+  var def = (today().slice(0, 4)) + '-12-31';
+  var pv = fyPreview(def);
+  return '<div class="card"><h3>' + (ar ? 'إقفال السنة المالية' : 'Close the financial year') + '</h3>' +
+    '<div class="hint">' + (ar
+      ? 'بيقفل حسابات الإيرادات والمصروفات ويحوّل صافي الربح لحساب الأرباح المحتجزة (3100). أرصدة الأصول والالتزامات بتترحّل تلقائي كأرصدة افتتاحية للسنة الجديدة.'
+      : 'Closes revenue and expense accounts and moves the net result to retained earnings (3100). Assets and liabilities carry forward automatically as opening balances.') + '</div>' +
+    (fyClosedTo() ? '<div class="hint">' + (ar ? 'آخر إقفال: ' : 'Last closed: ') + '<b>' + esc(fyClosedTo()) + '</b></div>' : '') +
+    '<label>' + (ar ? 'تاريخ نهاية السنة' : 'Year end date') + '</label>' +
+    '<input id="fy_to" type="date" value="' + def + '" onchange="fyShowPreview(this.value)">' +
+    '<div id="fy_prev" class="hint" style="margin-top:6px"></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn" onclick="fyClose()">' + (ar ? 'إقفال السنة' : 'Close the year') + '</button></div></div>';
+}
+function fyShowPreview(to) {
+  var el = document.getElementById('fy_prev'); if (!el) return;
+  var pv = fyPreview(to);
+  var ar = lang === 'ar';
+  el.innerHTML = (ar ? 'هيتقفل ' : 'Will close ') + pv.accounts + (ar ? ' حساب، وصافي ' : ' accounts, net ') +
+    '<b>' + f(pv.net) + '</b> ' + (ar ? (pv.net >= 0 ? '(ربح → دائن الأرباح المحتجزة)' : '(خسارة → مدين الأرباح المحتجزة)') : (pv.net >= 0 ? '(profit → retained earnings)' : '(loss → retained earnings)'));
+}
+async function fyClose() {
+  if (window.Roles && !Roles.guard('write')) return;
+  var ar = lang === 'ar';
+  var to = ((document.getElementById('fy_to') || {}).value || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) return toast(ar ? 'اختار تاريخ صحيح' : 'Pick a valid date');
+  var from = fyClosedTo();
+  if (from && to <= from) return toast(ar ? 'التاريخ لازم يكون بعد آخر إقفال (' + from + ')' : 'Date must be after the last close');
+  var b = fyBalances(from, to), lines = [], net = 0;
+  Object.keys(b).sort().forEach(function (k) {
+    var v = n(b[k]);
+    if (Math.abs(v) < 0.005) return;
+    net = n(net - v);
+    if (v < 0) lines.push({ acc: k, dr: n(-v), cr: 0 });   /* إيراد: نقفله بالمدين */
+    else lines.push({ acc: k, dr: 0, cr: v });             /* مصروف: نقفله بالدائن */
+  });
+  if (!lines.length) return toast(ar ? 'مفيش أرصدة إيرادات أو مصروفات للإقفال' : 'Nothing to close');
+  lines.push({ acc: '3100', dr: net < 0 ? n(-net) : 0, cr: net > 0 ? net : 0 });
+  if (!(await uiConfirm(ar ? 'إقفال السنة حتى ' + to + '؟ هيتعمل قيد إقفال ومش هيتعدل.' : 'Close the year up to ' + to + '?'))) return;
+  D.seq = D.seq || {}; D.seq.JV = n(D.seq.JV) + 1;
+  D.journals.push({ id: uid(), no: 'JV-' + String(D.seq.JV).padStart(4, '0'), date: to, ts: nowISO(),
+    desc: (ar ? 'قيد إقفال السنة المالية ' : 'Year-end closing ') + to, lines: lines });
+  D.fy = D.fy || {};
+  D.fy.closedTo = to;
+  D.fy.closes = (D.fy.closes || []).concat([{ to: to, at: nowISO(), net: net }]);
+  if (window.Roles) Roles.log(ar ? 'إقفال سنة' : 'Year closed', to + ' — ' + f(net));
+  save(); accView('tb');
+  toast(ar ? 'اتقفلت السنة حتى ' + to : 'Year closed up to ' + to);
+}
+
 function printVat() {
   var mo = ui.month || today().slice(0, 7), v = vatReturn(mo);
   $('#printArea').innerHTML = '<div class="doc" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"><h2>' + esc(D.co.name || '') + ' — ' + t('vatReturn') + '</h2>' +
