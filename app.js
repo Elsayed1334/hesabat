@@ -332,12 +332,26 @@ async function resolveTenant(u) {
     var c = fsStr(idx, 'company'), r = fsStr(idx, 'role');
     if (c) CID = c;
     if (r) MYROLE = r;
-  } else if (MYEMAIL) {
-    /* مفيش فهرس لسه؟ يمكن المالك ضافه بالإيميل — نشوف دعوة الإيميل ونكتب فهرسنا */
-    var inv = null;
-    try { inv = await SanadAuth.fs('GET', 'sanad_invites/' + encodeURIComponent(MYEMAIL)); } catch (e) {}
-    var ic = fsStr(inv, 'company'), ir = fsStr(inv, 'role');
-    if (ic) {
+  }
+  /* الدعوة أولًا: لو فيه دعوة مفتوحة على شركة تانية، وشركتنا الحالية (شركتنا الشخصية) فاضية، نروح للدعوة */
+  var inv = null;
+  if (MYEMAIL) { try { inv = await SanadAuth.fs('GET', 'sanad_invites/' + encodeURIComponent(MYEMAIL)); } catch (e) {} }
+  var ic = fsStr(inv, 'company'), ir = fsStr(inv, 'role');
+  if (ic && ic !== CID) {
+    var takeInvite = !idx;
+    if (!takeInvite && CID === u.uid) {
+      var own = null;
+      try { own = await SanadAuth.fs('GET', 'sanad/' + CID); } catch (e) { own = null; }
+      var ownData = fsStr(own, 'data');
+      var ownEmpty = !ownData || ownData.length < 60;
+      if (ownEmpty) {
+        var invs = 0, ownItems = 0;
+        try { invs = (JSON.parse(ownData).invoices || []).length; } catch (e) {}
+        try { var cj = await SanadAuth.fs('GET', 'sanad/' + CID + '/invoices?pageSize=1'); ownItems = (cj && cj.documents || []).length; } catch (e) {}
+        takeInvite = (invs === 0 && ownItems === 0);
+      }
+    }
+    if (takeInvite) {
       CID = ic; MYROLE = ir || 'accountant';
       try { await SanadAuth.fs('PATCH', 'sanad_member_index/' + u.uid, { fields: {
         company: { stringValue: ic }, role: { stringValue: MYROLE },
@@ -2792,6 +2806,12 @@ async function trialSignup() {
     await SanadAuth.signUp(mail.trim(), pw);
     var u = SanadAuth.user;
     if (u) {
+      var inv0 = null;
+      try { inv0 = await SanadAuth.fs('GET', 'sanad_invites/' + encodeURIComponent(mail.trim().toLowerCase())); } catch (e) {}
+      if (fsStr(inv0, 'company')) {
+        if (b) { b.disabled = false; b.textContent = lang === 'ar' ? 'جرّب مجانًا ١٤ يوم' : 'Try free for 14 days'; }
+        return startSession(u);
+      }
       D = demoSeed();
       D.co.name = (lang === 'ar' ? 'شركة تجريبية — ' : 'Trial company — ') + mail.split('@')[0];
       D.sub = { plan: 'trial', start: today(), end: Sub.addDays(today(), (window.Sub && Sub.TRIAL_DAYS) || 14) };
@@ -3081,6 +3101,15 @@ async function memberLoad() {
       var f = d.fields || {}, g = function (k) { return f[k] ? (f[k].stringValue !== undefined ? f[k].stringValue : (f[k].booleanValue !== undefined ? f[k].booleanValue : f[k].integerValue)) : ''; };
       return { id: d.name.split('/').pop(), name: g('name'), email: g('email') || d.name.split('/').pop(), role: g('role') || 'viewer', active: g('active') !== false };
     });
+    if (MYROLE === 'owner') {
+      MEMCACHE.forEach(function (m) {
+        var em = String(m.email || '').toLowerCase();
+        if (!em || em === MYEMAIL || em.indexOf('@') < 0) return;
+        SanadAuth.fs('PATCH', 'sanad_invites/' + encodeURIComponent(em), { fields: {
+          company: { stringValue: CID }, role: { stringValue: m.role || 'accountant' },
+          by: { stringValue: MYEMAIL || '' }, addedAt: { stringValue: nowISO() } } }).catch(function () {});
+      });
+    }
     if (!MEMCACHE.length) {
       box.innerHTML = '<div class="card"><div class="empty-state"><div class="es-ico">👥</div><b>' + (lang === 'ar' ? 'لسه مفيش أعضاء' : 'No members yet') + '</b><div class="hint">' + (lang === 'ar' ? 'ضيف أول موظف من الفورم فوق.' : 'Add your first member above.') + '</div></div></div>';
       return;
