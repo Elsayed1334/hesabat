@@ -1694,6 +1694,15 @@ function saveInv() {
   if (!d.items.length || d.items.some(function (x) { return !x.d && !n(x.p); })) return alert(t('needItems'));
   if (d.cur && d.cur !== baseCur() && !(n(d.fx) > 0)) return alert(lang === 'ar' ? 'أدخل سعر الصرف للعملة الأجنبية قبل الحفظ' : 'Enter the exchange rate before saving');
   if (!d.no) { d.no = (d.type === 'S' ? 'INV-' : 'BILL-') + String(++D.seq[d.type]).padStart(4, '0'); }
+  /* حماية من تكرار رقم الفاتورة (ممكن يحصل لو اتنين سجلوا أوفلاين على نفس الحساب) */
+  if ((D.invoices || []).some(function (x) { return String(x.no) === String(d.no) && x.id != d.id; })) {
+    var pre = (d.type === 'S' ? 'INV-' : 'BILL-'), guard = 0;
+    while ((D.invoices || []).some(function (x) { return String(x.no) === pre + String(D.seq[d.type] + 1).padStart(4, '0'); }) && guard < 500) { D.seq[d.type]++; guard++; }
+    D.seq[d.type]++;
+    var oldNo = d.no;
+    d.no = pre + String(D.seq[d.type]).padStart(4, '0');
+    toast(lang === 'ar' ? ('الرقم ' + oldNo + ' مستخدم — اتحوّل لـ ' + d.no) : (oldNo + ' was taken — changed to ' + d.no));
+  }
   if (!d.ts) d.ts = nowISO();
   d.paid = n(d.paid);
   if (isCredit(d.pm)) d.paid = 0;
