@@ -18,6 +18,42 @@
     viewer: { tabs: '*', write: 0, del: 0, settings: 0, pos: 0, stock: 0, acc: 0, pay: 0, team: 0 }
   };
   var CUR = { id: 'owner', name: '', role: 'owner' };
+  /* ---------- صلاحيات دقيقة لكل قسم × أربع درجات ---------- */
+  var SECT = [
+    { id: 'sales', ar: 'المبيعات', en: 'Sales', tabs: ['sales', 'pos'] },
+    { id: 'purchases', ar: 'المشتريات', en: 'Purchases', tabs: ['purch'] },
+    { id: 'stock', ar: 'المخزون', en: 'Inventory', tabs: ['stock'] },
+    { id: 'clients', ar: 'العملاء', en: 'Customers', tabs: ['cl'] },
+    { id: 'suppliers', ar: 'الموردين', en: 'Suppliers', tabs: ['su'] },
+    { id: 'expenses', ar: 'المصروفات', en: 'Expenses', tabs: ['exp'] },
+    { id: 'reports', ar: 'التقارير', en: 'Reports', tabs: ['rep', 'acc', 'pay'] },
+    { id: 'settings', ar: 'الإعدادات', en: 'Settings', tabs: ['set', 'team', 'sub', 'account'] }
+  ];
+  var OPS = [['v', 'يشوف', 'View'], ['a', 'يضيف', 'Add'], ['e', 'يعدل', 'Edit'], ['d', 'يحذف', 'Delete']];
+  var ALL = 'vaed';
+  var ROLE_PERMS = {
+    owner: { sales: ALL, purchases: ALL, stock: ALL, clients: ALL, suppliers: ALL, expenses: ALL, reports: ALL, settings: ALL },
+    accountant: { sales: ALL, purchases: ALL, stock: ALL, clients: ALL, suppliers: ALL, expenses: ALL, reports: ALL, settings: 'v' },
+    cashier: { sales: 'va', purchases: 'v', stock: 'v', clients: 'va', suppliers: 'v', expenses: '', reports: '', settings: '' },
+    store: { sales: '', purchases: 'v', stock: ALL, clients: '', suppliers: 'v', expenses: '', reports: 'v', settings: '' },
+    viewer: { sales: 'v', purchases: 'v', stock: 'v', clients: 'v', suppliers: 'v', expenses: 'v', reports: 'v', settings: '' }
+  };
+  var PM = null;
+  function setPerms(p) { PM = (p && typeof p === 'object') ? p : null; }
+  function permsFor(role, perms) { return perms || ROLE_PERMS[role] || ROLE_PERMS.viewer; }
+  function secOfTab(tab) {
+    for (var i = 0; i < SECT.length; i++) if (SECT[i].tabs.indexOf(tab) >= 0) return SECT[i].id;
+    return 'reports';
+  }
+  function allow(sec, op) {
+    if (CUR.role === 'owner') return true;
+    var m = permsFor(CUR.role, PM);
+    return (m[sec] || '').indexOf(op) >= 0;
+  }
+  function allowTab(tab) {
+    if (CUR.role === 'owner') return true;
+    return allow(secOfTab(tab), 'v');
+  }
 
   function T(k) {
     var ar = {
@@ -47,6 +83,15 @@
   function roleOf(id) { var u = team().filter(function (x) { return x.id === id; })[0]; return u ? u.role : 'owner'; }
   function P() { return PERM[CUR.role] || PERM.owner; }
   function can(p) {
+    if (typeof window !== 'undefined' && window.PERM_GRID_ON && CUR.role !== 'owner') {
+      var sec = window.CURSEC || 'reports';
+      if (p === 'write') return allow(sec, 'a') || allow(sec, 'e');
+      if (p === 'del') return allow(sec, 'd');
+      if (p === 'settings') return allow('settings', 'e');
+      if (p === 'team') return allow('settings', 'e');
+      if (p === 'pos') return allow('sales', 'a');
+      return allow(sec, 'v');
+    }
     var x = P();
     if (p === 'write') return !!x.write;
     if (p === 'del') return !!x.del;
@@ -56,6 +101,7 @@
     return true;
   }
   function canTab(tab) {
+    if (typeof window !== 'undefined' && window.PERM_GRID_ON && CUR.role !== 'owner') return allowTab(tab);
     var t = P().tabs;
     return t === '*' || t.indexOf(tab) >= 0;
   }
@@ -140,6 +186,7 @@
   window.Roles = {
     setServerRole: setServerRole,
     view: view, can: can, canTab: canTab, guard: guard, log: log, who: who, roleName: roleName,
+    SECT: SECT, OPS: OPS, ROLE_PERMS: ROLE_PERMS, setPerms: setPerms, permsFor: permsFor, allow: allow, allowTab: allowTab, secOfTab: secOfTab,
     setRole: setRole, setPin: setPin, addUser: addUser, delUser: delUser, switchUser: switchUser,
     restore: restore, deny: deny, T: T,
     get cur() { return CUR; }, ROLES: ROLES

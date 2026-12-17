@@ -360,6 +360,13 @@ async function resolveTenant(u) {
   }
   if (window.SanadAuth && SanadAuth.setCompany) SanadAuth.setCompany(CID);
   if (window.Roles && Roles.setServerRole) Roles.setServerRole(MYROLE);
+  /* صلاحيات العضو الدقيقة (لو المالك ظبطها) */
+  try {
+    var md = await SanadAuth.fs('GET', 'sanad/' + CID + '/members/' + encodeURIComponent(MYEMAIL));
+    var pj = null;
+    if (md && md.fields && md.fields.perms && md.fields.perms.stringValue) { try { pj = JSON.parse(md.fields.perms.stringValue); } catch (e) { pj = null; } }
+    if (window.Roles && Roles.setPerms) { Roles.setPerms(pj); window.PERM_GRID_ON = MYROLE !== 'owner'; }
+  } catch (e) {}
   return CID;
 }
 async function ensureOwnerMember(u) {
@@ -700,7 +707,7 @@ function nav() {
   var on = el.querySelector('button.on');
   if (on) { var target = on.offsetLeft - (el.clientWidth / 2) + (on.clientWidth / 2); el.scrollLeft = Math.max(0, target); }
 }
-function go(x) { tab = x; draft = null; ui.q = ''; ui.plimit = 60; render(); }
+function go(x) { tab = x; draft = null; ui.q = ''; ui.plimit = 60; if (window.Roles && Roles.secOfTab) window.CURSEC = Roles.secOfTab(x); render(); }
 function render() {
   nav(); syncChip();
   if (window.Roles) {
@@ -3101,6 +3108,47 @@ function teamView() {
     '<div id="memlist">' + '<div class="card"><div class="hint">…</div></div>' + '</div>';
   memberLoad();
 }
+function permEditor(id) {
+  var m = (MEMCACHE || []).filter(function (x) { return x.id === id; })[0];
+  if (!m || !window.Roles) return;
+  var cur = m.perms || Roles.permsFor(m.role);
+  var box = document.getElementById('memlist'); if (!box) return;
+  var head2 = '<div class="card"><div class="row between"><b>' + (lang === 'ar' ? 'صلاحيات ' : 'Permissions: ') + esc(String(m.email).split('@')[0]) + '</b>' +
+    '<button class="btn s sm" onclick="MEMBUSY=false;memberLoad()">' + (lang === 'ar' ? 'رجوع' : 'Back') + '</button></div>' +
+    '<div class="hint">' + (lang === 'ar' ? 'علّم اللي الموظف يقدر يعمله في كل قسم. «مالك» دايمًا كل الصلاحيات.' : 'Tick what this member may do in each section.') + '</div>' +
+    '<div class="row" style="margin:6px 0"><select id="pmtpl" style="width:auto">' + roleOptions(m.role) + '</select>' +
+    '<button class="btn s sm" onclick="permTemplate(\'' + esc(id).replace(/'/g, "\\'") + '\')">' + (lang === 'ar' ? 'تعبئة من القالب' : 'Fill from role') + '</button></div>';
+  var rows = Roles.SECT.map(function (sec) {
+    var flags = cur[sec.id] || '';
+    return '<div class="row between" style="border-top:1px solid #eef2f7;padding:6px 0"><b style="font-size:13px">' + esc(lang === 'ar' ? sec.ar : sec.en) + '</b><span>' +
+      Roles.OPS.map(function (op) {
+        return '<label style="display:inline-block;margin-inline-start:8px;font-size:12px"><input type="checkbox" data-sec="' + sec.id + '" data-op="' + op[0] + '"' + (flags.indexOf(op[0]) >= 0 ? ' checked' : '') + '> ' + esc(lang === 'ar' ? op[1] : op[2]) + '</label>';
+      }).join('') + '</span></div>';
+  }).join('');
+  box.innerHTML = head2 + rows + '<div class="row" style="margin-top:8px"><button class="btn" onclick="permSave(\'' + esc(id).replace(/'/g, "\\'") + '\')">' + t('saveUser') + '</button></div></div>';
+}
+function permTemplate(id) {
+  var m = (MEMCACHE || []).filter(function (x) { return x.id === id; })[0]; if (!m || !window.Roles) return;
+  var sel = document.getElementById('pmtpl'), role = sel ? sel.value : m.role;
+  var tpl = Roles.permsFor(role);
+  Array.prototype.forEach.call(document.querySelectorAll('#memlist input[data-sec]'), function (cb) {
+    var f = tpl[cb.getAttribute('data-sec')] || '';
+    cb.checked = f.indexOf(cb.getAttribute('data-op')) >= 0;
+  });
+}
+async function permSave(id) {
+  var out = {};
+  Array.prototype.forEach.call(document.querySelectorAll('#memlist input[data-sec]'), function (cb) {
+    var sec = cb.getAttribute('data-sec'), op = cb.getAttribute('data-op');
+    out[sec] = out[sec] || '';
+    if (cb.checked && out[sec].indexOf(op) < 0) out[sec] += op;
+  });
+  try {
+    await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + encodeURIComponent(id), { fields: { perms: { stringValue: JSON.stringify(out) } } });
+    toast(lang === 'ar' ? 'اتحفظت الصلاحيات' : 'Permissions saved');
+    MEMBUSY = false; memberLoad();
+  } catch (e) { toast('ERR ' + e.message); }
+}
 function staffPwGen() {
   var c = 'abcdefghjkmnpqrstuvwxyz23456789', s = '';
   for (var i = 0; i < 8; i++) s += c[Math.floor(Math.random() * c.length)];
@@ -3163,7 +3211,8 @@ async function memberLoad() {
     var docs = (j && j.documents) || [];
     MEMCACHE = docs.map(function (d) {
       var f = d.fields || {}, g = function (k) { return f[k] ? (f[k].stringValue !== undefined ? f[k].stringValue : (f[k].booleanValue !== undefined ? f[k].booleanValue : f[k].integerValue)) : ''; };
-      return { id: d.name.split('/').pop(), name: g('name'), email: g('email') || d.name.split('/').pop(), role: g('role') || 'viewer', active: g('active') !== false };
+      var pr = null; try { pr = g('perms') ? JSON.parse(g('perms')) : null; } catch (e) { pr = null; }
+      return { id: d.name.split('/').pop(), name: g('name'), email: g('email') || d.name.split('/').pop(), role: g('role') || 'viewer', active: g('active') !== false, perms: pr };
     });
     if (MYROLE === 'owner') {
       MEMCACHE.forEach(function (m) {
@@ -3183,6 +3232,7 @@ async function memberLoad() {
       var shown = isStaff ? String(m.email).split('@')[0] : m.email;
       return '<div class="mrow"><div class="mrow-main"><b>' + esc(m.name || shown) + '</b><div class="hint">' + esc(shown) + (isStaff ? (m.active ? '' : ' · ' + (lang === 'ar' ? 'موقوف' : 'disabled')) : '') + '</div></div>' +
         '<span class="badge ' + (m.role === 'owner' ? 'mid' : (m.active ? 'ok' : 'no')) + '">' + esc(roleLabel(m.role)) + '</span>' +
+        (MYROLE === 'owner' && m.role !== 'owner' ? '<button class="btn s sm" onclick="permEditor(\'' + esc(m.id).replace(/'/g, "\\'") + '\')">' + (lang === 'ar' ? 'الصلاحيات' : 'Permissions') + '</button>' : '') +
         (MYROLE === 'owner' && m.role !== 'owner' && isStaff ? '<button class="btn s sm" onclick="staffPwChange(\'' + esc(m.id).replace(/'/g, "\\'") + '\')">' + (lang === 'ar' ? 'كلمة السر' : 'Password') + '</button>' +
           '<button class="btn s sm" onclick="staffToggle(\'' + esc(m.id).replace(/'/g, "\\'") + '\',' + (m.active ? 'false' : 'true') + ')">' + (m.active ? (lang === 'ar' ? 'إيقاف' : 'Disable') : (lang === 'ar' ? 'تشغيل' : 'Enable')) + '</button>' : '') +
         (MYROLE === 'owner' && m.role !== 'owner' ? '<button class="btn d sm" onclick="memberDel(\'' + esc(m.id).replace(/'/g, "\\'") + '\')">' + t('del') + '</button>' : '') +
