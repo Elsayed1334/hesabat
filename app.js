@@ -286,7 +286,7 @@ async function loadLic() {
     var d = await SanadAuth.fs('GET', 'sanad_lic/' + licId);
     if (d && d.fields) {
       var f = d.fields, g = function (k) { return f[k] ? (f[k].stringValue !== undefined ? f[k].stringValue : f[k].integerValue) : null; };
-      LIC = { status: g('status') || 'trial', start: g('start') || '', end: g('end') || '', plan: g('plan') || '' };
+      LIC = { status: g('status') || 'trial', start: g('start') || '', end: g('end') || '', plan: g('plan') || '', upd: g('updated') || '' };
     }
   } catch (e) { LIC = null; }
   MUSTLOCK = !!(LIC && LIC.status === 'locked');
@@ -3902,6 +3902,10 @@ function subscriptionView() {
   setTimeout(function () {
     var el = document.getElementById('actline');
     if (!el) return;
+    if (LIC && LIC.upd && LIC.status && LIC.status !== 'trial' && LIC.status !== 'locked') {
+      el.innerHTML = (lang === 'ar' ? 'آخر تفعيل: ' : 'Last activation: ') + esc(String(LIC.upd).slice(0, 16).replace('T', ' '));
+      return;
+    }
     myReq().then(function (r) {
       if (r) el.innerHTML = (lang === 'ar' ? 'آخر تفعيل: ' : 'Last activation: ') + esc(String(r.activatedAt).slice(0, 16).replace('T', ' '));
     });
