@@ -281,7 +281,7 @@
       return String(u || '').toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9._-]/g, '');
     },
     codeKey: function (c) {           /* كود الشركة أرقام بس: نشيل المسافات والشرطات */
-      return String(c || '').replace(/[^0-9]/g, '').slice(0, 6);
+      return String(c || '').replace(/[^0-9]/g, '').slice(0, 4);
     },
     resolveCode: async function (c) {   /* كود الشركة → رقم الشركة الداخلي */
       var k = g.SanadAuth.codeKey(c);

@@ -834,11 +834,11 @@ function render() {
   if (bn) { var ap = $('#app'); if (ap) ap.insertAdjacentHTML('afterbegin', bn); }
   window.scrollTo(0, 0);
 }
-function coCodeOk(c) { return /^[0-9]{4,6}$/.test(String(c || '')); }
-function coCodeNorm(v) { return String(v || '').replace(/[^0-9]/g, '').slice(0, 6); }
-function coCodeRand() {           /* ٥ أرقام، مش بيبدأ بصفر عشان مايتحوّلش في الإكسل */
+function coCodeOk(c) { return /^[0-9]{4}$/.test(String(c || '')); }
+function coCodeNorm(v) { return String(v || '').replace(/[^0-9]/g, '').slice(0, 4); }
+function coCodeRand() {           /* ٤ أرقام، مش بيبدأ بصفر عشان مايتحوّلش في الإكسل */
   var r = String(1 + Math.floor(Math.random() * 9));
-  for (var i = 0; i < 4; i++) r += String(Math.floor(Math.random() * 10));
+  for (var i = 0; i < 3; i++) r += String(Math.floor(Math.random() * 10));
   return r;
 }
 function coCode() {
@@ -868,14 +868,14 @@ async function coCodeClaim() {
 function coCodeSet(v) {
   if (MYROLE !== 'owner') return toast(lang === 'ar' ? 'الكود بيتغيّر من المالك بس' : 'Owner only');
   var c = coCodeNorm(v);
-  if (!coCodeOk(c)) return toast(lang === 'ar' ? 'كود الشركة من ٤ لـ٦ أرقام بس' : 'Company code: 4-6 digits');
+  if (!coCodeOk(c)) return toast(lang === 'ar' ? 'كود الشركة ٤ أرقام بالظبط' : 'Company code: exactly 4 digits');
   var old = String((D.co || {}).code || '');
   (async function () {
     var d = null, bad = false;
     try { d = await SanadAuth.fs('GET', 'sanad_company_codes/' + c); } catch (e) { bad = true; }
     if (bad) return toast(lang === 'ar' ? 'مش قادر أتأكد من الرقم دلوقتي — جرّب تاني' : 'Could not check that code, try again');
     var owner = d && d.fields && d.fields.company && d.fields.company.stringValue;
-    if (d && owner && owner !== CID) return toast(lang === 'ar' ? 'الرقم ده مستخدم في شركة تانية — اختار رقم تاني' : 'That code is used by another company');
+    if (d && owner && owner !== CID) return toast(lang === 'ar' ? 'الرقم مستخدم، اختار غيره' : 'That code is taken, pick another');
     D.co = D.co || {}; D.co.code = c; save();
     if (!d) { try { await SanadAuth.fs('PATCH', 'sanad_company_codes/' + c, { fields: { company: { stringValue: CID }, at: { stringValue: nowISO() } } }); } catch (e) {} }
     if (old && old !== c && coCodeOk(old)) { try { await SanadAuth.fs('DELETE', 'sanad_company_codes/' + old); } catch (e) {} }
@@ -2306,7 +2306,7 @@ function setView() {
     '<div><label>' + t('coPhone') + '</label><input id="cp" value="' + esc(c.phone || '') + '" inputmode="tel"></div></div>' +
     '<label>' + t('coAddr') + '</label><input id="ca" value="' + esc(c.addr || '') + '">' +
     (MYROLE === 'owner' ? '<label style="margin-top:10px">' + (lang === 'ar' ? 'كود الشركة (الموظف بيدخل بيه)' : 'Company code (staff use it to sign in)') + '</label>' +
-      '<div class="row"><input id="cocode" dir="ltr" inputmode="numeric" maxlength="6" value="' + esc(coCode()) + '" style="flex:1;margin:0">' +
+      '<div class="row"><input id="cocode" dir="ltr" inputmode="numeric" maxlength="4" value="' + esc(coCode()) + '" style="flex:1;margin:0">' +
       '<button class="btn s sm" type="button" onclick="coCopy()">' + (lang === 'ar' ? 'نسخ' : 'Copy') + '</button>' +
       '<button class="btn s sm" type="button" onclick="coCodeSet(document.getElementById(\'cocode\').value)">' + (lang === 'ar' ? 'حفظ الكود' : 'Save code') + '</button></div>' : '') +
     (MYROLE === 'owner' ? '<label style="margin-top:10px"><input type="checkbox" id="appr"' + (c.approvals ? ' checked' : '') + ' onchange="toggleApprovals(this.checked)"> ' +
@@ -3598,7 +3598,7 @@ function accountView() {
     '<div class="card"><b>' + (lang === 'ar' ? 'دخول الموظف' : 'Staff sign-in') + '</b>' +
       '<div class="hint">' + (lang === 'ar' ? 'باسم المستخدم وكلمة السر اللي صاحب العمل اداهم لك — مفيش إيميل.' : 'Use the username and password your employer gave you.') + '</div>' +
       '<label>' + (lang === 'ar' ? 'اسم المستخدم' : 'Username') + '</label><input id="su_user" dir="ltr" autocomplete="username" style="margin-bottom:6px">' +
-      '<label>' + (lang === 'ar' ? 'كود الشركة' : 'Company code') + '</label><input id="su_code" dir="ltr" placeholder="0000" inputmode="numeric" maxlength="6" autocomplete="off" style="margin-bottom:6px">' +
+      '<label>' + (lang === 'ar' ? 'كود الشركة' : 'Company code') + '</label><input id="su_code" dir="ltr" placeholder="0000" inputmode="numeric" maxlength="4" autocomplete="off" style="margin-bottom:6px">' +
       '<label>' + (lang === 'ar' ? 'كلمة السر' : 'Password') + '</label><input id="su_pw" type="password" dir="ltr" autocomplete="current-password">' +
       '<div class="row" style="margin-top:8px"><button class="btn" onclick="staffSignIn()">' + (lang === 'ar' ? 'دخول' : 'Sign in') + '</button></div></div>' +
     '<div class="card"><div class="hint">' + t('acctHint') + '</div></div>';
