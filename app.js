@@ -3908,11 +3908,6 @@ function subscriptionView() {
     '<div id="paybox"></div>' +
     '<div class="card"><div class="row between"><span class="hint">' + t('admin') + '</span><button class="btn s sm" onclick="go(\'admin\')">' + t('admin') + '</button></div></div>';
 }
-function payInfo() {
-  var phone = supportWa();
-  $('#paybox').innerHTML = '<div class="card"><h3>' + t('payTitle') + '</h3><div class="hint">' + t('payBody') + '</div>' +
-    (phone ? '<a class="btn wa" style="margin-top:8px;display:inline-flex" target="_blank" rel="noopener" href="https://wa.me/' + phone + '?text=' + encodeURIComponent(t('askCode')) + '">' + t('askCode') + '</a>' : '') + '</div>';
-}
 async function redeemCode() {
   var code = ($('#rdc').value || '').trim().toUpperCase();
   if (!code) return;
