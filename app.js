@@ -1741,6 +1741,17 @@ function bankImport(inp) {
 }
 function repView() {
   var P = per(), m = sums(P.from, P.to), sm = stockMap();
+  setTimeout(function () {
+    var ap = document.getElementById('app');
+    if (!ap || document.getElementById('banklink')) return;
+    var d = document.createElement('div');
+    d.id = 'banklink';
+    d.className = 'card';
+    d.innerHTML = '<div class="row between"><div><b>' + (lang === 'ar' ? 'المطابقة البنكية' : 'Bank reconciliation') + '</b>' +
+      '<div class="hint">' + (lang === 'ar' ? 'استورد كشف الحساب وطابقه مع الفواتير والتحصيلات.' : 'Import a statement and match it.') + '</div></div>' +
+      '<button class="btn s sm" onclick="go(\'bank\')">' + (lang === 'ar' ? 'افتح' : 'Open') + '</button></div>';
+    ap.insertBefore(d, ap.firstChild);
+  }, 0);
   var invVal = 0, saleVal = 0;
   Object.keys(sm).forEach(function (k) {
     invVal += sm[k].val;
