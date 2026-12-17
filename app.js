@@ -1472,6 +1472,7 @@ function invForm() {
     '<div class="card">' + sec(t(d.type === 'P' ? 'supplier' : 'customer')) +
       '<select onchange="draft.party=this.value" style="margin-bottom:6px"><option value="">—</option>' +
       parties.map(function (x) { return '<option value="' + x.id + '"' + (x.id == d.party ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
+      (d.type === 'P' && d.party ? '<button class="btn s sm" style="margin-bottom:6px" onclick="copyLastPurch()">' + (lang === 'ar' ? 'نسخ بنود آخر فاتورة من نفس المورد' : 'Copy lines from this supplier\'s last bill') + '</button>' : '') +
       '<div class="grid"><div><label>' + t(d.type === 'Q' ? 'quoteNo' : 'no') + '</label><input value="' + esc(d.no) + '" placeholder="' + t('noAuto') + '" onchange="draft.no=this.value"></div>' +
       '<div><label>' + t('date') + '</label><input type="date" value="' + d.date + '" onchange="draft.date=this.value"></div></div>' +
       ((D.costCenters || []).length ? '<label>' + t('cc') + '</label><select onchange="draft.cc=this.value">' + ccOptions(d.cc) + '</select>' : '') +
@@ -1495,6 +1496,15 @@ function invForm() {
       (d.paid && n(d.paid) < T.total ? '<div class="row"><button class="btn s sm" onclick="draft.paid=' + T.total + ';invForm()">' + t('paid') + ': ' + f(T.total) + '</button></div>' : '') +
     '</div>') +
 
+    (d.type === 'P' ? '<div class="card">' + sec(lang === 'ar' ? 'تحقق إجمالي فاتورة المورد' : 'Supplier bill total check') +
+      '<div class="grid"><div><label>' + (lang === 'ar' ? 'الإجمالي المكتوب على الفاتورة' : 'Total printed on the bill') + '</label>' +
+      '<input type="number" step="any" inputmode="decimal" value="' + (d.paperTotal === undefined ? '' : d.paperTotal) + '" onchange="draft.paperTotal=this.value;invForm()"></div>' +
+      '<div><label>' + (lang === 'ar' ? 'إجمالي سند' : 'Sanad total') + '</label><input value="' + f(T.total) + '" disabled></div></div>' +
+      (paperDiff(d, T) !== null ? '<div class="hint" style="color:' + (Math.abs(paperDiff(d, T)) > 0.05 ? '#b3261e' : '#0f7a4a') + ';margin-top:6px">' +
+        (Math.abs(paperDiff(d, T)) > 0.05
+          ? (lang === 'ar' ? '⚠ فرق ' + f(paperDiff(d, T)) + ' عن الفاتورة — راجع البنود أو الضريبة قبل الحفظ' : '⚠ Difference ' + f(paperDiff(d, T)) + ' — check lines or VAT')
+          : (lang === 'ar' ? '✓ مطابق للفاتورة' : '✓ Matches the bill')) + '</div>' : '') +
+      '<div class="hint" style="margin-top:4px">' + (lang === 'ar' ? 'ارفع صورة فاتورة المورد في المرفقات تحت، والبرنامج بيربطها بالقيد.' : 'Attach the supplier bill image below; it stays linked to the entry.') + '</div></div>' : '') +
     '<div class="card">' + sec(t('notes')) + '<textarea rows="2" onchange="draft.note=this.value">' + esc(d.note) + '</textarea></div>' +
     (d.type === 'P' ? attBox() : '') +
 
@@ -1599,6 +1609,24 @@ function attBox() {
       return '<div class="row between" style="border-top:1px solid #eef2f7;padding:6px 0"><a href="#" onclick="attOpen(\'' + id + '\');return false" style="font-size:13px">📎 ' + esc(id) + '</a>' +
         '<button class="btn d sm" onclick="attRemove(' + k + ')">' + t('del') + '</button></div>';
     }).join('') + '</div>' : '') + '</div>';
+}
+function paperDiff(d, T) {
+  if (d.paperTotal === undefined || d.paperTotal === '' || d.paperTotal === null) return null;
+  var pv = n(d.paperTotal);
+  if (!pv) return null;
+  return n(pv - T.total);
+}
+function copyLastPurch() {
+  if (!draft || draft.type !== 'P' || !draft.party) return;
+  var prev = (D.invoices || []).filter(function (i) { return i.type === 'P' && i.party == draft.party && (!draft.id || i.id != draft.id); })
+    .sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); })[0];
+  if (!prev || !(prev.items || []).length) return toast(lang === 'ar' ? 'مفيش فاتورة سابقة للمورد ده' : 'No earlier bill for this supplier');
+  draft.items = JSON.parse(JSON.stringify(prev.items)).map(function (x) { x.q = x.q || 1; return x; });
+  if (!draft.pm && prev.pm) draft.pm = prev.pm;
+  if (!draft.cc && prev.cc) draft.cc = prev.cc;
+  if (window.Roles) Roles.log(lang === 'ar' ? 'نسخ بنود' : 'Copy lines', prev.no || '');
+  invForm();
+  toast(lang === 'ar' ? 'اتنسخت بنود ' + (prev.no || '') + ' — راجع الكميات والأسعار' : 'Copied from ' + (prev.no || ''));
 }
 function saveInv() {
   if (window.Roles && !Roles.guard('write')) return;
@@ -2163,29 +2191,40 @@ function bDays(a, b) {
   if (x === null || y === null) return 999;
   return Math.abs(Math.round((x - y) / 86400000));
 }
+var LASTWHY = '';
 function bestMatch(r) {
-  var amount = Math.abs(n(r.amt)), best = null, bestScore = 0;
-  function consider(id, total, date, party, bonus) {
-    if (Math.abs(n(total) - amount) > 0.02) return;
-    var sc = 3 + (bonus || 0);
+  var amount = Math.abs(n(r.amt)), best = null, bestScore = 0, bestWhy = '';
+  LASTWHY = '';
+  var desc = String(r.desc || '');
+  function consider(id, total, date, party, bonus, no) {
+    var diff = Math.abs(n(total) - amount);
+    var tol = Math.max(2, amount * 0.01);              /* احتمال عمولة بنك أو تقريب */
+    if (diff > 0.02 && diff > tol) return;
+    var sc = (diff <= 0.02 ? 3 : 1) + (bonus || 0), why = [];
+    if (diff <= 0.02) why.push(lang === 'ar' ? 'المبلغ مطابق' : 'amount matches');
+    else why.push(lang === 'ar' ? 'فرق ' + f(diff) + ' (عمولة؟)' : 'differs by ' + f(diff));
     var dd = bDays(r.date, date);
-    if (dd <= 3) sc += 3; else if (dd <= 7) sc += 2; else if (dd <= 15) sc += 1;
+    if (dd <= 3) { sc += 3; why.push(lang === 'ar' ? 'نفس اليوم تقريبًا' : 'within days'); }
+    else if (dd <= 7) { sc += 2; why.push(lang === 'ar' ? 'خلال أسبوع' : 'within a week'); }
+    else if (dd <= 15) sc += 1;
     var pn = String(party || '').trim();
-    if (pn && pn.length > 1 && String(r.desc || '').indexOf(pn) >= 0) sc += 3;
-    if (sc > bestScore) { bestScore = sc; best = id; }
+    if (pn && pn.length > 1 && desc.indexOf(pn) >= 0) { sc += 3; why.push(lang === 'ar' ? 'اسم الطرف في الوصف' : 'party in description'); }
+    if (no && String(no).length > 2 && desc.indexOf(String(no)) >= 0) { sc += 6; why.push(lang === 'ar' ? 'رقم الفاتورة في الوصف' : 'invoice no. in description'); }
+    if (sc > bestScore) { bestScore = sc; best = id; bestWhy = why.join(' · '); }
   }
   (D.invoices || []).forEach(function (i) {
-    consider('inv:' + i.id, tot(i).total, i.date, partyName(i.type === 'P' ? 'suppliers' : 'clients', i.party));
+    consider('inv:' + i.id, tot(i).total, i.date, partyName(i.type === 'P' ? 'suppliers' : 'clients', i.party), 0, i.no);
   });
   (D.payments || []).forEach(function (p) {
     var inv = (D.invoices || []).filter(function (x) { return x.id === p.invId; })[0];
-    consider('pay:' + p.id, n(p.amt), p.date, inv ? partyName('clients', inv.party) : '', 1);
+    consider('pay:' + p.id, n(p.amt), p.date, inv ? partyName('clients', inv.party) : '', 1, inv ? inv.no : '');
   });
+  LASTWHY = bestWhy;
   return bestScore >= 3 ? best : null;
 }
 function bankAuto() {
   var n2 = 0;
-  (D.bank || []).forEach(function (r) { if (!r.m) { var m = bestMatch(r); if (m) { r.m = m; r.auto = 1; n2++; } } });
+  (D.bank || []).forEach(function (r) { if (!r.m) { var m = bestMatch(r); if (m) { r.m = m; r.auto = 1; r.why = LASTWHY; n2++; } } });
   save();
   if (window.Roles) Roles.log(lang === 'ar' ? 'مطابقة تلقائية' : 'Auto match', String(n2));
   bankView();
@@ -2220,7 +2259,7 @@ function bankView() {
     (rows.length ? '<div class="card" style="padding:0"><div class="mlist">' + rows.map(function (r) {
       return '<div class="mrow" style="display:block"><div class="row between"><b style="font-size:13px">' + esc(r.desc || '') + '</b>' +
         '<span class="amt" style="color:' + (n(r.amt) < 0 ? '#b00020' : '#0b7a4b') + '">' + f(n(r.amt)) + '</span></div>' +
-        '<div class="hint" style="margin:2px 0 4px">' + esc(r.date || '') + (r.auto ? ' · <span class="pill ok">' + (lang === 'ar' ? 'مقترح تلقائي' : 'auto') + '</span>' : '') + '</div>' +
+        '<div class="hint" style="margin:2px 0 4px">' + esc(r.date || '') + (r.auto ? ' · <span class="pill ok">' + (lang === 'ar' ? 'مقترح تلقائي' : 'auto') + '</span>' + (r.why ? ' <span class="hint">(' + esc(r.why) + ')</span>' : '') : '') + '</div>' +
         '<select onchange="bankMatch(\'' + r.id + '\',this.value)" style="font-size:13px">' + cands(r) + '</select></div>';
     }).join('') + '</div></div>'
       : '<div class="card"><div class="empty">' + (lang === 'ar' ? 'مفيش كشف مستورد بعد' : 'No statement imported yet') + '</div></div>');
