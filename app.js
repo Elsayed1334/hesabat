@@ -3351,7 +3351,7 @@ async function memberLoad() {
         if (pf) { pr = {}; Object.keys(pf).forEach(function (k) { pr[k] = (pf[k] && pf[k].stringValue) || ''; }); }
         else if (f.perms && f.perms.stringValue) { pr = JSON.parse(f.perms.stringValue); }
       } catch (e) { pr = null; }
-      return { id: d.name.split('/').pop(), name: g('name'), email: g('email') || d.name.split('/').pop(), role: g('role') || 'viewer', active: g('active') !== false, perms: pr, maxDisc: (f.maxDisc && (f.maxDisc.doubleValue !== undefined ? f.maxDisc.doubleValue : f.maxDisc.integerValue)) };
+      return { id: d.name.split('/').pop(), name: g('name'), email: g('email') || d.name.split('/').pop(), role: g('role') || 'viewer', active: g('active') !== false, username: g('username'), perms: pr, maxDisc: (f.maxDisc && (f.maxDisc.doubleValue !== undefined ? f.maxDisc.doubleValue : f.maxDisc.integerValue)) };
     });
     /* صف المالك القديم (مفتاحه uid) بيتشال لما يبقى فيه صف بنفس الإيميل — عشان مايظهرش مرتين */
     try {
