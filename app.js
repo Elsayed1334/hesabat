@@ -2928,7 +2928,7 @@ function savePayCo() {
   save(); toast(t('saved')); setView();
 }
 function collectRows() {
-  var days = n((D.co || {}).remindDays || 30), out = [];
+  var rd = (D.co || {}).remindDays, days = (rd === undefined || rd === null || rd === '') ? 30 : n(rd), out = [];
   (D.invoices || []).forEach(function (i) {
     if (i.type !== 'S') return;
     var rem = remOf(i);
@@ -2948,7 +2948,7 @@ function collectCard() {
   if (!rows.length) return '';
   var totAmt = n(rows.reduce(function (a, r) { return a + n(r.rem * r.fx); }, 0));
   return '<div class="card"><div class="row between"><div><b>' + (ar ? 'تذكير تحصيل' : 'Collection reminder') + '</b>' +
-    '<div class="hint">' + (ar ? 'فواتير عدّى عليها ' + n(D.co.remindDays || 30) + ' يوم ولسه عليها متبقي — الإجمالي ' : 'Invoices older than ' + n(D.co.remindDays || 30) + ' days with a balance — total ') + f(totAmt) + ' ' + esc(baseCur()) + '</div></div></div>' +
+    '<div class="hint">' + (ar ? 'فواتير عدّى عليها ' + ((D.co.remindDays === 0) ? 0 : n(D.co.remindDays || 30)) + ' يوم ولسه عليها متبقي — الإجمالي ' : 'Invoices older than ' + ((D.co.remindDays === 0) ? 0 : n(D.co.remindDays || 30)) + ' days with a balance — total ') + f(totAmt) + ' ' + esc(baseCur()) + '</div></div></div>' +
     '<div class="tw"><table><tr><th>' + t('no') + '</th><th>' + t('date') + '</th><th>' + t('customer') + '</th><th>' + t('remaining') + '</th><th></th></tr>' +
     rows.slice(0, 12).map(function (r) {
       var wa = 'https://wa.me/?text=' + encodeURIComponent((ar ? 'تذكير ودّي بخصوص فاتورة ' : 'Friendly reminder about invoice ') + (r.no || '') + ' — ' + f(n(r.rem * r.fx)) + ' ' + baseCur());
