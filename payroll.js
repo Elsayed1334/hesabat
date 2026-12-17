@@ -340,20 +340,20 @@
     if (tot) tot.textContent = f(totals(p).net);
     save();
   }
-  function postRun() {
+  async function postRun() {
     var p = (D.payrolls || []).filter(function (x) { return x.id === PU.open; })[0]; if (!p) return;
-    if (!confirm(tt('postAsk'))) return;
+    if (!(await uiConfirm(tt('postAsk')))) return;
     p.status = 'posted'; p.date = p.date || today(); save(); toast(tt('posted')); view();
   }
-  function payRun() {
+  async function payRun() {
     var p = (D.payrolls || []).filter(function (x) { return x.id === PU.open; })[0]; if (!p) return;
-    if (!confirm(tt('payAsk'))) return;
-    var m = prompt(tt('method') + ': 1 = ' + tt('cash') + ' / 2 = ' + tt('bankTr'), '1');
+    if (!(await uiConfirm(tt('payAsk')))) return;
+    var m = await uiPrompt(tt('method'), tt('method') + ' (1 = ' + tt('cash') + ' / 2 = ' + tt('bankTr') + ')', '1', true);
     if (m === null) return;
     p.paid = true; p.paidOn = today(); p.method = (String(m).trim() === '2' ? 'bank' : 'cash');
     save(); toast(tt('paid')); view();
   }
-  function delRun() {
+  async function delRun() {
     if (!confirm(tt('deleteAsk'))) return;
     D.payrolls = (D.payrolls || []).filter(function (x) { return x.id !== PU.open; });
     PU.open = null; save(); view();
@@ -372,7 +372,7 @@
     else { o.id = uid('em'); D.employees = D.employees || []; D.employees.push(o); }
     PU.form = null; save(); view();
   }
-  function delEmp(id) {
+  async function delEmp(id) {
     if (!confirm(tt('deleteAsk'))) return;
     D.employees = (D.employees || []).filter(function (e) { return e.id !== id; });
     D.advances = (D.advances || []).filter(function (a) { return a.empId !== id; });
@@ -386,7 +386,7 @@
     D.advances = D.advances || []; D.advances.push(a);
     PU.form = null; PU.t = 'adv'; save(); view();
   }
-  function delAdv(id) {
+  async function delAdv(id) {
     if (!confirm(tt('deleteAsk'))) return;
     D.advances = (D.advances || []).filter(function (a) { return a.id !== id; }); save(); view();
   }
@@ -568,7 +568,7 @@
       setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
     });
   }
-  function delDoc(empId, k) {
+  async function delDoc(empId, k) {
     var e = emps().filter(function (x) { return x.id === empId; })[0]; if (!e || !e.docs) return;
     if (!confirm(t('confirmDel'))) return;
     var d = e.docs[k]; if (d && d.fileId) delFile(d.fileId);
