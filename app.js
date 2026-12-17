@@ -364,7 +364,11 @@ async function resolveTenant(u) {
   try {
     var md = await SanadAuth.fs('GET', 'sanad/' + CID + '/members/' + encodeURIComponent(MYEMAIL));
     var pj = null;
-    if (md && md.fields && md.fields.perms && md.fields.perms.stringValue) { try { pj = JSON.parse(md.fields.perms.stringValue); } catch (e) { pj = null; } }
+    if (md && md.fields && md.fields.perms) {
+      if (md.fields.perms.mapValue && md.fields.perms.mapValue.fields) {
+        pj = {}; Object.keys(md.fields.perms.mapValue.fields).forEach(function (k) { pj[k] = (md.fields.perms.mapValue.fields[k] || {}).stringValue || ''; });
+      } else if (md.fields.perms.stringValue) { try { pj = JSON.parse(md.fields.perms.stringValue); } catch (e) { pj = null; } }
+    }
     if (window.Roles && Roles.setPerms) { Roles.setPerms(pj); window.PERM_GRID_ON = MYROLE !== 'owner'; }
   } catch (e) {}
   return CID;
@@ -3143,8 +3147,10 @@ async function permSave(id) {
     out[sec] = out[sec] || '';
     if (cb.checked && out[sec].indexOf(op) < 0) out[sec] += op;
   });
+  var mf = {};
+  Object.keys(out).forEach(function (k) { mf[k] = { stringValue: out[k] }; });
   try {
-    await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + encodeURIComponent(id), { fields: { perms: { stringValue: JSON.stringify(out) } } });
+    await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + encodeURIComponent(id), { fields: { perms: { mapValue: { fields: mf } }, permsOn: { booleanValue: true } } });
     toast(lang === 'ar' ? 'اتحفظت الصلاحيات' : 'Permissions saved');
     MEMBUSY = false; memberLoad();
   } catch (e) { toast('ERR ' + e.message); }
@@ -3211,7 +3217,12 @@ async function memberLoad() {
     var docs = (j && j.documents) || [];
     MEMCACHE = docs.map(function (d) {
       var f = d.fields || {}, g = function (k) { return f[k] ? (f[k].stringValue !== undefined ? f[k].stringValue : (f[k].booleanValue !== undefined ? f[k].booleanValue : f[k].integerValue)) : ''; };
-      var pr = null; try { pr = g('perms') ? JSON.parse(g('perms')) : null; } catch (e) { pr = null; }
+      var pr = null;
+      try {
+        var pf = f.perms && f.perms.mapValue && f.perms.mapValue.fields;
+        if (pf) { pr = {}; Object.keys(pf).forEach(function (k) { pr[k] = (pf[k] && pf[k].stringValue) || ''; }); }
+        else if (f.perms && f.perms.stringValue) { pr = JSON.parse(f.perms.stringValue); }
+      } catch (e) { pr = null; }
       return { id: d.name.split('/').pop(), name: g('name'), email: g('email') || d.name.split('/').pop(), role: g('role') || 'viewer', active: g('active') !== false, perms: pr };
     });
     if (MYROLE === 'owner') {
