@@ -2193,7 +2193,7 @@ function bDays(a, b) {
 }
 var LASTWHY = '';
 function bestMatch(r) {
-  var amount = Math.abs(n(r.amt)), best = null, bestScore = 0, bestWhy = '';
+  var amount = Math.abs(n(r.amt)), best = null, bestScore = 0, bestWhy = '', bestExact = false;
   LASTWHY = '';
   var desc = String(r.desc || '');
   function consider(id, total, date, party, bonus, no) {
@@ -2210,7 +2210,7 @@ function bestMatch(r) {
     var pn = String(party || '').trim();
     if (pn && pn.length > 1 && desc.indexOf(pn) >= 0) { sc += 3; why.push(lang === 'ar' ? 'اسم الطرف في الوصف' : 'party in description'); }
     if (no && String(no).length > 2 && desc.indexOf(String(no)) >= 0) { sc += 6; why.push(lang === 'ar' ? 'رقم الفاتورة في الوصف' : 'invoice no. in description'); }
-    if (sc > bestScore) { bestScore = sc; best = id; bestWhy = why.join(' · '); }
+    if (sc > bestScore) { bestScore = sc; best = id; bestExact = diff <= 0.02; bestWhy = why.join(' · '); }
   }
   (D.invoices || []).forEach(function (i) {
     consider('inv:' + i.id, tot(i).total, i.date, partyName(i.type === 'P' ? 'suppliers' : 'clients', i.party), 0, i.no);
@@ -2220,7 +2220,7 @@ function bestMatch(r) {
     consider('pay:' + p.id, n(p.amt), p.date, inv ? partyName('clients', inv.party) : '', 1, inv ? inv.no : '');
   });
   LASTWHY = bestWhy;
-  return bestScore >= 3 ? best : null;
+  return (bestScore >= 3 && bestExact) ? best : null;   /* المطابقة التلقائية للمبلغ المطابق بس — فرق العمولة يظهر كاقتراح يدوي */
 }
 function bankAuto() {
   var n2 = 0;
@@ -2238,8 +2238,10 @@ function bankView() {
   var sum = function (f) { return n(rows.filter(f).reduce(function (a, r) { return a + n(r.amt); }, 0)); };
   var cands = function (r) {
     var opts = ['<option value="">— ' + (lang === 'ar' ? 'غير مطابق' : 'unmatched') + ' —</option>'];
+    var amt0 = Math.abs(n(r.amt)), tol0 = Math.max(5, amt0 * 0.015);
     (D.invoices || []).forEach(function (i) {
-      if (Math.abs(tot(i).total - Math.abs(n(r.amt))) < 0.02) opts.push('<option value="inv:' + i.id + '"' + (r.m === 'inv:' + i.id ? ' selected' : '') + '>' + (lang === 'ar' ? 'فاتورة ' : 'Invoice ') + esc(i.no || '') + ' — ' + f(tot(i).total) + '</option>');
+      var df0 = n(tot(i).total) - amt0;
+      if (Math.abs(df0) <= tol0) opts.push('<option value="inv:' + i.id + '"' + (r.m === 'inv:' + i.id ? ' selected' : '') + '>' + (lang === 'ar' ? 'فاتورة ' : 'Invoice ') + esc(i.no || '') + ' — ' + f(tot(i).total) + (Math.abs(df0) > 0.02 ? (lang === 'ar' ? ' (فرق ' : ' (diff ') + f(Math.abs(df0)) + ')' : '') + '</option>');
     });
     (D.payments || []).forEach(function (p) {
       if (Math.abs(n(p.amt) - Math.abs(n(r.amt))) < 0.02) opts.push('<option value="pay:' + p.id + '"' + (r.m === 'pay:' + p.id ? ' selected' : '') + '>' + (lang === 'ar' ? 'تحصيل ' : 'Payment ') + f(n(p.amt)) + ' — ' + esc(p.date || '') + '</option>');
