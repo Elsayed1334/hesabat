@@ -93,27 +93,27 @@
 
   function setRole(k, r) { var u = team()[k]; if (!u) return; if (u.id === 'u1' && r !== 'owner') { alert(T('role')); return; } u.role = r; if (CUR.id === u.id) CUR.role = r; save(); view(); }
   function setPin(k, v) { var u = team()[k]; if (!u) return; u.pin = String(v || '').replace(/[^0-9]/g, '').slice(0, 6); save(); toast(t('saved')); }
-  function addUser() {
-    var nm = prompt(T('role') + ' — ' + (lang === 'ar' ? 'اسم المستخدم' : 'user name'), '');
+  async function addUser() {
+    var nm = await uiPrompt(T('addUser'), (lang === 'ar' ? 'اسم المستخدم' : 'User name'));
     if (!nm) return;
     team().push({ id: 'u' + Math.random().toString(36).slice(2, 6), name: nm, role: 'accountant', pin: '' });
     save(); view();
   }
-  function delUser(k) {
+  async function delUser(k) {
     var u = team()[k]; if (!u || u.id === 'u1') return;
     if (!confirm(t('confirmDel'))) return;
     team().splice(k, 1); save(); view();
   }
-  function switchUser() {
+  async function switchUser() {
     var list = team();
-    var names = list.map(function (u, i) { return (i + 1) + ') ' + (u.name || '—') + ' — ' + roleName(u.role); }).join('\n');
-    var pick = prompt(T('chooseUser') + '\n' + names, '1');
+    var pick = await uiChoose(T('chooseUser'), lang === 'ar' ? 'اختر المستخدم اللي شغال دلوقتي' : 'Choose the active user',
+      list.map(function (u) { return { label: u.name || '—', hint: roleName(u.role), value: u }; }));
     if (!pick) return;
-    var u = list[parseInt(pick, 10) - 1]; if (!u) return;
+    var u = pick;
     if (u.pin) {
-      var pin = prompt(T('enterPin') + ' — ' + (u.name || ''));
+      var pin = await uiPrompt(T('enterPin') + ' — ' + (u.name || ''), T('pin'), '', true);
       if (pin === null) return;
-      if (String(pin).trim() !== String(u.pin)) { alert(T('wrongPin')); return; }
+      if (String(pin).trim() !== String(u.pin)) { uiAlert(T('wrongPin')); return; }
     }
     CUR = { id: u.id, name: u.name, role: u.role };
     try { sessionStorage.setItem('sanad-cur', JSON.stringify(CUR)); } catch (e) {}

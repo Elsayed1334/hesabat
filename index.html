@@ -267,6 +267,27 @@ table.tbl td.c-date{color:#5d6d7e;font-size:12.5px;white-space:nowrap}
 table.tbl td.c-act{text-align:end;width:48px}
 table.tbl tfoot td{padding:12px;background:#f5f8fc;font-weight:800;border-top:1px solid #e3ebf3;color:#0b2d5a;font-variant-numeric:tabular-nums}
 .tm{display:none}
+/* ---------- مودال ---------- */
+.dlg-ov{position:fixed;inset:0;background:rgba(9,26,44,.45);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9999}
+.dlg{background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(9,26,44,.28);width:100%;max-width:420px;overflow:hidden;animation:dlgIn .16s ease-out}
+@keyframes dlgIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.dlg-hd{padding:16px 16px 6px}
+.dlg-hd b{display:block;font-size:16.5px;color:#0b2d5a;line-height:1.35}
+.dlg-desc{margin-top:6px;font-size:13.5px;color:#5b7186;line-height:1.6;white-space:pre-line}
+.dlg-body{padding:6px 16px 0}
+.dlg-lbl{display:block;font-size:12.5px;font-weight:700;color:#5b7186;margin-bottom:6px}
+.dlg-in{width:100%;box-sizing:border-box;border:1px solid #d7e2ec;border-radius:10px;padding:11px 12px;font-size:15px;font-family:inherit;background:#f8fbfd;color:#16283a}
+.dlg-in:focus{outline:none;border-color:#0f8f8f;background:#fff;box-shadow:0 0 0 3px rgba(15,143,143,.12)}
+.dlg-ft{display:flex;gap:8px;padding:14px 16px 16px;justify-content:flex-start}
+.dlg-ft .btn{flex:1;justify-content:center}
+.dlg-list{padding:6px 12px 2px;max-height:52vh;overflow:auto}
+.dlg-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;
+  background:#f6fafc;border:1px solid #e6eef5;border-radius:11px;padding:12px;margin-bottom:7px;font:inherit;font-size:14.5px;
+  color:#16283a;cursor:pointer;text-align:start}
+.dlg-item:hover{background:#eef7fa;border-color:#cfe6ee}
+.dlg-item small{color:#5b7186;font-size:12px}
+@media(max-width:480px){.dlg{border-radius:14px}.dlg-hd b{font-size:16px}}
+
 .ico{border:1px solid #e3ebf3;background:#fff;color:#42566c;border-radius:9px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .ico:hover{background:#eef4fa;color:#0b2d5a}
 .badge{display:inline-block;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;line-height:1.4}
