@@ -224,7 +224,7 @@
       ' · ' + tt('advDed') + ': ' + f(t.adv) + ' · ' + tt('gosiTotal') + ': ' + f(t.ge + t.gc) + '</div>' +
       '<div style="margin-top:10px">' + actions + '</div>' +
       (locked ? '<div class="hint" style="margin-top:8px">' + tt('locked') + '</div>' : '') + '</div>' +
-      wpsCheckView() +
+      wpsCheckView() + gosiView() +
       (lines || '<div class="card"><div class="empty">' + tt('noLines') + '</div></div>');
   }
 
@@ -573,6 +573,43 @@
     toast(lang === 'ar' ? 'اتحفظ' : 'Saved');
     view();
   }
+
+  /* ---------- تقرير اشتراكات التأمينات الشهري ---------- */
+  function gosiRows(p) {
+    return (p.lines || []).map(function (l) {
+      var e = emp(l.empId) || {};
+      var g = gosiFor(e, l);
+      var base = n(n(l.basic) + (pset().base === 'basic' ? 0 : n(l.housing)));
+      return { name: l.name, nat: e.nat === 'other' ? 'other' : 'sa', base: base, emp: g.emp, co: g.co, tot: n(g.emp + g.co) };
+    });
+  }
+  function gosiView() {
+    var p = curRun(); if (!p) return '';
+    var ar = lang === 'ar', rows = gosiRows(p);
+    var te = 0, tc = 0;
+    rows.forEach(function (r) { te = n(te + r.emp); tc = n(tc + r.co); });
+    return '<div class="card"><h3>' + (ar ? 'اشتراكات التأمينات (GOSI)' : 'GOSI contributions') + '</h3>' +
+      '<div class="tw"><table><tr><th>' + (ar ? 'الموظف' : 'Employee') + '</th><th>' + (ar ? 'الجنسية' : 'Nationality') + '</th><th>' + (ar ? 'وعاء الاشتراك' : 'Base') + '</th><th>' + (ar ? 'حصة الموظف' : 'Employee') + '</th><th>' + (ar ? 'حصة المنشأة' : 'Employer') + '</th><th>' + (ar ? 'الإجمالي' : 'Total') + '</th></tr>' +
+      rows.map(function (r) {
+        return '<tr><td>' + esc(r.name) + '</td><td>' + (r.nat === 'other' ? (ar ? 'مقيم' : 'Non-Saudi') : (ar ? 'سعودي' : 'Saudi')) + '</td><td class="amt">' + f(r.base) + '</td><td class="amt">' + f(r.emp) + '</td><td class="amt">' + f(r.co) + '</td><td class="amt">' + f(r.tot) + '</td></tr>';
+      }).join('') +
+      '<tr><td colspan="3"><b>' + (ar ? 'الإجمالي' : 'Total') + '</b></td><td class="amt"><b>' + f(te) + '</b></td><td class="amt"><b>' + f(tc) + '</b></td><td class="amt"><b>' + f(n(te + tc)) + '</b></td></tr></table></div>' +
+      '<div class="hint" style="margin-top:6px">' + (ar ? 'الوعاء والنسب من إعدادات الراتب. راجع النسب السارية عند التأمينات قبل الاعتماد.' : 'Base and rates come from payroll settings. Check the GOSI rates in force before relying on them.') + '</div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="Payroll.printGosi()">' + (ar ? 'طباعة' : 'Print') + '</button></div></div>';
+  }
+  function printGosi() {
+    var p = curRun(); if (!p) return;
+    var ar = lang === 'ar', rows = gosiRows(p), te = 0, tc = 0;
+    rows.forEach(function (r) { te = n(te + r.emp); tc = n(tc + r.co); });
+    var pa = document.getElementById('printArea'); if (!pa) return;
+    pa.innerHTML = '<div class="doc" dir="' + (ar ? 'rtl' : 'ltr') + '"><h2>' + esc((D.co && D.co.name) || '') + ' — ' + (ar ? 'اشتراكات التأمينات' : 'GOSI contributions') + ' · ' + esc(p.month) + '</h2>' +
+      '<table><tr><th>' + (ar ? 'الموظف' : 'Employee') + '</th><th>' + (ar ? 'الجنسية' : 'Nat') + '</th><th>' + (ar ? 'الوعاء' : 'Base') + '</th><th>' + (ar ? 'حصة الموظف' : 'Employee') + '</th><th>' + (ar ? 'حصة المنشأة' : 'Employer') + '</th><th>' + (ar ? 'الإجمالي' : 'Total') + '</th></tr>' +
+      rows.map(function (r) { return '<tr><td>' + esc(r.name) + '</td><td>' + (r.nat === 'other' ? (ar ? 'مقيم' : 'Non-Saudi') : (ar ? 'سعودي' : 'Saudi')) + '</td><td>' + f(r.base) + '</td><td>' + f(r.emp) + '</td><td>' + f(r.co) + '</td><td>' + f(r.tot) + '</td></tr>'; }).join('') +
+      '<tr><td colspan="3"><b>' + (ar ? 'الإجمالي' : 'Total') + '</b></td><td><b>' + f(te) + '</b></td><td><b>' + f(tc) + '</b></td><td><b>' + f(n(te + tc)) + '</b></td></tr></table>' +
+      '<div class="small" style="margin-top:10px">' + (ar ? 'طُبع من سند — ' : 'Printed from Sanad — ') + today() + '</div></div>';
+    window.print();
+  }
+
   function bankFile() {
     var p = curRun(); if (!p) return;
     var head = ['name', 'iban', 'bank', 'basic', 'allowances', 'deductions', 'gosi_employee', 'advance', 'net', 'month'];
@@ -592,7 +629,7 @@
     newRun: newRun, openRun: openRun, closeRun: closeRun, editLine: editLine, postRun: postRun, payRun: payRun, delRun: delRun,
     editEmp: editEmp, saveEmp: saveEmp, delEmp: delEmp, cancel: cancel,
     newAdv: newAdv, saveAdv: saveAdv, delAdv: delAdv, saveSet: saveSet,
-    printRun: printRun, slips: slips, bankFile: bankFile, printEos: printEos, wpsExport: wpsExport, saveWps: saveWps,
+    printRun: printRun, slips: slips, bankFile: bankFile, printEos: printEos, wpsExport: wpsExport, saveWps: saveWps, printGosi: printGosi,
     outstanding: advOutstanding
   };
 })();
