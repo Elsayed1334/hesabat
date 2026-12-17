@@ -4157,6 +4157,7 @@ function posView() {
     }).join('') || '<div class="empty">' + t('noProds') + '</div>') + '</div>' +
     '<div class="card"><h3>' + t('cart') + '</h3>' + (lines || '<div class="empty">' + t('cartEmpty') + '</div>') +
     '<div class="row between" style="margin-top:8px"><b>' + t('total') + '</b><b class="amt">' + f(total) + ' ' + esc(cur()) + '</b></div>' +
+    (navigator.onLine === false ? '<div class="hint" style="margin-top:4px;color:#8a5a00">' + (lang === 'ar' ? 'أوفلاين — الفاتورة هتتحفظ على الجهاز وتتزامن لما النت يرجع' : 'Offline — the invoice is saved on this device and syncs when you are back online') + '</div>' : '') +
     '<div class="row" style="margin-top:8px"><select id="posm" style="flex:1;margin:0" aria-label="' + tt('method') + '"><option>' + t('cash') + '</option><option>' + t('card') + '</option></select>' +
     '<button class="btn" onclick="posCheckout()">' + t('checkout') + '</button></div></div>';
 }
@@ -4229,6 +4230,7 @@ async function posCheckout() {
   save();
   if (window.Roles) Roles.log(Roles.T('actions').save, inv.no + ' — POS');
   pos = { cart: {}, party: '', wh: pos.wh };
+  if (navigator.onLine === false) toast(lang === 'ar' ? (inv.no + ' اتحفظت على الجهاز — هتتزامن لما النت يرجع') : (inv.no + ' saved on device — syncs when back online'));
   $('#printArea').innerHTML = invDoc(inv);
   window.print();
   go('home');
