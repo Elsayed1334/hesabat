@@ -139,7 +139,7 @@
     var t = await token();
     var r = await fetch(colBase(name) + '/' + encodeURIComponent(id), {
       method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(obj) }, upd: { integerValue: String(Date.now()) }, disc: { doubleValue: maxDiscOf(obj) } } })
+      body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(obj) }, upd: { integerValue: String(Date.now()) }, disc: { doubleValue: maxDiscOf(obj) }, st: { stringValue: String(obj && obj.st || '') } } })
     });
     if (!r.ok) { var j = {}; try { j = await r.json(); } catch (e) {} throw new Error((j.error && j.error.status) || 'FS'); }
   }
