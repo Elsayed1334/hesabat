@@ -46,11 +46,20 @@
       return parseDoc(await r.json());
     } catch (e) { return null; }
   }
-  async function bumpActivated() {     /* +١ لكل كود تفعيل بيتستهلك = شركة مفعّلة */
+  async function bumpActivated() {     /* +١ لكل شركة بتتفعّل — مرة واحدة بس لكل مستخدم (ماركر sanad_stat_once/{uid}) */
     try {
+      var uid = (g.SanadAuth && g.SanadAuth.user && g.SanadAuth.user.uid) || '';
+      if (uid) {
+        var once = null;
+        try { once = await SanadAuth.fs('GET', 'sanad_stat_once/' + uid); } catch (e) { once = null; }
+        if (once) return null;                       /* المستخدم ده اتحسب قبل كده — مفيش زيادة تانية */
+      }
       var doc = await SanadAuth.fs('GET', 'sanad_stats/global');
       var cur = doc ? (+parseDoc(doc).activated || 0) : 0;
       await SanadAuth.fs('PATCH', 'sanad_stats/global', { fields: { activated: fsVal(cur + 1) } });
+      if (uid) {
+        try { await SanadAuth.fs('PATCH', 'sanad_stat_once/' + uid, { fields: { at: { stringValue: new Date().toISOString() }, company: { stringValue: uid } } }); } catch (e) {}
+      }
       return cur + 1;
     } catch (e) { return null; }
   }

@@ -299,10 +299,13 @@
     codeKey: function (c) {           /* كود الشركة أرقام بس: نشيل المسافات والشرطات */
       return String(c || '').replace(/[^0-9]/g, '').slice(0, 4);
     },
-    resolveCode: async function (c) {   /* كود الشركة → رقم الشركة الداخلي */
+    resolveCode: async function (c) {   /* كود الشركة → رقم الشركة الداخلي — بالتوكن بعد الدخول (مفيش قراءة قبل الدخول) */
       var k = g.SanadAuth.codeKey(c);
       if (!k) return null;
-      var r = await fetch('https://firestore.googleapis.com/v1/projects/' + FB.p + '/databases/(default)/documents/sanad_company_codes/' + k);
+      var t = await token();
+      if (!t) return null;
+      var r = await fetch('https://firestore.googleapis.com/v1/projects/' + FB.p + '/databases/(default)/documents/sanad_company_codes/' + k,
+        { headers: { Authorization: 'Bearer ' + t } });
       if (r.status === 404) return null;
       if (!r.ok) throw new Error('CODE');
       var j = await r.json();
@@ -311,10 +314,10 @@
     staffDisplay: function (u) {
       return String(u || '').trim().replace(/\s+/g, ' ');
     },
-    staffEmail: function (u, company) {   /* إيميل داخلي ثابت على رقم الشركة (مش على الكود) عشان تغيير الكود مايقفلش الموظفين */
+    staffEmail: function (u, company) {   /* إيميل داخلي موحّد: <username>@staff.sanad.local — مابيعتمدش على الكود ولا على رقم الشركة،
+                                             عشان الدخول يبقى ممكن من غير أي قراءة لقاعدة البيانات قبل التوكن */
       var k = g.SanadAuth.staffKey(u);
-      var c = String(company || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      return c ? (k + '@' + c + '.staff.sanad.local') : (k + '@staff.sanad.local');
+      return k + '@staff.sanad.local';
     },
     legacyStaffEmail: function (u) {
       return g.SanadAuth.staffKey(u) + '@staff.sanad.local';
@@ -328,16 +331,22 @@
       return { uid: j.localId, email: String(j.email || '').toLowerCase() };
     },
     async signInStaff(username, code, pw) {
+      /* ١) الدخول الأول باسم المستخدم — مفيش أي قراءة من قاعدة البيانات قبل التوكن */
+      var mail = g.SanadAuth.staffEmail(username);
+      await g.SanadAuth.signIn(mail, pw);
+      /* ٢) بعد الدخول: الكود → الشركة، بالتوكن */
       var cid = null;
       try { cid = await g.SanadAuth.resolveCode(code); } catch (e) { cid = null; }
-      if (cid) {
-        try { return await g.SanadAuth.signIn(g.SanadAuth.staffEmail(username, cid), pw); } catch (e) {}
-      }
-      /* حساب قديم اتعمل قبل كود الشركة */
-      return await g.SanadAuth.signIn(g.SanadAuth.legacyStaffEmail(username), pw);
+      if (!cid) { g.SanadAuth.signOut(); throw new Error('BAD_CODE'); }
+      /* ٣) تأكيد إن الموظف عضو فعلاً في الشركة اللي الكود بيشاور عليها */
+      var mem = null;
+      try { mem = await fs('GET', 'sanad/' + cid + '/members/' + encodeURIComponent(mail)); } catch (e) { mem = null; }
+      if (!mem) { g.SanadAuth.signOut(); throw new Error('NOT_MEMBER'); }
+      g.SanadAuth.setCompany(cid);
+      return g.SanadAuth.user;
     },
     async setStaffPassword(username, oldPw, newPw, company) {
-      var mail = g.SanadAuth.staffEmail(username, company);
+      var mail = g.SanadAuth.staffEmail(username);
       var j = null;
       try { j = await idt('accounts:signInWithPassword', { email: mail, password: oldPw, returnSecureToken: true }); }
       catch (e) { j = await idt('accounts:signInWithPassword', { email: g.SanadAuth.legacyStaffEmail(username), password: oldPw, returnSecureToken: true }); }
