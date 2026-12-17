@@ -1047,10 +1047,11 @@ async function cuDel(uid) {
   if (!(await uiConfirm(lang === 'ar' ? 'تمسح شركة ' + (x.name || x.email) + '؟ الحساب الفاضي بس اللي بيتمسح.' : 'Delete ' + (x.name || x.email) + '? Empty accounts only.'))) return;
   try {
     await SanadAuth.fs('DELETE', 'sanad_customers/' + uid);
-    try { await SanadAuth.fs('DELETE', 'sanad_lic/' + uid); } catch (e) {}
+    /* بنقفل الترخيص بدل ما نمسحه: الحساب مايفتحش، والبيانات تفضل موجودة */
+    try { await SanadAuth.fs('PATCH', 'sanad_lic/' + uid, { fields: { status: Sub.fsVal('locked'), updated: Sub.fsVal(new Date().toISOString()) } }); } catch (e) {}
     try { await SanadAuth.fs('DELETE', 'sanad_index/' + uid); } catch (e) {}
     try { await SanadAuth.fs('DELETE', 'sanad_company_codes/' + (x.code || '')); } catch (e) {}
-    toast(lang === 'ar' ? 'اتمسحت' : 'Deleted');
+    toast(lang === 'ar' ? 'اتشالت من القايمة والحساب اتقفل — البيانات زي ما هي' : 'Removed and the account is locked — data untouched');
     cuLoad();
   } catch (e) { toast('ERR ' + e.message); }
 }
