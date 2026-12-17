@@ -1085,7 +1085,7 @@ async function attOpen(id) {
 }
 function attBox() {
   var ids = (draft && draft.files) || [];
-  return '<div class="card">' + sec(lang === 'ar' ? 'مرفقات (صورة أو PDF)' : 'Attachments') +
+  return '<div class="card"><div style="font-size:12.5px;font-weight:700;color:#5b7186;margin:0 0 6px">' + (lang === 'ar' ? 'مرفقات (صورة أو PDF)' : 'Attachments') + '</div>' +
     '<input type="file" accept="image/*,application/pdf" onchange="attAdd(this)" style="font-size:13px">' +
     '<div class="hint" style="margin-top:6px">' + (lang === 'ar' ? 'الصور بتتصغّر تلقائي · PDF لحد ٤٠٠ كيلوبايت' : 'Images are compressed · PDF up to 400 KB') + '</div>' +
     (ids.length ? '<div style="margin-top:8px">' + ids.map(function (id, k) {
