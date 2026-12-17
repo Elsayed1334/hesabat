@@ -2699,7 +2699,92 @@ function repView() {
     '<tr><td>' + f(bk[0]) + '</td><td>' + f(bk[1]) + '</td><td>' + f(bk[2]) + '</td><td>' + f(bk[3]) + '</td><td><b>' + f(bk[0] + bk[1] + bk[2] + bk[3]) + '</b></td></tr></table></div></div>' +
     '<div class="card"><h3>' + t('custBal') + '</h3><table>' + (custBal.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td class="amt">' + f(x.b) + '</td></tr>'; }).join('') || '<tr><td>' + t('none') + '</td></tr>') + '</table></div>' +
     '<div class="card"><h3>' + t('supBal') + '</h3><table>' + (supBal.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td class="amt">' + f(x.b) + '</td></tr>'; }).join('') || '<tr><td>' + t('none') + '</td></tr>') + '</table></div>' +
+    p23Cards(P) +
     (D.branches.length > 1 ? branchSummary(P) : '');
+}
+/* ---------- تقارير إضافية (بند ٢٣): ربحية الأصناف والعملاء + سجل الشيكات ---------- */
+function inPer(P, d) { d = String(d || ''); return d >= String(P.from || '') && d <= String(P.to || ''); }
+function p23Profit(P) {
+  var cm = {}, items = {}, clients = {}, byId = {};
+  try { cm = (stockCalc() || {}).cost || {}; } catch (e) { cm = {}; }
+  (D.products || []).forEach(function (p) { byId[p.id] = p; });
+  function addLine(pid, pname, cname, rev, cost, qty) {
+    var k = String(pid);
+    if (!items[k]) items[k] = { name: pname, qty: 0, rev: 0, cost: 0 };
+    items[k].qty = n(items[k].qty + qty);
+    items[k].rev = n(items[k].rev + rev); items[k].cost = n(items[k].cost + cost);
+    var ck = cname || '—';
+    if (!clients[ck]) clients[ck] = { rev: 0, cost: 0 };
+    clients[ck].rev = n(clients[ck].rev + rev); clients[ck].cost = n(clients[ck].cost + cost);
+  }
+  (D.invoices || []).forEach(function (i) {
+    if (i.type !== 'S' || !inPer(P, i.date)) return;
+    var fx = (typeof fxOf === 'function' ? fxOf(i) : 1) || 1;
+    var cn = partyName('clients', i.party);
+    (i.items || []).forEach(function (it, idx) {
+      if (!it.pid) return;
+      var pr = byId[it.pid];
+      addLine(it.pid, pr ? pr.name : String(it.pid), cn, n(n(it.q) * n(it.p)) * fx, n(cm[i.id + '|' + idx]) * fx, n(it.q) * n(it.f || 1));
+    });
+  });
+  (D.returns || []).forEach(function (r) {
+    if (r.type !== 'SR' || !inPer(P, r.date)) return;
+    var fx = (typeof fxOf === 'function' ? fxOf(r) : 1) || 1;
+    var cn = r.party ? partyName('clients', r.party) : '';
+    (r.items || []).forEach(function (it, idx) {
+      if (!it.pid) return;
+      var pr = byId[it.pid];
+      addLine(it.pid, pr ? pr.name : String(it.pid), cn, -n(n(it.q) * n(it.p)) * fx, -n(cm['ret|' + r.id + '|' + idx]) * fx, -n(it.q) * n(it.f || 1));
+    });
+  });
+  var itemsArr = Object.keys(items).map(function (k) { var x = items[k]; x.gp = n(x.rev - x.cost); return x; });
+  var clientsArr = Object.keys(clients).map(function (k) { var x = clients[k]; x.name = k; x.gp = n(x.rev - x.cost); return x; });
+  itemsArr.sort(function (a, b) { return b.gp - a.gp; });
+  clientsArr.sort(function (a, b) { return b.gp - a.gp; });
+  return { items: itemsArr, clients: clientsArr };
+}
+function p23Cheques(P) {
+  var rows = [];
+  function isChq(m) { return /شيك|cheque|check/i.test(String(m || '')); }
+  (D.invoices || []).forEach(function (i) {
+    if (!inPer(P, i.date) || !isChq(i.pm)) return;
+    var fx = (typeof fxOf === 'function' ? fxOf(i) : 1) || 1;
+    rows.push({ date: i.date, kind: i.type === 'S' ? (lang === 'ar' ? 'شيك عميل' : 'Customer cheque') : (lang === 'ar' ? 'شيك مورد' : 'Supplier cheque'),
+      no: i.no || '', party: partyName(i.type === 'S' ? 'clients' : 'suppliers', i.party), amt: n(n(tot(i).total) * fx),
+      st: remOf(i) <= 0.01 ? (lang === 'ar' ? 'محصل' : 'Cleared') : (lang === 'ar' ? 'معلق' : 'Pending') });
+  });
+  (D.payments || []).forEach(function (p) {
+    if (!inPer(P, p.date) || !isChq(p.payMethod || p.pm)) return;
+    var inv = (D.invoices || []).filter(function (x) { return x.id === p.invId; })[0];
+    rows.push({ date: p.date, kind: lang === 'ar' ? 'تحصيل بشيك' : 'Cheque payment', no: inv ? inv.no : '',
+      party: inv ? partyName('clients', inv.party) : '', amt: n(p.amt), st: lang === 'ar' ? 'مسجل' : 'Recorded' });
+  });
+  rows.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+  return rows;
+}
+function p23Cards(P) {
+  var R = p23Profit(P), C = p23Cheques(P), ar = lang === 'ar';
+  var top = function (arr, n0) { return arr.slice(0, n0 || 15); };
+  var tHead = '<tr><th>' + (ar ? 'الصنف' : 'Item') + '</th><th>' + (ar ? 'الكمية' : 'Qty') + '</th><th>' + (ar ? 'الإيراد' : 'Revenue') + '</th><th>' + (ar ? 'التكلفة' : 'Cost') + '</th><th>' + (ar ? 'الربح' : 'Profit') + '</th></tr>';
+  var tRows = top(R.items).map(function (x) {
+    return '<tr><td>' + esc(x.name) + '</td><td class="amt">' + f(x.qty) + '</td><td class="amt">' + f(x.rev) + '</td><td class="amt">' + f(x.cost) + '</td><td class="amt"><b class="' + (x.gp >= 0 ? 'pos' : 'neg') + '">' + f(x.gp) + '</b></td></tr>';
+  }).join('');
+  var cHead = '<tr><th>' + (ar ? 'العميل' : 'Customer') + '</th><th>' + (ar ? 'الإيراد' : 'Revenue') + '</th><th>' + (ar ? 'التكلفة' : 'Cost') + '</th><th>' + (ar ? 'الربح' : 'Profit') + '</th></tr>';
+  var cRows = top(R.clients).map(function (x) {
+    return '<tr><td>' + esc(x.name) + '</td><td class="amt">' + f(x.rev) + '</td><td class="amt">' + f(x.cost) + '</td><td class="amt"><b class="' + (x.gp >= 0 ? 'pos' : 'neg') + '">' + f(x.gp) + '</b></td></tr>';
+  }).join('');
+  var qHead = '<tr><th>' + (ar ? 'التاريخ' : 'Date') + '</th><th>' + (ar ? 'النوع' : 'Type') + '</th><th>' + (ar ? 'رقم' : 'No.') + '</th><th>' + (ar ? 'الطرف' : 'Party') + '</th><th>' + (ar ? 'المبلغ' : 'Amount') + '</th><th>' + (ar ? 'الحالة' : 'Status') + '</th></tr>';
+  var qRows = C.map(function (x) {
+    return '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.kind) + '</td><td>' + esc(x.no) + '</td><td>' + esc(x.party) + '</td><td class="amt">' + f(x.amt) + '</td><td>' + esc(x.st) + '</td></tr>';
+  }).join('');
+  return '<div class="card"><h3>' + (ar ? 'ربحية الأصناف' : 'Item profitability') + '</h3><div class="tw"><table>' + tHead +
+    (tRows || '<tr><td colspan="5">' + t('none') + '</td></tr>') + '</table></div>' +
+    '<div class="hint">' + (ar ? 'التكلفة من متوسط المخزون المرجّح وقت البيع، والمبالغ بعملة الشركة الأساسية.' : 'Cost uses weighted average stock at time of sale; amounts in base currency.') + '</div></div>' +
+    '<div class="card"><h3>' + (ar ? 'ربحية العملاء' : 'Customer profitability') + '</h3><div class="tw"><table>' + cHead +
+    (cRows || '<tr><td colspan="4">' + t('none') + '</td></tr>') + '</table></div></div>' +
+    '<div class="card"><h3>' + (ar ? 'سجل الشيكات' : 'Cheque register') + '</h3><div class="tw"><table>' + qHead +
+    (qRows || '<tr><td colspan="6">' + t('none') + '</td></tr>') + '</table></div>' +
+    '<div class="hint">' + (ar ? 'بيعتمد على طريقة الدفع المسجلة على الفاتورة أو التحصيل.' : 'Based on the payment method recorded on the invoice or payment.') + '</div></div>';
 }
 function branchSummary(P) {
   var rows = D.branches.map(function (b) {
