@@ -4727,7 +4727,7 @@ async function trialSignup() {
   } catch (e) {
     alert(SanadAuth.msg ? SanadAuth.msg(e.message) : e.message);
   }
-  if (b) { b.disabled = false; b.textContent = (lang === 'ar' ? 'ابدأ تجربة ٧ أيام' : 'Start 7-day trial'); }
+  if (b) { b.disabled = false; b.textContent = (lang === 'ar' ? 'ابدأ تجربة ١٤ يوم' : 'Start 14-day trial'); }
 }
 function accountView() {
   if (USER) {
