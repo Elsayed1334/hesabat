@@ -3801,7 +3801,7 @@ function syncChip() {
       sc.style.display = '';
       sc.textContent = st.code === 'owner' ? (lang === 'ar' ? 'مالك' : 'Owner')
         : st.code === 'expired' ? t('expired')
-        : (st.code === 'legacy' ? '✓' : (st.code === 'trial' ? (lang === 'ar' ? 'تجريبي · ' : 'Trial · ') : '') + (st.left === null ? '' : st.left + ' ' + t('daysLeft')));
+        : (st.code === 'legacy' ? '✓' : (st.code === 'trial' ? (lang === 'ar' ? 'تجريبي · ' : 'Trial · ') : '') + ((st.left === null || st.left === undefined) ? '' : st.left + ' ' + t('daysLeft')));
       sc.className = 'pill ' + (st.code === 'expired' ? 'no' : ((st.left !== null && st.left <= 3) && st.code !== 'legacy' && st.code !== 'owner' ? 'warn' : 'ok'));
       sc.onclick = function () { go('sub'); };
     } else { sc.style.display = 'none'; }
@@ -3921,14 +3921,22 @@ async function doSignOut() {
 
 
 /* ---------- الاشتراك ---------- */
+function localStamp(iso) {          /* توقيت محلي مقروء */
+  try {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso || '').slice(0, 16);
+    var p = function (x) { return (x < 10 ? '0' : '') + x; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  } catch (e) { return String(iso || '').slice(0, 16); }
+}
 function subState() {
   if (!D) return { code: 'none', left: null, plan: '' };
   if (IS_OWNER) return { code: 'owner', plan: 'owner' };
   if (LIC) {
     var left = licDays();
     if (LIC.status === 'locked') return { code: 'expired', plan: LIC.plan, end: LIC.end, left: 0, locked: true };
-    if (left === null) return { code: LIC.status === 'trial' ? 'trial' : 'active', plan: LIC.plan, end: LIC.end, left: null };
-    return { code: left < 0 ? 'expired' : (LIC.status === 'trial' ? 'trial' : 'active'), plan: LIC.plan, end: LIC.end, left: Math.max(0, left) };
+    if (left === null) return { code: LIC.status === 'trial' ? 'trial' : 'active', plan: LIC.plan, start: LIC.start, end: LIC.end, left: null };
+    return { code: left < 0 ? 'expired' : (LIC.status === 'trial' ? 'trial' : 'active'), plan: LIC.plan, start: LIC.start, end: LIC.end, left: Math.max(0, left) };
   }
   return window.Sub ? Sub.state(D.sub) : { code: 'none' };
 }
@@ -3997,9 +4005,7 @@ function subscriptionView() {
   var cards = plans.map(function (p) {
     var f = (lang === 'ar' ? p.arF : p.enF) || [];
     var pr = founding ? (p.priceF || p.price) : p.price;
-    var foundingNote = (founding && p.price)
-      ? '<div class="hint" style="margin-top:2px">' + esc(lang === 'ar' ? Sub.FOUNDING.note.ar : Sub.FOUNDING.note.en) +
-        (sl === null ? '' : ' · ' + (lang === 'ar' ? 'فاضل ' + sl + ' مقعد' : sl + ' seats left')) + '</div>' : '';
+    var foundingNote = '';
     return '<div class="card"><div class="row between"><b>' + esc(lang === 'ar' ? p.ar : p.en) + '</b>' +
       (p.price ? '<span class="amt">' + pr + ' ' + t('sar') + ' <small style="opacity:.7">/ ' + (p.days > 100 ? t('perYear') : t('perMonth')) + '</small></span>' : '<span class="pill">' + (lang === 'ar' ? 'مجاني' : 'Free') + '</span>') + '</div>' + foundingNote +
       '<ul class="hint" style="margin:8px 0 0;padding-inline-start:18px">' + f.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
@@ -4012,11 +4018,11 @@ function subscriptionView() {
     var el = document.getElementById('actline');
     if (!el) return;
     if (LIC && LIC.upd && LIC.status && LIC.status !== 'trial' && LIC.status !== 'locked') {
-      el.innerHTML = (lang === 'ar' ? 'آخر تفعيل: ' : 'Last activation: ') + esc(String(LIC.upd).slice(0, 16).replace('T', ' '));
+      el.innerHTML = (lang === 'ar' ? 'آخر تفعيل: ' : 'Last activation: ') + esc(localStamp(LIC.upd));
       return;
     }
     myReq().then(function (r) {
-      if (r) el.innerHTML = (lang === 'ar' ? 'آخر تفعيل: ' : 'Last activation: ') + esc(String(r.activatedAt).slice(0, 16).replace('T', ' '));
+      if (r) el.innerHTML = (lang === 'ar' ? 'آخر تفعيل: ' : 'Last activation: ') + esc(localStamp(r.activatedAt));
     });
   }, 120);
   $('#app').innerHTML = head(t('sub')) + statusCard + redeem +
