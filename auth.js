@@ -106,7 +106,7 @@
     pt = setTimeout(doIt, 1200);
   }
   /* ---------- فصل المستندات الكبيرة في كوليكشنات فرعية ---------- */
-  var SPLIT = ['invoices', 'quotes', 'payments', 'expenses', 'returns', 'vouchers', 'journals'];
+  var SPLIT = ['invoices', 'quotes', 'payments', 'expenses', 'returns', 'vouchers', 'journals', 'docs', 'rents'];
   var FP = {};
   function colBase(name) {
     return 'https://firestore.googleapis.com/v1/projects/' + FB.p + '/databases/(default)/documents/' + COLL + '/' + cid() + '/' + name;
