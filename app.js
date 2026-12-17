@@ -322,7 +322,7 @@ function licDays() {
   var t0 = new Date(); t0.setHours(0, 0, 0, 0);
   return Math.round((new Date(LIC.end + 'T00:00:00').getTime() - t0.getTime()) / 86400000);
 }
-var CID = null, MYROLE = 'owner', MYEMAIL = '', NOTMEMBER = false, MYNAME = '';
+var CID = null, MYROLE = 'owner', MYEMAIL = '', NOTMEMBER = false, MYNAME = '', MYMAXDISC = 100;
 function isStaffEmail(e) { return String(e || '').toLowerCase().indexOf('@staff.sanad.local') > 0; }
 function shownId(e) { return isStaffEmail(e) ? (MYNAME || String(e).split('@')[0]) : String(e || ''); }
 function fsStr(d, k) { return (d && d.fields && d.fields[k] && d.fields[k].stringValue) || ''; }
@@ -373,6 +373,8 @@ async function resolveTenant(u) {
     }
     if (window.Roles && Roles.setPerms) { Roles.setPerms(pj); window.PERM_GRID_ON = MYROLE !== 'owner'; }
     if (md && md.fields && md.fields.username && md.fields.username.stringValue) MYNAME = md.fields.username.stringValue;
+    if (md && md.fields && md.fields.maxDisc) { var mdf = md.fields.maxDisc; MYMAXDISC = n(mdf.integerValue !== undefined ? mdf.integerValue : mdf.doubleValue); }
+    else if (MYROLE !== 'owner') MYMAXDISC = 0;
   } catch (e) {}
   return CID;
 }
@@ -551,11 +553,15 @@ function tot(inv) {
   var sub = 0, vat = 0, inc = pricesInc();
   (inv.items || []).forEach(function (x) {
     var a = n(x.q) * n(x.p), r = lineRate(x);
+    var ld = Math.min(100, Math.max(0, n(x.disc)));
+    if (ld) a = n(a * (1 - ld / 100));
     if (inc) {
       var gross = a, net = n(gross / (1 + r));
       sub += net; vat += n(gross - net);
     } else { sub += a; vat += n(a * r); }
   });
+  var idisc = Math.min(100, Math.max(0, n(inv.disc)));
+  if (idisc) { sub = n(sub * (1 - idisc / 100)); vat = n(vat * (1 - idisc / 100)); }
   sub = n(sub); vat = n(vat);
   return { sub: sub, vat: vat, total: n(sub + vat) };
 }
@@ -919,7 +925,9 @@ function invForm() {
   var sec = function (title) { return '<div style="font-size:12.5px;font-weight:700;color:#5b7186;margin:0 0 6px">' + title + '</div>'; };
   var lines = d.items.map(function (x, k) {
     var amt = n(x.q) * n(x.p), vr = lineRate(x), pr = D.products.filter(function (y) { return y.id == x.pid; })[0];
-    var lineTotal = pricesInc() ? amt : n(amt + amt * vr);
+    var ld = Math.min(100, Math.max(0, n(x.disc)));
+    var net = ld ? n(amt * (1 - ld / 100)) : amt;
+    var lineTotal = pricesInc() ? net : n(net + net * vr);
     return '<div class="card" style="padding:12px;margin-bottom:8px">' +
       '<div class="row between" style="margin-bottom:6px"><b style="font-size:13.5px">' + t('item') + ' ' + (k + 1) + '</b>' +
         (d.items.length > 1 ? '<button class="btn d" style="padding:5px 9px;min-height:32px" onclick="draft.items.splice(' + k + ',1);invForm()">' + t('del') + '</button>' : '') + '</div>' +
@@ -929,9 +937,10 @@ function invForm() {
         '<option value="">' + esc(pr.unit || t('unitP')) + '</option>' +
         (pr.units || []).map(function (u) { return '<option value="' + esc(u.n) + '"' + (x.u === u.n ? ' selected' : '') + '>' + esc(u.n) + ' (×' + n(u.f) + ')</option>'; }).join('') +
         '</select></div><div></div></div>' : '') +
-      '<div class="grid">' +
+      '<div class="grid" style="grid-template-columns:1fr 1fr 0.8fr">' +
         '<div><label>' + t('qty') + '</label><input type="number" step="any" inputmode="decimal" value="' + x.q + '" onchange="draft.items[' + k + '].q=this.value;invForm()"></div>' +
         '<div><label>' + t('price') + '</label><input type="number" step="any" inputmode="decimal" value="' + x.p + '" onchange="draft.items[' + k + '].p=this.value;invForm()"></div>' +
+        '<div><label>' + (lang === 'ar' ? 'خصم %' : 'Disc %') + '</label><input type="number" step="any" min="0" max="100" inputmode="decimal" value="' + n(x.disc) + '" onchange="draft.items[' + k + '].disc=this.value;invForm()"></div>' +
       '</div>' +
       '<div class="row between" style="align-items:flex-end;margin-top:2px">' +
         '<div style="flex:1"><label>' + t('vatRate') + '</label><select onchange="draft.items[' + k + '].vat=+this.value;invForm()">' + rateOpts(vr) + '</select></div>' +
@@ -942,6 +951,8 @@ function invForm() {
   }).join('');
 
   var summary = '<div class="card" style="position:sticky;bottom:76px;z-index:8;border-color:#cdeced;background:#f7fdfd">' +
+    '<div class="row between"><span class="hint">' + (lang === 'ar' ? 'خصم على الفاتورة %' : 'Invoice discount %') + '</span>' +
+      '<input type="number" step="any" min="0" max="100" inputmode="decimal" value="' + n(d.disc) + '" style="width:92px;margin:0" onchange="draft.disc=this.value;invForm()"></div>' +
     '<div class="row between"><span class="hint">' + t('subtotal') + '</span><span class="amt">' + f(T.sub) + '</span></div>' +
     '<div class="row between"><span class="hint">' + t('vat') + '</span><span class="amt">' + f(T.vat) + '</span></div>' +
     '<div class="row between" style="border-top:1px solid #cdeced;padding-top:6px;margin-top:4px"><b>' + t('total') + '</b><b class="amt" style="font-size:19px;color:#0b2d5a">' + f(T.total) + ' ' + esc(cur()) + '</b></div>' +
@@ -1007,6 +1018,9 @@ function setLine(k, pid) {
 function saveInv() {
   if (window.Roles && !Roles.guard('write')) return;
   var d = draft;
+  var cap = (MYROLE === 'owner') ? 100 : n(MYMAXDISC);
+  var over = (d.items || []).some(function (x) { return n(x.disc) > cap; }) || n(d.disc) > cap;
+  if (over) return alert(lang === 'ar' ? ('الخصم أكبر من الحد المسموح لك (' + cap + '%)') : ('Discount above your limit (' + cap + '%)'));
   if (d.type === 'Q') {
     if (!d.party) return alert(t('needParty'));
     if (!d.items.length || d.items.some(function (x) { return !x.d && !n(x.p); })) return alert(t('needItems'));
@@ -3136,7 +3150,9 @@ function permEditor(id) {
   var head2 = '<div class="card"><div class="row between"><b>' + (lang === 'ar' ? 'صلاحيات ' : 'Permissions: ') + esc(String(m.email).split('@')[0]) + '</b>' +
     '<button class="btn s sm" onclick="MEMBUSY=false;memberLoad()">' + (lang === 'ar' ? 'رجوع' : 'Back') + '</button></div>' +
     '<div class="hint">' + (lang === 'ar' ? 'علّم اللي الموظف يقدر يعمله في كل قسم. «مالك» دايمًا كل الصلاحيات.' : 'Tick what this member may do in each section.') + '</div>' +
-    '<div class="row" style="margin:6px 0"><select id="pmtpl" style="width:auto">' + roleOptions(m.role) + '</select>' +
+    '<div class="row" style="margin:6px 0;align-items:flex-end"><div><label>' + (lang === 'ar' ? 'أقصى خصم %' : 'Max discount %') + '</label>' +
+      '<input id="pmmax" type="number" min="0" max="100" step="any" inputmode="decimal" value="' + (m.maxDisc === undefined || m.maxDisc === null ? 0 : n(m.maxDisc)) + '" style="width:96px;margin:0"></div>' +
+      '<select id="pmtpl" style="width:auto">' + roleOptions(m.role) + '</select>' +
     '<button class="btn s sm" onclick="permTemplate(\'' + esc(id).replace(/'/g, "\\'") + '\')">' + (lang === 'ar' ? 'تعبئة من القالب' : 'Fill from role') + '</button></div>';
   var rows = Roles.SECT.map(function (sec) {
     var flags = cur[sec.id] || '';
@@ -3166,7 +3182,8 @@ async function permSave(id) {
   var mf = {};
   Object.keys(out).forEach(function (k) { mf[k] = { stringValue: out[k] }; });
   try {
-    await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + encodeURIComponent(id), { fields: { perms: { mapValue: { fields: mf } }, permsOn: { booleanValue: true } } });
+    var mx = n((document.getElementById('pmmax') || {}).value);
+    await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + encodeURIComponent(id), { fields: { perms: { mapValue: { fields: mf } }, permsOn: { booleanValue: true }, maxDisc: { doubleValue: Math.max(0, Math.min(100, mx)) } } });
     toast(lang === 'ar' ? 'اتحفظت الصلاحيات' : 'Permissions saved');
     MEMBUSY = false; memberLoad();
   } catch (e) { toast('ERR ' + e.message); }
@@ -3256,7 +3273,7 @@ async function memberLoad() {
         if (pf) { pr = {}; Object.keys(pf).forEach(function (k) { pr[k] = (pf[k] && pf[k].stringValue) || ''; }); }
         else if (f.perms && f.perms.stringValue) { pr = JSON.parse(f.perms.stringValue); }
       } catch (e) { pr = null; }
-      return { id: d.name.split('/').pop(), name: g('name'), email: g('email') || d.name.split('/').pop(), role: g('role') || 'viewer', active: g('active') !== false, perms: pr };
+      return { id: d.name.split('/').pop(), name: g('name'), email: g('email') || d.name.split('/').pop(), role: g('role') || 'viewer', active: g('active') !== false, perms: pr, maxDisc: (f.maxDisc && (f.maxDisc.doubleValue !== undefined ? f.maxDisc.doubleValue : f.maxDisc.integerValue)) };
     });
     /* صف المالك القديم (مفتاحه uid) بيتشال لما يبقى فيه صف بنفس الإيميل — عشان مايظهرش مرتين */
     try {
