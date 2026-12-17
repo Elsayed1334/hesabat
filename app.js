@@ -2798,7 +2798,10 @@ function setView() {
     '<div class="row" style="margin-top:6px"><button class="btn s sm" onclick="dl(\'sanad-backup.json\',JSON.stringify(D),\'application/json\')">' + t('dlBackup') + '</button>' +
     '<label class="btn s sm" style="margin:0">' + t('restore') + '<input type="file" accept=".json" style="display:none" onchange="restoreFile(this.files[0])"></label></div></div>' +
     '<div class="card"><h3>' + t('langL') + '</h3><div class="row"><button class="chip ' + (lang === 'ar' ? 'on' : '') + '" onclick="setLang(\'ar\')">العربية</button><button class="chip ' + (lang === 'en' ? 'on' : '') + '" onclick="setLang(\'en\')">English</button></div>' +
-    '<div class="hint" style="margin-top:8px">' + t('installHint') + '</div></div>';
+    '<div class="hint" style="margin-top:8px">' + t('installHint') + '</div></div>' +
+    '<div class="card"><h3>' + (lang === 'ar' ? 'استيراد بيانات' : 'Import data') + '</h3>' +
+    '<div class="hint">' + (lang === 'ar' ? 'استورد الأصناف أو العملاء أو الموردين من ملف Excel محفوظ CSV.' : 'Import items, customers or suppliers from an Excel file saved as CSV.') + '</div>' +
+    '<button class="btn s" style="margin-top:8px" onclick="Importer.view()">' + (lang === 'ar' ? 'استيراد من Excel' : 'Import from Excel') + '</button></div>';
 }
 function saveCo() {
   D.co = Object.assign(D.co, {
