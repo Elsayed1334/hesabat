@@ -1671,6 +1671,43 @@ function addExp() {
 async function delExp(id) { if (window.Roles && !Roles.guard('del')) return; if (!confirm(t('confirmDel'))) return; D.expenses = D.expenses.filter(function (e) { return e.id != id; }); save(); expView(); }
 
 /* ---------- reports ---------- */
+function bDateMs(d) {
+  var t = Date.parse(String(d || '').replace(/[\/]/g, '-'));
+  return isFinite(t) ? t : null;
+}
+function bDays(a, b) {
+  var x = bDateMs(a), y = bDateMs(b);
+  if (x === null || y === null) return 999;
+  return Math.abs(Math.round((x - y) / 86400000));
+}
+function bestMatch(r) {
+  var amount = Math.abs(n(r.amt)), best = null, bestScore = 0;
+  function consider(id, total, date, party) {
+    if (Math.abs(n(total) - amount) > 0.02) return;
+    var sc = 3;
+    var dd = bDays(r.date, date);
+    if (dd <= 3) sc += 3; else if (dd <= 7) sc += 2; else if (dd <= 15) sc += 1;
+    var pn = String(party || '').trim();
+    if (pn && pn.length > 1 && String(r.desc || '').indexOf(pn) >= 0) sc += 3;
+    if (sc > bestScore) { bestScore = sc; best = id; }
+  }
+  (D.invoices || []).forEach(function (i) {
+    consider('inv:' + i.id, tot(i).total, i.date, partyName(i.type === 'P' ? 'suppliers' : 'clients', i.party));
+  });
+  (D.payments || []).forEach(function (p) {
+    var inv = (D.invoices || []).filter(function (x) { return x.id === p.invId; })[0];
+    consider('pay:' + p.id, n(p.amt), p.date, inv ? partyName('clients', inv.party) : '');
+  });
+  return bestScore >= 3 ? best : null;
+}
+function bankAuto() {
+  var n2 = 0;
+  (D.bank || []).forEach(function (r) { if (!r.m) { var m = bestMatch(r); if (m) { r.m = m; r.auto = 1; n2++; } } });
+  save();
+  if (window.Roles) Roles.log(lang === 'ar' ? 'مطابقة تلقائية' : 'Auto match', String(n2));
+  bankView();
+  toast(lang === 'ar' ? ('اتطابقت ' + n2 + ' حركة تلقائي') : (n2 + ' auto matched'));
+}
 function bankView() {
   if (!Array.isArray(D.bank)) D.bank = [];
   var rows = D.bank.slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
@@ -1692,6 +1729,7 @@ function bankView() {
       ? 'استورد كشف الحساب (CSV: تاريخ، وصف، مبلغ). البرنامج بيقترح الفاتورة أو التحصيل اللي بنفس المبلغ، وانت تأكد.'
       : 'Import a statement (CSV: date, description, amount). Matching invoices/payments are suggested by amount.') + '</div>' +
       '<input type="file" accept=".csv,text/csv" onchange="bankImport(this)" style="margin-top:8px;font-size:13px">' +
+      '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="bankAuto()">' + (lang === 'ar' ? 'مطابقة تلقائية للمتبقي' : 'Auto-match the rest') + '</button></div>' +
       (rows.length ? '<div class="row between" style="margin-top:10px"><span class="pill ok">' + (lang === 'ar' ? 'مطابق ' : 'Matched ') + matched + '</span>' +
         '<span class="pill no">' + (lang === 'ar' ? 'غير مطابق ' : 'Unmatched ') + unmatched + '</span>' +
         '<span class="hint">' + (lang === 'ar' ? 'إجمالي الكشف ' : 'Statement total ') + f(sum(function (r) { return Math.abs(n(r.amt)); })) + '</span></div>' : '') +
@@ -1699,7 +1737,7 @@ function bankView() {
     (rows.length ? '<div class="card" style="padding:0"><div class="mlist">' + rows.map(function (r) {
       return '<div class="mrow" style="display:block"><div class="row between"><b style="font-size:13px">' + esc(r.desc || '') + '</b>' +
         '<span class="amt" style="color:' + (n(r.amt) < 0 ? '#b00020' : '#0b7a4b') + '">' + f(n(r.amt)) + '</span></div>' +
-        '<div class="hint" style="margin:2px 0 4px">' + esc(r.date || '') + '</div>' +
+        '<div class="hint" style="margin:2px 0 4px">' + esc(r.date || '') + (r.auto ? ' · <span class="pill ok">' + (lang === 'ar' ? 'مقترح تلقائي' : 'auto') + '</span>' : '') + '</div>' +
         '<select onchange="bankMatch(\'' + r.id + '\',this.value)" style="font-size:13px">' + cands(r) + '</select></div>';
     }).join('') + '</div></div>'
       : '<div class="card"><div class="empty">' + (lang === 'ar' ? 'مفيش كشف مستورد بعد' : 'No statement imported yet') + '</div></div>');
@@ -1709,6 +1747,7 @@ function bankMatch(id, val) {
   var r = D.bank.filter(function (x) { return x.id === id; })[0];
   if (!r) return;
   r.m = val || null;
+  r.auto = 0;
   save();
   if (window.Roles) Roles.log(lang === 'ar' ? 'مطابقة' : 'Reconcile', (r.desc || '') + ' — ' + f(n(r.amt)));
   bankView();
@@ -1730,7 +1769,10 @@ function bankImport(inp) {
       var a = parseFloat(String(amt).replace(/[^0-9.\-]/g, ''));
       if (!isFinite(a)) return;
       D.bank = D.bank || [];
-      D.bank.push({ id: uid(), date: date, desc: desc, amt: a, m: null });
+      var rec = { id: uid(), date: date, desc: desc, amt: a, m: null };
+      var guess = bestMatch(rec);
+      if (guess) { rec.m = guess; rec.auto = 1; }
+      D.bank.push(rec);
       added++;
     });
     save();
