@@ -151,7 +151,7 @@
       rec.ts = (typeof nowISO === 'function') ? nowISO() : new Date().toISOString();
       arr.push(rec);
     }
-    save();
+    window.save();
     if (window.Roles) Roles.log(L('مستند', 'Document'), typeName(rec.type) + ' ' + (rec.no || ''));
     editing = null;
     saving = false;
@@ -167,7 +167,7 @@
     if (i < 0) return;
     var rec = arr[i];
     arr.splice(i, 1);
-    save();
+    window.save();
     if (rec.fileId) { try { SanadAuth.fs('DELETE', 'sanad/' + CID + '/files/' + rec.fileId); } catch (e) {} }
     view();
   }

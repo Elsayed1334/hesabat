@@ -152,7 +152,7 @@
       rec.ts = (typeof nowISO === 'function') ? nowISO() : new Date().toISOString();
       arr.push(rec);
     }
-    save(); saving = false; editing = null;
+    window.save(); saving = false; editing = null;
     if (window.Roles) Roles.log(L('عقد إيجار', 'Lease'), rec.party);
     view();
     if (typeof toast === 'function') toast(L('اتحفظ العقد', 'Lease saved'));
@@ -203,7 +203,7 @@
     });
     r.paid = r.paid || [];
     r.paid.push({ due: nd.due, date: date, amt: amt, acc: cashAcc });
-    save();
+    window.save();
     if (window.Roles) Roles.log(L('سداد إيجار', 'Rent payment'), (r.party || '') + ' ' + nd.due + ' ' + fm(amt));
     view();
     if (typeof toast === 'function') toast(L('اتسجل السداد وقيده', 'Payment and entry recorded'));
@@ -216,7 +216,7 @@
     if (i < 0) return;
     var rec = arr[i];
     arr.splice(i, 1);
-    save();
+    window.save();
     if (rec.fileId) { try { SanadAuth.fs('DELETE', 'sanad/' + CID + '/files/' + rec.fileId); } catch (e) {} }
     view();
   }
