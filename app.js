@@ -3129,7 +3129,7 @@ function permEditor(id) {
         return '<label style="display:inline-block;margin-inline-start:8px;font-size:12px"><input type="checkbox" data-sec="' + sec.id + '" data-op="' + op[0] + '"' + (flags.indexOf(op[0]) >= 0 ? ' checked' : '') + '> ' + esc(lang === 'ar' ? op[1] : op[2]) + '</label>';
       }).join('') + '</span></div>';
   }).join('');
-  box.innerHTML = head2 + rows + '<div class="row" style="margin-top:8px"><button class="btn" onclick="permSave(\'' + esc(id).replace(/'/g, "\\'") + '\')">' + t('saveUser') + '</button></div></div>';
+  box.innerHTML = head2 + rows + '<div class="row" style="margin-top:8px"><button class="btn" onclick="permSave(\'' + esc(id).replace(/'/g, "\\'") + '\')">' + (window.Roles && Roles.T ? Roles.T('saveUser') : (lang === 'ar' ? 'حفظ' : 'Save')) + '</button></div></div>';
 }
 function permTemplate(id) {
   var m = (MEMCACHE || []).filter(function (x) { return x.id === id; })[0]; if (!m || !window.Roles) return;
