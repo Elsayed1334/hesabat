@@ -2028,7 +2028,7 @@ function party(kind) {
   var L = D[kind], type = kind === 'clients' ? 'S' : 'P';
   var rows = L.map(function (x) {
     var bal = 0;
-    D.invoices.forEach(function (i) { if (i.type === type && i.party == x.id) bal += remOf(i); });
+    D.invoices.forEach(function (i) { if (i.type === type && i.party == x.id) bal += n(remOf(i) * fxOf(i)); });
     (D.returns || []).forEach(function (r) {
       var rt = type === 'S' ? 'SR' : 'PR';
       if (r.type === rt && r.party == x.id) bal -= retTot(r).total;
@@ -2066,7 +2066,7 @@ function agingRows(type, partyId) {
     if (partyId && i.party != partyId) return;
     var r = remOf(i); if (r <= 0.004) return;
     var days = Math.floor((new Date(today()) - new Date(i.date)) / 86400000);
-    out.push({ inv: i, rem: r, days: days, bucket: ageBucket(days) });
+    out.push({ inv: i, rem: n(r * fxOf(i)), days: days, bucket: ageBucket(days) });
   });
   return out.sort(function (a, b) { return b.days - a.days; });
 }
@@ -2093,15 +2093,15 @@ function statement(kind, id) {
   var rows = [], bal = 0;
   D.invoices.forEach(function (i) {
     if (i.type !== type || i.party != id) return;
-    var T = tot(i);
-    rows.push({ date: i.date, ts: i.ts || '', doc: i.no, desc: t('invoice'), debit: T.total, credit: 0 });
-    var p0 = n(i.paid || 0);
+    var T = tot(i), X = fxOf(i);
+    rows.push({ date: i.date, ts: i.ts || '', doc: i.no, desc: t('invoice') + (X !== 1 ? ' (' + f(T.total) + ' ' + esc(curLabel(i)) + ')' : ''), debit: n(T.total * X), credit: 0 });
+    var p0 = n(n(i.paid || 0) * X);
     if (p0) rows.push({ date: i.date, ts: (i.ts || '') + 'z', doc: i.no, desc: t('paid'), debit: 0, credit: p0 });
   });
   D.payments.forEach(function (pm) {
     var i = D.invoices.find(function (x) { return x.id == pm.invId; });
     if (!i || i.type !== type || i.party != id) return;
-    rows.push({ date: pm.date, ts: pm.ts || '', doc: i.no, desc: t('paid') + ' (' + (pm.method || '') + ')', debit: 0, credit: n(pm.amt) });
+    rows.push({ date: pm.date, ts: pm.ts || '', doc: i.no, desc: t('paid') + ' (' + (pm.method || '') + ')', debit: 0, credit: n(n(pm.amt) * fxOf(i)) });
   });
   rows.sort(function (a, b) { return (a.date + a.ts).localeCompare(b.date + b.ts); });
   var trs = rows.map(function (r) {
@@ -2123,8 +2123,8 @@ function statementDoc(kind, id) {
   var rows = [], bal = 0;
   D.invoices.forEach(function (i) {
     if (i.type !== type || i.party != id) return;
-    rows.push({ date: i.date, ts: i.ts || '', doc: i.no, desc: t('invoice'), debit: tot(i).total, credit: 0 });
-    if (n(i.paid || 0)) rows.push({ date: i.date, ts: (i.ts || '') + 'z', doc: i.no, desc: t('paid'), debit: 0, credit: n(i.paid) });
+    rows.push({ date: i.date, ts: i.ts || '', doc: i.no, desc: t('invoice') + (fxOf(i) !== 1 ? ' (' + f(tot(i).total) + ' ' + curLabel(i) + ')' : ''), debit: n(tot(i).total * fxOf(i)), credit: 0 });
+    if (n(i.paid || 0)) rows.push({ date: i.date, ts: (i.ts || '') + 'z', doc: i.no, desc: t('paid'), debit: 0, credit: n(n(i.paid) * fxOf(i)) });
   });
   D.payments.forEach(function (pm) {
     var i = D.invoices.find(function (x) { return x.id == pm.invId; });
