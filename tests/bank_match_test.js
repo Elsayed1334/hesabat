@@ -1,6 +1,6 @@
 const fs=require('fs');
 /* node tests/bank_match_test.js — يقرأ app.js من نفس المستودع */
-const src=fs.readFileSync('__dirname + '/../app.js'','utf8');
+const src=fs.readFileSync(__dirname + '/../app.js','utf8');
 function grab(name){const i=src.indexOf('function '+name+'(');let d=0,j=i,st=false;for(;j<src.length;j++){const c=src[j];if(c==='{'){d++;st=true}else if(c==='}'){d--;if(st&&d===0){j++;break}}}return src.slice(i,j);}
 const n=v=>{const x=parseFloat(v);return isFinite(x)?Math.round(x*100)/100:0};
 const tot=i=>i._total?{total:i._total}:{total:0};
