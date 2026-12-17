@@ -733,7 +733,7 @@ function render() {
     if (!Roles.canTab(tab)) { Roles.deny(); return; }
   }
   // الفترة خلصت؟ مفيش قفل للبيانات — بس شريط تحذير والكتابة مقفولة
-  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: function () { if (IS_OWNER) return companiesView(); adminView(); }, subscribe: subscribeView, rep: repView, set: setView, team: function () { teamView(); } }[tab];
+  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: function () { if (IS_OWNER) return companiesView(); adminView(); }, subscribe: subscribeView, rep: repView, set: setView, bank: bankView, team: function () { teamView(); } }[tab];
   if (v) v();
   if (!window.__recRan) { window.__recRan = 1; setTimeout(function () { try { runRecurring(false); } catch (e) {} }, 400); }
   var bn = bannerHTML();
@@ -1671,6 +1671,74 @@ function addExp() {
 async function delExp(id) { if (window.Roles && !Roles.guard('del')) return; if (!confirm(t('confirmDel'))) return; D.expenses = D.expenses.filter(function (e) { return e.id != id; }); save(); expView(); }
 
 /* ---------- reports ---------- */
+function bankView() {
+  if (!Array.isArray(D.bank)) D.bank = [];
+  var rows = D.bank.slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+  var matched = rows.filter(function (r) { return r.m; }).length;
+  var unmatched = rows.length - matched;
+  var sum = function (f) { return n(rows.filter(f).reduce(function (a, r) { return a + n(r.amt); }, 0)); };
+  var cands = function (r) {
+    var opts = ['<option value="">— ' + (lang === 'ar' ? 'غير مطابق' : 'unmatched') + ' —</option>'];
+    (D.invoices || []).forEach(function (i) {
+      if (Math.abs(tot(i).total - Math.abs(n(r.amt))) < 0.02) opts.push('<option value="inv:' + i.id + '"' + (r.m === 'inv:' + i.id ? ' selected' : '') + '>' + (lang === 'ar' ? 'فاتورة ' : 'Invoice ') + esc(i.no || '') + ' — ' + f(tot(i).total) + '</option>');
+    });
+    (D.payments || []).forEach(function (p) {
+      if (Math.abs(n(p.amt) - Math.abs(n(r.amt))) < 0.02) opts.push('<option value="pay:' + p.id + '"' + (r.m === 'pay:' + p.id ? ' selected' : '') + '>' + (lang === 'ar' ? 'تحصيل ' : 'Payment ') + f(n(p.amt)) + ' — ' + esc(p.date || '') + '</option>');
+    });
+    return opts.join('');
+  };
+  $('#app').innerHTML = head(lang === 'ar' ? 'المطابقة البنكية' : 'Bank reconciliation') +
+    '<div class="card"><div class="hint">' + (lang === 'ar'
+      ? 'استورد كشف الحساب (CSV: تاريخ، وصف، مبلغ). البرنامج بيقترح الفاتورة أو التحصيل اللي بنفس المبلغ، وانت تأكد.'
+      : 'Import a statement (CSV: date, description, amount). Matching invoices/payments are suggested by amount.') + '</div>' +
+      '<input type="file" accept=".csv,text/csv" onchange="bankImport(this)" style="margin-top:8px;font-size:13px">' +
+      (rows.length ? '<div class="row between" style="margin-top:10px"><span class="pill ok">' + (lang === 'ar' ? 'مطابق ' : 'Matched ') + matched + '</span>' +
+        '<span class="pill no">' + (lang === 'ar' ? 'غير مطابق ' : 'Unmatched ') + unmatched + '</span>' +
+        '<span class="hint">' + (lang === 'ar' ? 'إجمالي الكشف ' : 'Statement total ') + f(sum(function (r) { return Math.abs(n(r.amt)); })) + '</span></div>' : '') +
+    '</div>' +
+    (rows.length ? '<div class="card" style="padding:0"><div class="mlist">' + rows.map(function (r) {
+      return '<div class="mrow" style="display:block"><div class="row between"><b style="font-size:13px">' + esc(r.desc || '') + '</b>' +
+        '<span class="amt" style="color:' + (n(r.amt) < 0 ? '#b00020' : '#0b7a4b') + '">' + f(n(r.amt)) + '</span></div>' +
+        '<div class="hint" style="margin:2px 0 4px">' + esc(r.date || '') + '</div>' +
+        '<select onchange="bankMatch(\'' + r.id + '\',this.value)" style="font-size:13px">' + cands(r) + '</select></div>';
+    }).join('') + '</div></div>'
+      : '<div class="card"><div class="empty">' + (lang === 'ar' ? 'مفيش كشف مستورد بعد' : 'No statement imported yet') + '</div></div>');
+}
+function bankMatch(id, val) {
+  if (!Array.isArray(D.bank)) return;
+  var r = D.bank.filter(function (x) { return x.id === id; })[0];
+  if (!r) return;
+  r.m = val || null;
+  save();
+  if (window.Roles) Roles.log(lang === 'ar' ? 'مطابقة' : 'Reconcile', (r.desc || '') + ' — ' + f(n(r.amt)));
+  bankView();
+}
+function bankImport(inp) {
+  var f = inp && inp.files && inp.files[0];
+  if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    var text = String(rd.result || '');
+    var lines = text.split(/\r?\n/).filter(function (l) { return l.trim(); });
+    if (!lines.length) return alert(lang === 'ar' ? 'الملف فاضي' : 'Empty file');
+    var added = 0;
+    lines.forEach(function (l, idx) {
+      var parts = l.split(/[,;\t]/).map(function (x) { return x.trim().replace(/^"|"$/g, ''); });
+      if (parts.length < 3) return;
+      var date = parts[0], desc = parts[1], amt = parts[2];
+      if (idx === 0 && !/\d/.test(date.replace(/[^0-9]/g, ''))) return; /* header */
+      var a = parseFloat(String(amt).replace(/[^0-9.\-]/g, ''));
+      if (!isFinite(a)) return;
+      D.bank = D.bank || [];
+      D.bank.push({ id: uid(), date: date, desc: desc, amt: a, m: null });
+      added++;
+    });
+    save();
+    alert(lang === 'ar' ? ('اتضاف ' + added + ' حركة من الكشف') : (added + ' rows imported'));
+    bankView();
+  };
+  rd.readAsText(f);
+}
 function repView() {
   var P = per(), m = sums(P.from, P.to), sm = stockMap();
   var invVal = 0, saleVal = 0;
