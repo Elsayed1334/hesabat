@@ -211,7 +211,7 @@ function normalize(d) {
   if (!d.co.vatRate) d.co.vatRate = VATD;
   if (!d.co.cur) d.co.cur = 'SAR';
   if (d.co.support === undefined || d.co.support === null) d.co.support = SUPPORT_WA;
-  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes', 'vouchers', 'journals', 'returns', 'costCenters', 'recurring', 'pos', 'bank', 'assets'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
+  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes', 'vouchers', 'journals', 'returns', 'costCenters', 'recurring', 'pos', 'bank', 'assets', 'notes'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
   d.seq = d.seq || { S: 0, P: 0 };
   if (d.seq.Q === undefined) d.seq.Q = 0;
   ['RV', 'PV', 'JV', 'SR', 'PR'].forEach(function (k) { if (d.seq[k] === undefined) d.seq[k] = 0; });
@@ -681,6 +681,11 @@ function stockCalc() {
   D.adj.forEach(function (a) {
     if (!valid[a.pid]) return;
     events.push({ date: a.date, ts: a.ts || '', ord: 3, type: 'adj', pid: a.pid, wh: a.wh || DEF, q: n(a.qty), adjId: a.id });
+  });
+  (D.notes || []).forEach(function (nt) {
+    var NT = noteTot(nt), whoN = partyName(nt.type === 'CN' ? 'clients' : 'suppliers', nt.party);
+    if (nt.type === 'CN') push(nt.date, nt.no, noteLabel(nt.type) + ' - ' + whoN, [{ acc: '4000', dr: NT.sub }, { acc: '2100', dr: NT.vat }, { acc: '1100', cr: NT.total }], nt.cc);
+    else push(nt.date, nt.no, noteLabel(nt.type) + ' - ' + whoN, [{ acc: '2000', dr: NT.total }, { acc: '1200', cr: NT.sub }, { acc: '2110', cr: NT.vat }], nt.cc);
   });
   (D.returns || []).forEach(function (r) {
     (r.items || []).forEach(function (it, idx) {
@@ -1354,6 +1359,7 @@ function invList(type) {
       '<div class="row pg-acts">' +
       (type === 'S' ? '<button class="btn s sm" onclick="quoteList()">' + t('quotes') + '</button>' : '') +
       '<button class="btn s sm" onclick="returnsView(\'' + (type === 'S' ? 'SR' : 'PR') + '\')">' + t('returns') + '</button>' +
+      '<button class="btn s sm" onclick="notesView(\'' + (type === 'S' ? 'CN' : 'DN') + '\')">' + (lang === 'ar' ? (type === 'S' ? 'إشعار دائن' : 'إشعار مدين') : 'Note') + '</button>' +
       '<button class="btn s sm" onclick="recurringView(\'' + type + '\')">' + t('recurring') + '</button>' +
       '<button class="btn s sm" onclick="go(\'' + (type === 'S' ? 'cl' : 'su') + '\')">' + t(type === 'S' ? 'cl' : 'su') + '</button>' +
       '<button class="btn s sm" onclick="payView(\'' + type + '\')">' + t('collect') + '</button></div></div>' +
@@ -3061,6 +3067,108 @@ function accView(sub) {
     '<button class="btn s sm" onclick="go(\'assets\')">' + (lang === 'ar' ? 'الأصول الثابتة' : 'Fixed assets') + '</button>' + '</div>' + body +
     (accSub === 'tb' ? fyCard() : '');
   setTimeout(function () { var on = document.querySelector('#app .chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }, 30);
+}
+
+
+/* ---------- إشعارات دائن ومدين (مستندات مستقلة بترقيمها) ---------- */
+var NOTE = null;
+function noteTot(nn) {
+  var sub = n(nn.sub), vat = n(nn.vat);
+  return { sub: sub, vat: vat, total: n(sub + vat) };
+}
+function noteLabel(type) { return type === 'CN' ? (lang === 'ar' ? 'إشعار دائن' : 'Credit note') : (lang === 'ar' ? 'إشعار مدين' : 'Debit note'); }
+function notesView(type) {
+  type = type || 'CN';
+  var ar = lang === 'ar';
+  var L = (D.notes || []).filter(function (x) { return x.type === type; })
+    .sort(function (a, b) { return String(b.date + (b.ts || '')).localeCompare(String(a.date + (a.ts || ''))); });
+  var tot = L.reduce(function (s, x) { return n(s + noteTot(x).total); }, 0);
+  $('#app').innerHTML = head(ar ? 'الإشعارات' : 'Notes',
+    '<button class="btn s sm" onclick="go(\'sales\')">‹ ' + t('back') + '</button>') +
+    '<div class="row" style="margin-bottom:8px"><button class="chip ' + (type === 'CN' ? 'on' : '') + '" onclick="notesView(\'CN\')">' + (ar ? 'إشعار دائن (عميل)' : 'Credit note') + '</button>' +
+    '<button class="chip ' + (type === 'DN' ? 'on' : '') + '" onclick="notesView(\'DN\')">' + (ar ? 'إشعار مدين (مورد)' : 'Debit note') + '</button></div>' +
+    '<div class="card"><div class="row between"><b>' + noteLabel(type) + '</b>' +
+    '<button class="btn sm" onclick="newNote(\'' + type + '\')">+ ' + (ar ? 'إشعار جديد' : 'New note') + '</button></div>' +
+    '<div class="hint" style="margin-top:6px">' + (ar ? 'عدد ' : 'Count ') + L.length + ' · ' + (ar ? 'الإجمالي ' : 'Total ') + f(tot) + '</div></div>' +
+    (L.length ? '<div class="card" style="padding:0"><div class="mlist">' + L.map(function (x) {
+      var T = noteTot(x);
+      return '<div class="mrow"><div class="mrow-main"><b>' + esc(x.no) + '</b>' +
+        '<div class="hint">' + esc(x.date) + ' · ' + esc(partyName(x.type === 'CN' ? 'clients' : 'suppliers', x.party)) + (x.invNo ? (' · ' + (ar ? 'فاتورة ' : 'invoice ') + esc(x.invNo)) : '') + '</div></div>' +
+        '<span class="amt">' + f(T.total) + '</span>' +
+        '<div class="row" style="gap:6px"><button class="btn s sm" onclick="editNote(\'' + x.id + '\')">' + t('edit') + '</button>' +
+        '<button class="btn s sm" onclick="printNote(\'' + x.id + '\')">' + (ar ? 'طباعة' : 'Print') + '</button>' +
+        '<button class="btn d sm" onclick="delNote(\'' + x.id + '\')">×</button></div></div>';
+    }).join('') + '</div></div>' : '<div class="card"><div class="empty">' + (ar ? 'مفيش إشعارات' : 'No notes yet') + '</div></div>');
+}
+function newNote(type) {
+  NOTE = { id: uid(), type: type || 'CN', no: '', date: today(), party: '', reason: '', sub: 0, vat: 0, invNo: '', cc: '', ts: '' };
+  noteForm();
+}
+function editNote(id) {
+  var x = (D.notes || []).filter(function (n2) { return n2.id === id; })[0]; if (!x) return;
+  NOTE = JSON.parse(JSON.stringify(x)); noteForm();
+}
+function noteForm() {
+  var ar = lang === 'ar', d = NOTE, T = noteTot(d);
+  var parties = d.type === 'CN' ? (D.clients || []) : (D.suppliers || []);
+  var vatRate = n((D.co && D.co.vatRate) || VATD) * 100;
+  $('#app').innerHTML = head(noteLabel(d.type) + (d.no ? ' · ' + d.no : ''), '<button class="btn s sm" onclick="notesView(\'' + d.type + '\')">‹ ' + t('back') + '</button>') +
+    '<div class="card"><div class="grid"><div><label>' + (ar ? 'التاريخ' : 'Date') + '</label><input type="date" value="' + esc(d.date) + '" onchange="NOTE.date=this.value"></div>' +
+    '<div><label>' + (d.type === 'CN' ? (ar ? 'العميل' : 'Customer') : (ar ? 'المورد' : 'Supplier')) + '</label><select onchange="NOTE.party=this.value">' +
+    '<option value="">—</option>' + parties.map(function (p) { return '<option value="' + p.id + '"' + (p.id === d.party ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></div></div>' +
+    '<label>' + (ar ? 'السبب' : 'Reason') + '</label><input value="' + esc(d.reason) + '" onchange="NOTE.reason=this.value">' +
+    '<div class="grid"><div><label>' + (ar ? 'رقم الفاتورة المرتبطة (اختياري)' : 'Linked invoice (optional)') + '</label><input value="' + esc(d.invNo || '') + '" onchange="NOTE.invNo=this.value"></div>' +
+    '<div><label>' + (ar ? 'مركز التكلفة' : 'Cost center') + '</label><select onchange="NOTE.cc=this.value">' + ccOptions(d.cc) + '</select></div></div>' +
+    '<div class="grid"><div><label>' + (ar ? 'المبلغ قبل الضريبة' : 'Amount before VAT') + '</label><input type="number" step="any" value="' + n(d.sub) + '" onchange="NOTE.sub=this.value;NOTE.vat=n(this.value*' + (vatRate / 100) + ');noteForm()"></div>' +
+    '<div><label>' + (ar ? 'الضريبة' : 'VAT') + '</label><input type="number" step="any" value="' + n(d.vat) + '" onchange="NOTE.vat=this.value;noteForm()"></div></div>' +
+    '<div class="hint" style="margin-top:8px">' + (ar ? 'الإجمالي: ' : 'Total: ') + '<b>' + f(T.total) + '</b></div></div>' +
+    '<div class="card" style="position:sticky;bottom:0;border-top:2px solid #0b2d5a"><button class="btn" style="width:100%" onclick="saveNote()">' + t('save') + '</button></div>';
+}
+function saveNote() {
+  if (window.Roles && !Roles.guard('write')) return;
+  var ar = lang === 'ar', d = NOTE, T = noteTot(d);
+  if (!d.party) return toast(ar ? 'اختار الطرف' : 'Pick the party');
+  if (T.sub <= 0) return toast(ar ? 'اكتب مبلغ صحيح' : 'Enter a valid amount');
+  if (!d.no) {
+    D.seq = D.seq || {};
+    D.seq[d.type] = n(D.seq[d.type]) + 1;
+    d.no = d.type + '-' + String(D.seq[d.type]).padStart(4, '0');
+  }
+  if (!d.ts) d.ts = nowISO();
+  var o = JSON.parse(JSON.stringify(d));
+  var i = (D.notes || []).findIndex(function (x) { return x.id === d.id; });
+  D.notes = D.notes || [];
+  if (i >= 0) D.notes[i] = o; else D.notes.push(o);
+  if (window.Roles) Roles.log(noteLabel(o.type), o.no + ' — ' + f(T.total));
+  save(); var tp = o.type; NOTE = null; notesView(tp);
+  toast(ar ? 'اتحفظ ' + o.no : 'Saved ' + o.no);
+}
+async function delNote(id) {
+  if (!(await uiConfirm(t('confirmDel')))) return;
+  var x = (D.notes || []).filter(function (n2) { return n2.id === id; })[0];
+  D.notes = (D.notes || []).filter(function (n2) { return n2.id !== id; });
+  if (window.Roles && x) Roles.log(t('del'), x.no);
+  save(); notesView(x ? x.type : 'CN');
+}
+function printNote(id) {
+  var x = (D.notes || []).filter(function (n2) { return n2.id === id; })[0]; if (!x) return;
+  var ar = lang === 'ar', T = noteTot(x), c = D.co || {};
+  var who = partyName(x.type === 'CN' ? 'clients' : 'suppliers', x.party);
+  var pa = document.getElementById('printArea');
+  if (!pa) return;
+  pa.innerHTML = '<div style="padding:18px;font-family:inherit" dir="' + (ar ? 'rtl' : 'ltr') + '">' +
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start">' +
+    '<div><b style="font-size:18px">' + esc(c.name || '') + '</b><div style="font-size:12px">' + esc(c.addr || '') + '</div>' +
+    (c.vat ? '<div style="font-size:12px">' + (ar ? 'الرقم الضريبي: ' : 'VAT no: ') + esc(c.vat) + '</div>' : '') + '</div>' +
+    '<div style="text-align:end"><b>' + noteLabel(x.type) + '</b><div dir="ltr">' + esc(x.no) + '</div><div>' + esc(x.date) + '</div></div></div>' +
+    '<hr><div style="margin:8px 0"><b>' + (ar ? 'الطرف: ' : 'Party: ') + '</b>' + esc(who) + '</div>' +
+    (x.reason ? '<div style="margin:4px 0"><b>' + (ar ? 'السبب: ' : 'Reason: ') + '</b>' + esc(x.reason) + '</div>' : '') +
+    (x.invNo ? '<div style="margin:4px 0"><b>' + (ar ? 'الفاتورة: ' : 'Invoice: ') + '</b>' + esc(x.invNo) + '</div>' : '') +
+    '<table style="width:100%;border-collapse:collapse;margin-top:10px"><tr><th style="border:1px solid #ccc;padding:6px;text-align:start">' + (ar ? 'البيان' : 'Description') + '</th><th style="border:1px solid #ccc;padding:6px">' + (ar ? 'المبلغ' : 'Amount') + '</th></tr>' +
+    '<tr><td style="border:1px solid #ccc;padding:6px">' + (ar ? 'قيمة الإشعار قبل الضريبة' : 'Amount before VAT') + '</td><td style="border:1px solid #ccc;padding:6px;text-align:end">' + f(T.sub) + '</td></tr>' +
+    '<tr><td style="border:1px solid #ccc;padding:6px">' + (ar ? 'ضريبة القيمة المضافة' : 'VAT') + '</td><td style="border:1px solid #ccc;padding:6px;text-align:end">' + f(T.vat) + '</td></tr>' +
+    '<tr><td style="border:1px solid #ccc;padding:6px"><b>' + (ar ? 'الإجمالي' : 'Total') + '</b></td><td style="border:1px solid #ccc;padding:6px;text-align:end"><b>' + f(T.total) + '</b></td></tr></table></div>';
+  window.print();
 }
 
 /* ---------- إقفال السنة المالية وترحيل أرصدة الافتتاح ---------- */
