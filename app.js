@@ -281,8 +281,9 @@ async function loadLic() {
   LIC = null; IS_OWNER = false;
   if (!USER || !window.SanadAuth) return;
   try { var a = await SanadAuth.fs('GET', 'sanad_admins/' + USER.uid); IS_OWNER = !!a; } catch (e) {}
+  var licId = (CID && CID !== USER.uid) ? CID : USER.uid;
   try {
-    var d = await SanadAuth.fs('GET', 'sanad_lic/' + USER.uid);
+    var d = await SanadAuth.fs('GET', 'sanad_lic/' + licId);
     if (d && d.fields) {
       var f = d.fields, g = function (k) { return f[k] ? (f[k].stringValue !== undefined ? f[k].stringValue : f[k].integerValue) : null; };
       LIC = { status: g('status') || 'trial', start: g('start') || '', end: g('end') || '', plan: g('plan') || '' };
