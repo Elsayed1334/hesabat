@@ -224,6 +224,7 @@
       ' · ' + tt('advDed') + ': ' + f(t.adv) + ' · ' + tt('gosiTotal') + ': ' + f(t.ge + t.gc) + '</div>' +
       '<div style="margin-top:10px">' + actions + '</div>' +
       (locked ? '<div class="hint" style="margin-top:8px">' + tt('locked') + '</div>' : '') + '</div>' +
+      wpsCheckView() +
       (lines || '<div class="card"><div class="empty">' + tt('noLines') + '</div></div>');
   }
 
@@ -481,6 +482,97 @@
     document.getElementById('printArea').innerHTML = html;
     window.print();
   }
+
+  /* ---------- ملف حماية الأجور WPS / مدد ---------- */
+  function wpsSet() {
+    D.pay = D.pay || {};
+    if (D.pay.mol === undefined) D.pay.mol = '';
+    if (D.pay.payIban === undefined) D.pay.payIban = '';
+    if (D.pay.bankCode === undefined) D.pay.bankCode = '';
+    return D.pay;
+  }
+  function ibanOk(s) { return /^SA[0-9A-Z]{22}$/.test(String(s || '').replace(/\s+/g, '').toUpperCase()); }
+  function idOk(s) { return /^[12][0-9]{9}$/.test(String(s || '').replace(/\s+/g, '')); }
+  function wpsIssues(p) {
+    var s = wpsSet(), out = [];
+    var ar = lang === 'ar';
+    if (!String(s.mol || '').trim()) out.push(ar ? 'رقم المنشأة في قوى/مدد ناقص في إعدادات الراتب' : 'Establishment (MOL) number is missing in payroll settings');
+    if (!ibanOk(s.payIban)) out.push(ar ? 'آيبان المنشأة للرواتب ناقص أو مش صحيح (SA + ٢٢ خانة)' : 'Employer payroll IBAN missing or invalid (SA + 22)');
+    if (!String((D.co && D.co.cr) || '').trim()) out.push(ar ? 'السجل التجاري ناقص في إعدادات الشركة' : 'CR number missing in company settings');
+    (p.lines || []).forEach(function (l) {
+      var e = emp(l.empId) || {};
+      if (!idOk(e.iqama)) out.push((l.name || '') + ': ' + (ar ? 'رقم الهوية/الإقامة لازم ١٠ أرقام يبدأ بـ ١ أو ٢' : 'ID must be 10 digits starting with 1 or 2'));
+      if (!ibanOk(e.iban)) out.push((l.name || '') + ': ' + (ar ? 'آيبان الموظف ناقص أو مش صحيح' : 'Employee IBAN missing or invalid'));
+      if (e.gosiWage && Math.abs(n(n(l.basic) + n(l.housing)) - n(e.gosiWage)) > 0.5)
+        out.push((l.name || '') + ': ' + (ar ? 'الأساسي + السكن ≠ الأجر المسجل في التأمينات' : 'Basic + housing differs from the GOSI wage'));
+      if (n(l.net) <= 0) out.push((l.name || '') + ': ' + (ar ? 'صافي الراتب صفر أو سالب' : 'Net pay is zero or negative'));
+    });
+    return out;
+  }
+  function wpsSif(p, payDate) {
+    var s = wpsSet(), c = D.co || {};
+    var d = (payDate || today()).replace(/-/g, '');
+    var ref = 'TM' + d + String(new Date().getHours()) + String(new Date().getMinutes()) + String(new Date().getSeconds());
+    var bank = (s.bankCode || '').toUpperCase().slice(0, 4) || 'BANK';
+    var lines = [];
+    var total = 0;
+    (p.lines || []).forEach(function (l) { total = n(total + n(l.net)); });
+    /* سطر الرأس */
+    lines.push([bank, String(s.mol || ''), String(s.payIban || '').replace(/\s+/g, '').toUpperCase(), 'SAR', d, String(total.toFixed(2)).replace('.', ','), d, ref, '', String(s.mol || '')].join('\t'));
+    /* سطر لكل موظف */
+    (p.lines || []).forEach(function (l) {
+      var e = emp(l.empId) || {};
+      var basic = n(l.basic), housing = n(l.housing), other = n(n(l.allow) - n(l.housing)), ded = n(n(l.ded) + n(l.adv) + n(l.gosiEmp));
+      lines.push([
+        String(n(l.net).toFixed(2)).replace('.', ','),
+        String(e.iban || '').replace(/\s+/g, '').toUpperCase(),
+        String(l.name || '').toUpperCase(),
+        String(e.bank || '').toUpperCase(),
+        'SALARY ' + p.month,
+        '', String(basic.toFixed(2)).replace('.', ','), String(housing.toFixed(2)).replace('.', ','),
+        String(other.toFixed(2)).replace('.', ','), String(ded.toFixed(2)).replace('.', ','),
+        String(e.iqama || '')
+      ].join('\t'));
+    });
+    return lines.join('\r\n');
+  }
+  function wpsExport() {
+    var p = curRun(); if (!p) return;
+    var ar = lang === 'ar';
+    var iss = wpsIssues(p);
+    if (iss.length) {
+      var pa0 = document.getElementById('printArea');
+      alert((ar ? 'لازم تصلّح الحاجات دي قبل الملف:\n\n' : 'Fix these before exporting:\n\n') + iss.slice(0, 12).join('\n'));
+      return;
+    }
+    var d = (document.getElementById('wps_date') || {}).value || today();
+    dl('wps-sif-' + p.month + '.txt', wpsSif(p, d), 'text/plain;charset=utf-8');
+    toast(ar ? 'اتنزل الملف — قارنه بقالب بنكك قبل الرفع' : 'File downloaded — compare it with your bank template before uploading');
+  }
+  function wpsCheckView() {
+    var p = curRun(); if (!p) return '';
+    var ar = lang === 'ar', iss = wpsIssues(p);
+    var s = wpsSet();
+    return '<div class="card"><h3>' + (ar ? 'ملف حماية الأجور (WPS / مدد)' : 'WPS / Mudad file') + '</h3>' +
+      '<div class="grid"><div><label>' + (ar ? 'رقم المنشأة في قوى/مدد' : 'Establishment (MOL) no') + '</label><input id="wps_mol" value="' + esc(s.mol || '') + '" onchange="Payroll.saveWps(\'mol\',this.value)"></div>' +
+      '<div><label>' + (ar ? 'آيبان المنشأة للرواتب' : 'Employer payroll IBAN') + '</label><input id="wps_iban" dir="ltr" value="' + esc(s.payIban || '') + '" onchange="Payroll.saveWps(\'payIban\',this.value)"></div></div>' +
+      '<div class="grid"><div><label>' + (ar ? 'رمز البنك (٤ حروف)' : 'Bank code (4 letters)') + '</label><input id="wps_bank" dir="ltr" value="' + esc(s.bankCode || '') + '" onchange="Payroll.saveWps(\'bankCode\',this.value)"></div>' +
+      '<div><label>' + (ar ? 'تاريخ الصرف' : 'Pay date') + '</label><input id="wps_date" type="date" value="' + today() + '"></div></div>' +
+      (iss.length
+        ? '<div class="warnbox" style="margin-top:8px"><b>' + (ar ? 'فحص قبل التصدير — ' + iss.length + ' ملاحظة:' : 'Pre-export check — ' + iss.length + ' issue(s):') + '</b><br>' + iss.slice(0, 8).map(function (x) { return '• ' + esc(x); }).join('<br>') + '</div>'
+        : '<div class="hint" style="margin-top:8px">✓ ' + (ar ? 'كل البيانات سليمة وجاهزة للتصدير.' : 'All checks passed.') + '</div>') +
+      '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="Payroll.wpsExport()">' + (ar ? 'تنزيل ملف SIF' : 'Download SIF') + '</button>' +
+      '<button class="btn s sm" onclick="Payroll.bankFile()">' + (ar ? 'CSV عام' : 'Generic CSV') + '</button></div>' +
+      '<div class="hint">' + (ar ? 'الملف بيتبني حسب وسوم SIF المعتمدة (ESTB-ID / MOL-ESTBID / MOL-BAS / MOL-HAL …). كل بنك بيطلب ترتيب أعمدة مختلف — قارن الملف بقالب بنكك قبل الرفع، وممكن تستخدم CSV العام وتظبط الأعمدة عليه.' : 'The file uses the SIF tags (ESTB-ID / MOL-ESTBID / MOL-BAS / MOL-HAL …). Each bank wants a different column order — compare with your bank template before uploading, or use the generic CSV.') + '</div></div>';
+  }
+
+  function saveWps(k, v) {
+    var s = wpsSet();
+    s[k] = String(v || '').trim();
+    save();
+    toast(lang === 'ar' ? 'اتحفظ' : 'Saved');
+    view();
+  }
   function bankFile() {
     var p = curRun(); if (!p) return;
     var head = ['name', 'iban', 'bank', 'basic', 'allowances', 'deductions', 'gosi_employee', 'advance', 'net', 'month'];
@@ -500,7 +592,7 @@
     newRun: newRun, openRun: openRun, closeRun: closeRun, editLine: editLine, postRun: postRun, payRun: payRun, delRun: delRun,
     editEmp: editEmp, saveEmp: saveEmp, delEmp: delEmp, cancel: cancel,
     newAdv: newAdv, saveAdv: saveAdv, delAdv: delAdv, saveSet: saveSet,
-    printRun: printRun, slips: slips, bankFile: bankFile, printEos: printEos,
+    printRun: printRun, slips: slips, bankFile: bankFile, printEos: printEos, wpsExport: wpsExport, saveWps: saveWps,
     outstanding: advOutstanding
   };
 })();
