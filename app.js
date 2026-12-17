@@ -643,7 +643,7 @@ function nav() {
   var on = el.querySelector('button.on');
   if (on) { var target = on.offsetLeft - (el.clientWidth / 2) + (on.clientWidth / 2); el.scrollLeft = Math.max(0, target); }
 }
-function go(x) { tab = x; draft = null; ui.q = ''; render(); }
+function go(x) { tab = x; draft = null; ui.q = ''; ui.plimit = 60; render(); }
 function render() {
   nav(); syncChip();
   if (window.Roles) {
@@ -729,7 +729,9 @@ function invList(type) {
   var sumT = 0, sumU = 0;
   L.forEach(function (i) { sumT += n(tot(i).total); sumU += n(remOf(i)); });
   var PRINTICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M7 8V4h10v4"/><path d="M6 18H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1"/><path d="M7 14h10v6H7z"/></svg>';
-  var rows = L.map(function (i) {
+  var plim = ui.plimit || 60;
+  var shown = L.slice(0, plim);
+  var rows = shown.map(function (i) {
     var T = tot(i), s = statOf(i);
     var cls = s === 'paid' ? 'ok' : (s === 'part' ? 'mid' : 'no');
     var lab = s === 'paid' ? t('paidF') : (s === 'part' ? t('partF') : t('unpaid'));
@@ -751,6 +753,10 @@ function invList(type) {
       '<th class="num">' + t('total') + '</th><th>' + t('status') + '</th><th class="th-act"></th></tr></thead>' +
       '<tbody>' + rows + '</tbody>' +
       '<tfoot><tr><td colspan="3">' + t('pageTotal') + '<b class="tm">' + f(sumT) + '</b></td><td class="num">' + f(sumT) + '</td><td colspan="2"></td></tr></tfoot>' +
+      (L.length > plim ? '<tfoot class="more-foot"><tr><td colspan="6" style="text-align:center;background:#fff;border-top:0">' +
+        '<button class="btn s sm" onclick="ui.plimit=(ui.plimit||60)+60;render()">' +
+        (lang === 'ar' ? 'عرض ' + Math.min(60, L.length - plim) + ' كمان (' + plim + ' من ' + L.length + ')' : 'Show ' + Math.min(60, L.length - plim) + ' more (' + plim + ' of ' + L.length + ')') +
+        '</button></td></tr></tfoot>' : '') +
       '</table></div>'
     : '<div class="tbl-wrap"><div class="empty-state">' + emptySvg + '<p>' + t('emptyT') + '</p><span>' + t('emptyH') + '</span>' +
       '<button class="btn sm" onclick="newInv(\'' + type + '\')">' + t('newI') + '</button></div></div>';
