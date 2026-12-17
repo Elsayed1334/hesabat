@@ -251,6 +251,7 @@ function save() {
   if (MODE === 'account' && readOnly()) { toast(t('saveBlocked')); return; }
   if (MODE === 'account') {
     try { localStorage.setItem(cacheKey(USER.uid), JSON.stringify(D)); } catch (e) {}
+    try { localStorage.setItem(dirtyKey(USER.uid), '1'); } catch (e) {}   /* لغاية ما المزامنة تنجح */
     if (window.SanadAuth) SanadAuth.push(D);
     if (window.Sub && USER && Date.now() - (window.__idx || 0) > 60000) {
       window.__idx = Date.now();
@@ -291,6 +292,7 @@ function netInit() {
   });
   window.addEventListener('sanad-sync', function (e) {
     var ok = !!(e.detail && e.detail.ok);
+    try { if (window.USER && USER.uid) localStorage.setItem(dirtyKey(USER.uid), ok ? '0' : '1'); } catch (er) {}
     setNet(navigator.onLine === false ? 'off' : (ok ? 'ok' : 'pending'));
   });
   setInterval(function () {
@@ -467,6 +469,31 @@ async function ensureOwnerMember(u) {
       addedAt: { stringValue: nowISO() } } });
   } catch (e) {}
 }
+function dirtyKey(uid) { return 'sanad-dirty-' + uid; }
+function mergeOffline(remote, cached) {
+  /* دمج اللي اتعمل أوفلاين: أي عنصر موجود على الجهاز ومش موجود على السيرفر بيتضاف،
+     والترقيم بياخد الأكبر عشان مايتكررش. العناصر المحذوفة فعلاً على السيرفر مابتترجعش
+     لو تاريخها قديم (أكتر من ١٤ يوم) لتقليل إحياء المحذوف. */
+  var out = JSON.parse(JSON.stringify(remote || {}));
+  var added = 0;
+  var cut = new Date(); cut.setDate(cut.getDate() - 14);
+  var cutIso = cut.getFullYear() + '-' + String(cut.getMonth() + 1).padStart(2, '0') + '-' + String(cut.getDate()).padStart(2, '0');
+  ['invoices', 'quotes', 'payments', 'expenses', 'returns', 'vouchers', 'journals', 'docs', 'rents', 'products', 'clients', 'suppliers'].forEach(function (k) {
+    var r = Array.isArray(out[k]) ? out[k].slice() : [], seen = {};
+    r.forEach(function (x) { if (x && x.id) seen[x.id] = 1; });
+    (Array.isArray(cached[k]) ? cached[k] : []).forEach(function (x) {
+      if (!x || !x.id || seen[x.id]) return;
+      var stamp = x.ts ? String(x.ts).slice(0, 10) : (x.date || '');
+      if (stamp && stamp < cutIso) return;
+      r.push(x); added++;
+    });
+    out[k] = r;
+  });
+  var sq = {}, s1 = out.seq || {}, s2 = (cached && cached.seq) || {};
+  ['S', 'P', 'Q', 'JV'].forEach(function (k) { sq[k] = Math.max(n(s1[k] || 0), n(s2[k] || 0)); });
+  out.seq = sq;
+  return { data: out, added: added };
+}
 async function startSession(u) {
   USER = u;
   if (!u) {
@@ -485,9 +512,20 @@ async function startSession(u) {
   try { remote = await (SanadAuth.pullAll || SanadAuth.pull).call(SanadAuth); } catch (e) { remote = null; }
   try { await ensureOwnerMember(u); } catch (e) {}
   if (remote) {
+    var cachedOff = readJSON(cacheKey(u.uid)), dirtyOff = readJSON(dirtyKey(u.uid));
+    var mergedN = 0;
+    if (cachedOff && dirtyOff) { try { var mg = mergeOffline(remote, cachedOff); remote = mg.data; mergedN = mg.added; } catch (e) {} }
     D = normalize(remote);
     if (!D.sub) { D.sub = { plan: 'legacy', start: today(), end: '' }; try { await SanadAuth.push(D, true); } catch (e) {} }
-    LASTSYNC = 'ok';
+    if (mergedN) {
+      try {
+        await SanadAuth.push(D, true);
+        localStorage.setItem(dirtyKey(u.uid), '0');
+        localStorage.setItem(cacheKey(u.uid), JSON.stringify(D));
+        LASTSYNC = 'ok';
+      } catch (e) { LASTSYNC = 'err'; }
+    }
+    LASTSYNC = LASTSYNC === 'err' ? 'err' : 'ok';
   } else {
     var legacy2 = readJSON(LEGACY);
     var migrated = readJSON('sanad-migrated-' + u.uid);
