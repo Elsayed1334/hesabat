@@ -221,16 +221,17 @@
         var curA = 0, ncA = 0, curL = 0, ncL = 0;
         T.rows.forEach(function (r) {
           var code = String(r.code);
-          if (r.type === 'asset') { if (code < '1300') curA += r.bal; else ncA += -r.bal; }
+          if (r.type === 'asset') { if (code < '1300') curA += r.bal; else ncA += r.bal; }
           else if (r.type === 'liab') { curL += -r.bal; }
         });
         var inv = 0; T.rows.forEach(function (r) { if (String(r.code) === '1200') inv += r.bal; });
         var cash = 0; T.rows.forEach(function (r) { if (String(r.code) === '1000' || String(r.code) === '1010') cash += r.bal; });
         var rev = 0; p.rev.forEach(function (r) { rev += r.amt; });
         var ni = p.net, eq = B.equity, assets = B.assets, liab = B.liab;
-        var d = function (a, b) { return b ? a / b : 0; };
-        var pct = function (x) { return (x * 100).toFixed(1) + '٪'; };
-        var mx = function (x) { return x.toFixed(2) + '×'; };
+        var d = function (a, b) { return b > 0 ? a / b : null; };
+        var pct = pc;
+        var mx = function (x) { return x === null ? '—' : x.toFixed(2) + '×'; };
+        var pc = function (x) { return x === null ? '—' : (x * 100).toFixed(1) + '٪'; };
         if (!assets && !rev) return { err: L('مفيش أرصدة في ميزان سند لحد دلوقتي — سجّل فواتير أو قيود أولًا.', 'No balances in Sanad yet — record invoices or entries first.') };
         return {
           html: row(L('نسبة التداول (متداولة ÷ خصوم متداولة)', 'Current ratio'), mx(d(curA, curL))) +
@@ -248,7 +249,132 @@
     }
   ];
 
+
+  /* ===== شرح المعايير: مراجَع من ملخصات IFRS الرسمية ولائحة الزكاة، مش من الذاكرة ===== */
+  var EXP = {
+    be: {
+      ref_ar: 'مفيش معيار IFRS بيحكمها — أداة محاسبة إدارية (تحليل التعادل وهامش المساهمة)', ref_en: 'No IFRS applies — a management accounting tool',
+      url: '',
+      idea_ar: 'الفكرة إن كل وحدة بتبيعها بتسيب مبلغ ثابت فوق تكلفتها المتغيرة (هامش المساهمة). أول ما مجموع الهوامش يغطي التكاليف الثابتة تبقى وصلت لنقطة التعادل، وكل وحدة بعد كده ربح.',
+      idea_en: 'Each unit sold contributes a fixed amount above its variable cost. Break-even is the volume where total contribution equals fixed costs; every unit beyond that is profit.',
+      scope_ar: 'تُستخدم في التسعير وقرارات الإنتاج والموازنة. مالهاش علاقة بالقوائم المنشورة: التقسيم بين ثابت ومتغير تقدير إداري ومش بينشر في القوائم.',
+      scope_en: 'Used for pricing, production and budgeting decisions. It does not change the published statements; the fixed/variable split is a management estimate.',
+      how_ar: 'هامش المساهمة = سعر البيع − التكلفة المتغيرة. نقطة التعادل بالوحدات = التكاليف الثابتة ÷ هامش المساهمة. ولتحقيق ربح مستهدف: (الثابتة + الربح المستهدف) ÷ هامش المساهمة.',
+      how_en: 'Contribution margin = price − variable cost. Break-even units = fixed costs ÷ contribution margin. For a target profit: (fixed costs + target) ÷ contribution margin.',
+      mis_ar: 'أشهر غلطة: تحميل التكاليف الثابتة على الوحدة كأنها متغيرة، أو إدخال مصروف إهلاك في التكلفة المتغيرة وهو ثابت. وكمان استخدام متوسط سعر بيع لو عندك أكثر من منتج — لازم هامش مساهمة مرجّح.',
+      mis_en: 'Common errors: treating fixed costs as variable per unit, putting depreciation into variable cost, or using one average price when you sell several products — you need a weighted contribution margin.'
+    },
+    price: {
+      ref_ar: 'مفيش معيار IFRS — سياسة تسعير إدارية', ref_en: 'No IFRS applies — pricing policy',
+      url: '',
+      idea_ar: 'فرق مهم: الإضافة على التكلفة (markup) بتحسب على التكلفة، والهامش (margin) بيتحسب على سعر البيع. نفس الرقم ٪ بيدي سعرين مختلفين.',
+      idea_en: 'Markup is applied to cost; margin is measured on the selling price. The same percentage gives two different prices.',
+      scope_ar: 'قرار تسعير داخلي. لو عندك عقود مع أطراف ذات علاقة أو إيرادات بموجب IFRS 15، السعر المعروض لازم يكون سعر المعاملة في العقد مش حساب داخلي.',
+      scope_en: 'An internal pricing decision. For contracts, the recognised revenue is the IFRS 15 transaction price, not an internal cost-plus figure.',
+      how_ar: 'markup: السعر = التكلفة × (1 + النسبة). margin: السعر = التكلفة ÷ (1 − النسبة). الهامش لازم يكون أقل من ١٠٠٪.',
+      how_en: 'Markup: price = cost × (1 + rate). Margin: price = cost ÷ (1 − rate). Margin must stay below 100%.',
+      mis_ar: 'غلطة شائعة: تخلط بين الاتنين فيسعّر أقل من التكلفة، أو تنسى إن التكلفة لازم تشمل الشحن والاستلام مش سعر الشراء بس.',
+      mis_en: 'Mixing the two and pricing below cost, or forgetting that cost must include freight and landing, not just the purchase price.'
+    },
+    loan: {
+      ref_ar: 'IFRS 9 — الأدوات المالية (الالتزامات بالتكلفة المطفأة وطريقة الفائدة الفعلية)', ref_en: 'IFRS 9 — Financial Instruments (amortised cost, effective interest)',
+      url: 'https://www.ifrs.org/issued-standards/list-of-standards/ifrs-9-financial-instruments/',
+      idea_ar: 'القرض بيتسجل أول مرة بالقيمة العادلة ناقص تكاليف المعاملة، وبعدها بالتكلفة المطفأة بمعدل الفائدة الفعلية. يعني الفائدة مش بتتوزع على الأشهر بالتساوي، لكن على الرصيد المتبقي.',
+      idea_en: 'A loan is measured initially at fair value less transaction costs, then at amortised cost using the effective interest method — interest follows the outstanding balance, not an equal split.',
+      scope_ar: 'كل قرض أو تسهيل مالي. الاستثناء المهم: القروض بدون فائدة لأجل غير محدد بين الأطراف ذات العلاقة بتتقاس بالقيمة الحالية (IAS 20/IAS 24 disclosures).',
+      scope_en: 'All borrowings. A notable exception: interest-free loans with no fixed repayment are discounted to present value.',
+      how_ar: 'القسط = المبلغ × المعدل الشهري ÷ (1 − (1+المعدل)^-عدد الأشهر). الفائدة = الرصيد × المعدل، والأصل = القسط − الفائدة. القيد: من ح/ القرض (الأصل) ومن ح/ مصروف الفائدة إلى ح/ النقدية.',
+      how_en: 'Instalment = P × r ÷ (1 − (1+r)^-n). Interest = balance × r; principal = instalment − interest. Entry: Dr loan principal and Dr interest expense / Cr cash.',
+      mis_ar: 'أخطاء بتتكرر: إثبات القرض بالمبلغ الاسمي وإهمال رسوم الترتيب (لازم تُطرح من الالتزام وتُطفأ على المدة)، أو تحميل الفائدة كلها في سنة واحدة، أو تجاهل القسط الأخير اللي بيرجع الرصيد صفر.',
+      mis_en: 'Recurring errors: recording the gross amount and expensing arrangement fees instead of netting them against the liability, dumping all interest in one year, or ignoring the final instalment that clears the balance.'
+    },
+    tvm: {
+      ref_ar: 'مفيش معيار مستقل — المعاملات دي هي أساس الخصم في IFRS 16 وIAS 36 وIFRS 9', ref_en: 'No standalone standard — these factors underlie discounting in IFRS 16, IAS 36 and IFRS 9',
+      url: 'https://www.ifrs.org/issued-standards/list-of-standards/ifrs-16-leases/',
+      idea_ar: 'جنيه النهارده أغلى من جنيه بكرة. المعاملات بتحوّل مبلغ في تاريخ لمبلغ في تاريخ تاني بنفس المعدل، فتقدر تقارن.',
+      idea_en: 'Money today is worth more than money later. The factors convert an amount between dates at one rate so amounts become comparable.',
+      scope_ar: 'تُستخدم جوه معايير تانية: خصم التزامات الإيجار (IFRS 16)، اختبار الاضمحلال (IAS 36)، والقيمة الحالية للالتزامات (IFRS 9 / IAS 37). المعامل لوحده مش قيد.',
+      scope_en: 'Used inside other standards: lease liabilities (IFRS 16), impairment testing (IAS 36), present value of liabilities (IFRS 9 / IAS 37). The factor alone is not an entry.',
+      how_ar: 'FV = (1+r)ⁿ و PV = 1/(1+r)ⁿ. الدفعة الدورية: FVA = ((1+r)ⁿ−1)/r و PVA = (1−(1+r)^-n)/r. خلي المعدل لكل فترة (سنوي مع سنة، شهري مع شهر).',
+      how_en: 'FV = (1+r)^n, PV = 1/(1+r)^n. Annuities: FVA = ((1+r)^n−1)/r, PVA = (1−(1+r)^-n)/r. Keep the rate per period matched to the period.',
+      mis_ar: 'أشهر غلطة: معدل سنوي مع فترات شهرية بدون تحويل (لازم ÷١٢)، أو خلط معدل الخصم بمعدل الفائدة الاسمي، أو استخدام معدل قبل الضريبة مع تدفقات بعد الضريبة.',
+      mis_en: 'Most common: an annual rate applied to monthly periods without dividing by 12, mixing discount rate with nominal interest, or pairing a pre-tax rate with post-tax cash flows.'
+    },
+    zakat: {
+      ref_ar: 'اللائحة التنفيذية لجباية الزكاة 1445هـ — هيئة الزكاة والضريبة والجمارك (الطريقة غير المباشرة لمكلفي الحسابات)', ref_en: 'ZATCA Zakat Collection Regulations 1445H — indirect method for accounting taxpayers',
+      url: 'https://www.zatca.gov.sa/ar/RulesRegulations/Taxes/Documents/ZakatRegulation_1445.pdf',
+      idea_ar: 'الوعاء مش الربح المحاسبي. هو حقوق الملكية + صافي الربح المعدل + المخصصات + الالتزامات اللي بتموّل أصول محسومة، ناقص الأصول الثابتة وغير الملموسة والاستثمارات المستوفية للشروط والخسائر المرحلة.',
+      idea_en: 'The base is not accounting profit. It is equity + adjusted profit + provisions + liabilities funding deducted assets, less fixed and intangible assets, qualifying long-term investments and carried losses.',
+      scope_ar: 'على المنشآت السعودية المملوكة لسعوديين وخليجيين (مكلفي الحسابات). الشركات المملوكة لغير الخليجيين بتخضع لضريبة الدخل مش الزكاة. النسبة ٢٫٥٪ للسنة الهجرية، وبتتحول بالنسبة الفعلية لو السنة المالية ميلادية (٢٫٥٧٨٪ تقريبًا).',
+      scope_en: 'Saudi and GCC-owned entities (accounting taxpayers). Non-GCC owned companies fall under income tax, not zakat. Rate is 2.5% for a Hijri year, scaled for a Gregorian year (about 2.578%).',
+      how_ar: 'احسب عناصر الإضافة والحسم من الميزان، الوعاء = الإضافة − الحسم (لو سالب يبقى صفر)، الزكاة = الوعاء × ٢٫٥٪ × (أيام السنة ÷ ٣٥٤). القيد: من ح/ مصروف الزكاة إلى ح/ مخصص الزكاة المستحقة.',
+      how_en: 'Additions less deductions gives the base (floored at zero); zakat = base × 2.5% × (days ÷ 354). Entry: Dr zakat expense / Cr zakat provision.',
+      mis_ar: 'أخطاء بتوقع اعتراضات: استخدام صافي الربح المحاسبي كوعاء، عدم إضافة المخصصات، خصم أصول مش مستوفية للشروط، أو تجاهل الالتزامات اللي بتموّل أصولًا محسومة (لازم تُضاف). والحساب هنا استرشادي؛ الإقرار المعتمد على منصة زاتكا.',
+      mis_en: 'Errors that draw ZATCA objections: using accounting profit as the base, omitting provisions, deducting non-qualifying assets, or ignoring liabilities that fund deducted assets (they must be added back). This computation is indicative; the return is filed on ZATCA.'
+    },
+    ias2: {
+      ref_ar: 'IAS 2 — المخزون', ref_en: 'IAS 2 — Inventories',
+      url: 'https://www.ifrs.org/issued-standards/list-of-standards/ias-2-inventories/',
+      idea_ar: 'المخزون بيتقاس بالأقل بين التكلفة وصافي القيمة البيعية. التكلفة تشمل الشراء والتحويل (عمالة مباشرة وتكاليف صناعية غير مباشرة) وأي تكاليف لوصول المخزون لمكانه وحالته.',
+      idea_en: 'Inventory is measured at the lower of cost and net realisable value. Cost includes purchase, conversion (direct labour and production overhead) and other costs of bringing inventory to its present location and condition.',
+      scope_ar: 'كل المخزون. الاستثناءات: الأدوات المالية، الأصول البيولوجية المرتبطة بالنشاط الزراعي (IAS 41)، ومخزون المنتجين الزراعي والغابات والمعادن اللي بيتقاس بصافي القيمة البيعية حسب عرف الصناعة.',
+      scope_en: 'All inventories. Exclusions: financial instruments, biological assets related to agricultural activity (IAS 41), and producers\u2019 agricultural, forest and mineral inventories measured at NRV under industry practice.',
+      how_ar: 'صافي القيمة البيعية = سعر البيع المتوقع − تكاليف الإتمام − تكاليف البيع. لو التكلفة أعلى: من ح/ خسارة تخفيض المخزون إلى ح/ المخزون. ولما تزول الأسباب يُعكس التخفيض بحد أقصى مقداره الأصلي.',
+      how_en: 'NRV = estimated selling price less costs of completion and costs to sell. If cost is higher: Dr write-down loss / Cr inventory. Reversal is allowed up to the original write-down when the reason disappears.',
+      mis_ar: 'أخطاء شائعة: تقييم المخزون بالتكلفة دائمًا، عدم عكس التخفيض بعد ارتفاع السعر، تحميل مصاريف إدارية أو تكاليف تخزين غير طبيعية على التكلفة، وتجاهل التالف والمشطوب.',
+      mis_en: 'Common errors: always carrying at cost, never reversing a write-down after prices recover, loading abnormal storage or admin costs into cost, and ignoring damaged or obsolete stock.'
+    },
+    ias8: {
+      ref_ar: 'IAS 8 — السياسات المحاسبية وتغييرات التقديرات والأخطاء', ref_en: 'IAS 8 — Accounting Policies, Changes in Estimates and Errors',
+      url: 'https://www.ifrs.org/issued-standards/list-of-standards/ias-8-accounting-policies-changes-in-accounting-estimates-and-errors/',
+      idea_ar: 'ثلاث حالات مختلفة بثلاث معالجات: تغيير سياسة محاسبية أو تصحيح خطأ جوهري بيتعالج بأثر رجعي (تعديل الافتتاحي وإعادة عرض المقارنات)، وتغيير تقدير بيتعالج بأثر مستقبلي بدون إعادة عرض.',
+      idea_en: 'Three cases, three treatments: a policy change or a material prior-period error is retrospective (restate opening balances and comparatives); a change in estimate is prospective, with no restatement.',
+      scope_ar: 'اختيار وتغيير السياسات، تصحيح أخطاء الفترات السابقة، وتغييرات التقديرات (العمر الإنتاجي، القيم المتبقية، نسب التحصيل). التغيير الإلزامي بمعيار جديد بيتطبّق حسب أحكامه الانتقالية.',
+      scope_en: 'Selecting and changing policies, correcting prior-period errors, and changes in estimates (useful lives, residuals, collectability). A mandatory change from a new standard follows its own transition rules.',
+      how_ar: 'الأثر بعد الضريبة = الأثر التراكمي × (1 − نسبة الضريبة). الأرباح المبقاة الافتتاحية المعدّلة = الرصيد + الأثر بعد الضريبة. وتُعرض قائمة مركز مالي افتتاحية تالتة لو الأثر جوهري.',
+      how_en: 'After-tax effect = cumulative effect × (1 − tax). Restated opening retained earnings = balance + after-tax effect. A third opening statement of financial position is presented if material.',
+      mis_ar: 'أشهر غلطة: معالجة تغيير التقدير (زي عمر الأصل) بأثر رجعي، أو تمرير تصحيح خطأ في فترة لاحقة كبند غير عادي بدل تعديل المقارنات، أو نسيان الإفصاح عن الأثر المستقبلي.',
+      mis_en: 'Commonest: treating a change in estimate retrospectively, burying an error correction in a later period as an unusual item instead of restating, or omitting disclosure of the future effect.'
+    },
+    lease: {
+      ref_ar: 'IFRS 16 — الإيجارات', ref_en: 'IFRS 16 — Leases',
+      url: 'https://www.ifrs.org/issued-standards/list-of-standards/ifrs-16-leases/',
+      idea_ar: 'المستأجر بيعترف بأصل حق استخدام والتزام إيجار لكل عقد مدته أكثر من ١٢ شهرًا (إلا لو الأصل منخفض القيمة). الالتزام = القيمة الحالية للدفعات، والأصل = الالتزام + المصاريف المباشرة الأولية.',
+      idea_en: 'A lessee recognises a right-of-use asset and a lease liability for every lease over 12 months unless the asset is of low value. Liability = present value of payments; asset = liability plus initial direct costs.',
+      scope_ar: 'سارية للفترات اللي بتبدأ من ١ يناير ٢٠١٩. الاستثناءان المهمان: الإيجارات قصيرة الأجل (≤١٢ شهرًا) والأصول منخفضة القيمة — بيتصرفوا على الأساس الزمني. وفي استثناء تسهيلات كوفيد اللي انتهى.',
+      scope_en: 'Effective for periods beginning on or after 1 January 2019. Two exemptions: short-term leases (≤12 months) and low-value assets, expensed on a straight-line basis.',
+      how_ar: 'الالتزام = الدفعة × (1 − (1+معدل الفترة)^-عدد الدفعات) ÷ معدل الفترة. كل فترة: مصروف فائدة على الرصيد + إهلاك الأصل على مدة الإيجار. القيد المبدئي: من ح/ أصل حق الاستخدام إلى ح/ التزام الإيجار.',
+      how_en: 'Liability = payment × (1 − (1+r)^-n) ÷ r. Each period: interest on the balance plus depreciation of the asset. Initial entry: Dr right-of-use asset / Cr lease liability.',
+      mis_ar: 'أخطاء شائعة: استخدام معدل فايدة القرض بدل معدل الاقتراض الإضافي المعلن، إغفال خيارات التجديد في مدة الإيجار، صرف المصاريف المباشرة الأولية بدل رسملتها، وإغفال إعادة القياس عند تغير الدفعات.',
+      mis_en: 'Common errors: using a borrowing rate instead of the incremental borrowing rate, ignoring renewal options in the lease term, expensing initial direct costs instead of capitalising them, and missing remeasurement when payments change.'
+    },
+    ratios: {
+      ref_ar: 'IAS 1 — عرض القوائم المالية (أساس أرقام القوائم) — مفيش معيار بيحدد النسب نفسها', ref_en: 'IAS 1 — Presentation of Financial Statements (source of the figures); no standard prescribes the ratios',
+      url: 'https://www.ifrs.org/issued-standards/list-of-standards/ias-1-presentation-of-financial-statements/',
+      idea_ar: 'النسب بتحوّل أرقام القوائم لعلاقات: هل تقدر تسدد التزاماتك قصيرة الأجل، هل بتحقق ربح من البيع، وهل مموّل بأموالك ولا بالدين.',
+      idea_en: 'Ratios turn statement figures into relationships: short-term solvency, profitability, and how much is funded by debt versus equity.',
+      scope_ar: 'أداة تحليل. مهم تفهم إن أرقام سند هنا مبنية على أرصدة الميزان لحد تاريخ معيّن، مش قوائم مُعتمدة، وأن المقارنة مفيدة أكتر عبر فترات متتالية.',
+      scope_en: 'An analysis tool. Sanad figures come from trial balances up to a date, not audited statements; the trend across periods matters more than one number.',
+      how_ar: 'التداول = متداولة ÷ خصوم متداولة. السريعة = (متداولة − مخزون) ÷ خصوم متداولة. مجمل الربح = مجمل الربح ÷ الإيرادات. المديونية = الخصوم ÷ الأصول.',
+      how_en: 'Current = current assets ÷ current liabilities. Quick = (current assets − inventory) ÷ current liabilities. Gross margin = gross profit ÷ revenue. Debt ratio = liabilities ÷ assets.',
+      mis_ar: 'أخطاء شائعة: مقارنة نسب شركات من قطاعات مختلفة، حساب النسب على أرصدة نص السنة، وتفسير نسبة سيولة سالبة (خصوم متداولة بالسالب) كأنها جيدة — لازم تتأكد من طبيعة الأرصدة الأول.',
+      mis_en: 'Common errors: comparing across unrelated industries, computing on mid-year balances, and reading a negative current ratio as good — check the underlying balances first.'
+    }
+  };
+
   var CATS = { dec: ['قرارات التسعير', 'Pricing decisions'], fin: ['تمويل واستثمار', 'Finance'], tax: ['زكاة وضريبة', 'Zakat & tax'], std: ['معايير محاسبية', 'Accounting standards'], an: ['تحليل مالي', 'Analysis'] };
+
+  function expHtml(c) {
+    var e = EXP[c.id]; if (!e) return '';
+    var b = function (t, v) { return '<div style="margin-top:8px"><b style="font-size:12.5px;color:var(--navy)">' + esc2(t) + '</b><div class="hint" style="line-height:1.9">' + v + '</div></div>'; };
+    return '<details style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px"><summary style="cursor:pointer;font-weight:700;font-size:13px">' + L('شرح المعيار', 'Standard explainer') + ' — ' + esc2(L(e.ref_ar, e.ref_en)) + '</summary>' +
+      b(L('الفكرة', 'The idea'), esc2(L(e.idea_ar, e.idea_en))) +
+      b(L('متى يُطبق ومتى لا', 'When it applies and when it does not'), esc2(L(e.scope_ar, e.scope_en))) +
+      b(L('المعالجة والقيد', 'Treatment and entry'), esc2(L(e.how_ar, e.how_en))) +
+      b(L('أخطاء شائعة', 'Common mistakes'), esc2(L(e.mis_ar, e.mis_en))) +
+      '<div class="hint" style="margin-top:8px">' + L('المصدر: ', 'Source: ') + esc2(L(e.ref_ar, e.ref_en)) +
+      (e.url ? ' — <a href="' + e.url + '" target="_blank" rel="noopener" style="word-break:break-all">' + esc2(e.url) + '</a>' : '') + '</div></details>';
+  }
 
   function fieldHtml(c) {
     if (!c.fields.length) return '';
@@ -288,6 +414,7 @@
       '<button class="btn sm" onclick="Calc.back()">' + L('‹ رجوع', '‹ Back') + '</button></div>' +
       '<div class="card"><div class="hint" style="margin-bottom:8px">' + esc2(L(c.d_ar, c.d_en)) + '</div>' + fieldHtml(c) +
       (c.prefill ? '<button class="btn sm" style="margin-top:8px" onclick="Calc.prefill(\'' + c.id + '\')">' + L('املأ من بيانات سند', 'Fill from Sanad data') + '</button>' : '') +
+      expHtml(c) +
       '<button class="btn" style="margin-top:10px" onclick="Calc.run(\'' + c.id + '\')">' + L('احسب', 'Calculate') + '</button>' +
       '</div><div id="calcOut"></div>';
     return h;
