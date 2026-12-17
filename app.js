@@ -1122,15 +1122,25 @@ function saveInv() {
   if (d.paid < 0) d.paid = 0;
   var o = JSON.parse(JSON.stringify(d)); delete o.edit;
   var i = D.invoices.findIndex(function (x) { return x.id == d.id; });
+  var prev = i >= 0 ? D.invoices[i] : null;
   if (i >= 0) D.invoices[i] = o; else D.invoices.push(o);
-  if (window.Roles) Roles.log(Roles.T('actions').save, o.no + ' — ' + o.date);
+  if (window.Roles) {
+    if (prev) {
+      var before = tot(prev), after = T0;
+      var diff = '';
+      if (Math.abs(before.total - after.total) > 0.004) diff = ' · ' + (lang === 'ar' ? 'الإجمالي' : 'total') + ': ' + f(before.total) + ' → ' + f(after.total);
+      Roles.log(Roles.T('actions').save, o.no + ' — ' + o.date + diff);
+    } else Roles.log(Roles.T('actions').save, o.no + ' — ' + o.date);
+  }
   save(); draft = null; render();
 }
 async function delInv() {
   if (!confirm(t('confirmDel'))) return;
   if (draft.type === 'Q') { D.quotes = D.quotes.filter(function (i) { return i.id != draft.id; }); save(); draft = null; quoteList(); return; }
+  var gone = D.invoices.filter(function (i) { return i.id == draft.id; })[0];
   D.invoices = D.invoices.filter(function (i) { return i.id != draft.id; });
   D.payments = D.payments.filter(function (p) { return p.invId != draft.id; });
+  if (window.Roles && gone) Roles.log(lang === 'ar' ? 'حذف' : 'Delete', (gone.no || '') + ' — ' + f(tot(gone).total));
   save(); draft = null; render();
 }
 
