@@ -592,6 +592,7 @@ function stockCalc() {
   });
   var events = [];
   D.invoices.forEach(function (i) {
+    if (!pendOK(i)) return;
     (i.items || []).forEach(function (it, idx) {
       if (!it.pid || !valid[it.pid]) return;
       events.push({ date: i.date, ts: i.ts || '', ord: i.type === 'P' ? 1 : 2, type: i.type, pid: it.pid, wh: it.wh || i.wh || DEF, q: n(n(it.q) * n(it.f || 1)), p: n(n(it.p) / n(it.f || 1)), invId: i.id, idx: idx });
@@ -736,6 +737,18 @@ function render() {
   if (v) v();
   if (!window.__recRan) { window.__recRan = 1; setTimeout(function () { try { runRecurring(false); } catch (e) {} }, 400); }
   var bn = bannerHTML();
+  if (MODE === 'account' && MYROLE === 'owner') {
+    var pend = pendingItems();
+    if (pend.length) {
+      bn = (bn || '') + '<div class="card" style="border-color:#f0d79a;background:#fffdf7;margin-bottom:8px">' +
+        '<b>' + (lang === 'ar' ? 'عمليات بانتظار اعتمادك' : 'Waiting for your approval') + ' (' + pend.length + ')</b>' +
+        pend.slice(0, 6).map(function (x) {
+          return '<div class="row between" style="border-top:1px solid #f3e7c9;padding:6px 0"><span style="font-size:13px">' + esc(x.label) + ' <span class="hint">' + esc(x.date) + (x.who ? ' · ' + esc(x.who) : '') + '</span></span>' +
+            '<span class="row"><button class="btn sm" onclick="approveItem(\'' + x.kind + '\',\'' + x.id + '\',true)">' + (lang === 'ar' ? 'اعتماد' : 'Approve') + '</button>' +
+            '<button class="btn d sm" onclick="approveItem(\'' + x.kind + '\',\'' + x.id + '\',false)">' + (lang === 'ar' ? 'رفض' : 'Reject') + '</button></span></div>';
+        }).join('') + '</div>';
+    }
+  }
   if (MODE === 'account' && subState().code === 'expired') {
     bn = (bn || '') + '<div class="card" style="border-color:#f0d79a;background:#fffdf7;margin-bottom:8px"><div class="row between"><div><b>' + (lang === 'ar' ? 'الفترة التجريبية خلصت — الحساب في وضع قراءة' : 'Trial ended — read-only') + '</b>' +
       '<div class="hint">' + (lang === 'ar' ? 'بياناتك كلها موجودة ومتاحة. للكتابة تاني فعّل الاشتراك.' : 'All your data is here. Subscribe to write again.') + '</div></div>' +
@@ -750,15 +763,33 @@ function head(title, extra) {
 }
 
 /* ---------- home ---------- */
+async function approveItem(kind, id, ok) {
+  if (MYROLE !== 'owner') return toast(lang === 'ar' ? 'الاعتماد للمالك بس' : 'Owner only');
+  var list = kind === 'inv' ? D.invoices : D.expenses;
+  var it = list.filter(function (x) { return x.id === id; })[0];
+  if (!it) return;
+  it.st = ok ? 'approved' : 'rejected';
+  if (window.Roles) Roles.log(ok ? (lang === 'ar' ? 'اعتماد' : 'Approve') : (lang === 'ar' ? 'رفض' : 'Reject'), (it.no || it.cat || '') + ' — ' + f(kind === 'inv' ? tot(it).total : n(it.amt)));
+  save(); render();
+}
+function pendOK(x) { return x && x.st !== 'pending' && x.st !== 'rejected'; }
+function pendingItems() {
+  var out = [];
+  (D.invoices || []).forEach(function (i) { if (i.st === 'pending') out.push({ kind: 'inv', id: i.id, label: (i.no || '') + ' — ' + f(tot(i).total), date: i.date, who: i.by || '' }); });
+  (D.expenses || []).forEach(function (e) { if (e.st === 'pending') out.push({ kind: 'exp', id: e.id, label: (e.cat || '') + ' ' + f(n(e.amt)), date: e.date, who: e.by || '' }); });
+  return out;
+}
 function sums(from, to) {
   var s = { sub: 0, vat: 0 }, p = { sub: 0, vat: 0 }, es = 0, ev = 0;
   D.invoices.forEach(function (i) {
     if (i.date < from || i.date > to) return;
+    if (!pendOK(i)) return;
     var T = tot(i), o = i.type === 'S' ? s : p;
     o.sub += T.sub; o.vat += T.vat;
   });
   D.expenses.forEach(function (e) {
     if (e.date < from || e.date > to) return;
+    if (!pendOK(e)) return;
     es += n(e.amt); if (e.vat) ev += n(e.amt) * vatR();
   });
   return { s: s, p: p, es: n(es), ev: n(ev), net: n(s.sub - p.sub - es) };
@@ -1121,6 +1152,7 @@ function saveInv() {
   if (d.paid > T0.total) d.paid = T0.total;
   if (d.paid < 0) d.paid = 0;
   var o = JSON.parse(JSON.stringify(d)); delete o.edit;
+  if (D.co && D.co.approvals && MYROLE !== 'owner') { o.st = 'pending'; o.by = MYNAME || MYEMAIL; }
   var i = D.invoices.findIndex(function (x) { return x.id == d.id; });
   var prev = i >= 0 ? D.invoices[i] : null;
   if (i >= 0) D.invoices[i] = o; else D.invoices.push(o);
@@ -1629,7 +1661,9 @@ async function expAttAdd(inp) {
 function addExp() {
   if (window.Roles && !Roles.guard('write')) return;
   var a = n($('#ea').value); if (!a) return alert(t('needItems'));
-  D.expenses.push({ id: uid(), date: $('#ed').value, cat: $('#ec').value, desc: $('#ex').value, amt: a, vat: $('#ev').checked, branch: ($('#ebr') ? $('#ebr').value : (D.co.branch || '')), cc: ($('#ecc') ? $('#ecc').value : ''), files: expFiles.slice() });
+  var exNew = { id: uid(), date: $('#ed').value, cat: $('#ec').value, desc: $('#ex').value, amt: a, vat: $('#ev').checked, branch: ($('#ebr') ? $('#ebr').value : (D.co.branch || '')), cc: ($('#ecc') ? $('#ecc').value : ''), files: expFiles.slice() };
+  if (D.co && D.co.approvals && MYROLE !== 'owner') { exNew.st = 'pending'; exNew.by = MYNAME || MYEMAIL; }
+  D.expenses.push(exNew);
   expFiles = [];
   if (window.Roles) Roles.log(Roles.T('actions').save, $('#ec').value + ' ' + a);
   save(); expView();
@@ -1713,6 +1747,13 @@ function exportReport() {
 }
 
 /* ---------- settings ---------- */
+async function toggleApprovals(on) {
+  if (MYROLE !== 'owner') return toast(lang === 'ar' ? 'الإعداد ده للمالك بس' : 'Owner only');
+  D.co.approvals = !!on;
+  if (window.Roles) Roles.log(lang === 'ar' ? 'إعدادات' : 'Settings', (lang === 'ar' ? 'اعتماد العمليات: ' : 'Approvals: ') + (on ? 'ON' : 'OFF'));
+  save();
+  toast(lang === 'ar' ? (on ? 'اعتماد العمليات اتفعّل' : 'اعتماد العمليات اتقفل') : (on ? 'Approvals on' : 'Approvals off'));
+}
 function setView() {
   var c = D.co;
   $('#app').innerHTML = head(t('settings')) +
@@ -1722,6 +1763,8 @@ function setView() {
     '<div class="grid"><div><label>' + t('coCr') + '</label><input id="cc" value="' + esc(c.cr || '') + '"></div>' +
     '<div><label>' + t('coPhone') + '</label><input id="cp" value="' + esc(c.phone || '') + '" inputmode="tel"></div></div>' +
     '<label>' + t('coAddr') + '</label><input id="ca" value="' + esc(c.addr || '') + '">' +
+    (MYROLE === 'owner' ? '<label style="margin-top:10px"><input type="checkbox" id="appr"' + (c.approvals ? ' checked' : '') + ' onchange="toggleApprovals(this.checked)"> ' +
+      (lang === 'ar' ? 'اعتماد العمليات — فواتير ومصروفات الموظفين تستنى موافقتك قبل ما تتحسب في التقارير' : 'Approvals — staff invoices and expenses wait for your approval') + '</label>' : '') +
     '<div class="grid"><div><label>' + t('currency') + '</label><input id="cu" value="' + esc(c.cur || 'SAR') + '"></div>' +
     '<div><label>' + t('defaultVat') + ' %</label><input id="cr" type="number" step="any" value="' + n((c.vatRate || VATD) * 100) + '"></div></div>' +
     '<label>' + t('cashOpen') + '</label><input id="ck" type="number" step="any" inputmode="decimal" value="' + n(c.cashOpen) + '">' +
