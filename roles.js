@@ -26,7 +26,7 @@
     { id: 'clients', ar: 'العملاء', en: 'Customers', tabs: ['cl'] },
     { id: 'suppliers', ar: 'الموردين', en: 'Suppliers', tabs: ['su'] },
     { id: 'expenses', ar: 'المصروفات', en: 'Expenses', tabs: ['exp'] },
-    { id: 'reports', ar: 'التقارير', en: 'Reports', tabs: ['rep', 'acc', 'pay'] },
+    { id: 'reports', ar: 'التقارير', en: 'Reports', tabs: ['rep', 'acc', 'pay', 'calc'] },
     { id: 'settings', ar: 'الإعدادات', en: 'Settings', tabs: ['set', 'team', 'sub', 'account'] }
   ];
   var OPS = [['v', 'يشوف', 'View'], ['a', 'يضيف', 'Add'], ['e', 'يعدل', 'Edit'], ['d', 'يحذف', 'Delete']];
