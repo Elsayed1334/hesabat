@@ -286,6 +286,12 @@
         '&response_type=id_token&scope=openid%20email%20profile&nonce=' + nc + '&prompt=select_account';
     },
     async reset(email) { await idt('accounts:sendOobCode', { requestType: 'PASSWORD_RESET', email: email }); },
+    checkVer: function () { return checkVer(); },
+    async resend() {
+      var t = await token(true);
+      await idt('accounts:sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: t });
+      return true;
+    },
     /* ---------- دخول الموظف باسم مستخدم (بدون إيميل) ---------- */
     staffKey: function (u) {
       return String(u || '').toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9._-]/g, '');

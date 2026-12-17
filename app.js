@@ -81,6 +81,7 @@ var I = {
     localBanner: 'بياناتك محفوظة على الجهاز ده بس — مش على حساب.', createToSave: 'أنشئ حساب للحفظ', migrateTo: 'انقل بياناتي لحسابي',
     acctHint: 'حساب واحد يخلي بيانات شركتك على كل أجهزتك. من غير حساب، البرنامج بيشتغل عادي بس البيانات مش مضمونة.',
     welcome: 'أهلًا بيك في سند', signedInAs: 'مسجّل بـ', verifyNote: 'الإيميل مش مفعّل — الحفظ شغال عادي، التفعيل بيحمي حسابك.',
+    verifyTitle: 'إيميلك مش مفعّل.', verifyBody: 'بعتنالك رابط تفعيل وقت التسجيل. لو مش واصلك اضغط إعادة الإرسال.', verifySend: 'أرسل الرابط تاني',
     passMin: 'كلمة السر ٦ حروف على الأقل', needEmail: 'اكتب الإيميل', syncing: 'بيزامن…', synced: 'اتزامن ✓', syncErr: 'المزامنة فشلت — جرب تاني',
     sub: 'الاشتراك', subStatus: 'حالة الاشتراك', trial: 'تجربة مجانية', active: 'مشترك', expired: 'منتهي', legacy: 'حساب قديم — مفتوح',
     daysLeft: 'يوم متبقي', endsOn: 'ينتهي في', startedOn: 'بدأ في', redeem: 'كود التفعيل', redeemBtn: 'تفعيل الكود', redeemOk: 'اتفعّل ✓ — اتضاف للاشتراك',
@@ -171,6 +172,7 @@ var I = {
     localBanner: 'Your data is on this device only — not on an account.', createToSave: 'Create an account', migrateTo: 'Move my data to my account',
     acctHint: 'One account keeps your company data on all your devices. Without one the app still works, but nothing is guaranteed to be kept.',
     welcome: 'Welcome to Sanad', signedInAs: 'Signed in as', verifyNote: 'Email not verified — saving works normally; verifying protects your account.',
+    verifyTitle: 'Your email is not verified.', verifyBody: 'We sent you a verification link at signup. If it did not arrive, resend it.', verifySend: 'Resend link',
     passMin: 'Password must be 6+ characters', needEmail: 'Enter your email', syncing: 'Syncing…', synced: 'Synced ✓', syncErr: 'Sync failed — try again',
     sub: 'Subscription', subStatus: 'Subscription status', trial: 'Free trial', active: 'Subscribed', expired: 'Expired', legacy: 'Legacy account — full access',
     daysLeft: 'days left', endsOn: 'Ends', startedOn: 'Started', redeem: 'Activation code', redeemBtn: 'Activate', redeemOk: 'Activated ✓ — added to your subscription',
@@ -251,6 +253,7 @@ function demoSeed() {
 function save() {
   D.lang = lang;
   if (MODE === 'account' && readOnly()) { toast(t('saveBlocked')); return; }
+  if (MODE === 'account' && unverifiedBlocked()) { toast(lang === 'ar' ? 'أكّد إيميلك الأول عشان تقدر تحفظ — من الشريط فوق' : 'Verify your email first to save — use the banner above'); return; }
   if (MODE === 'account') {
     try { localStorage.setItem(cacheKey(USER.uid), JSON.stringify(D)); } catch (e) {}
     try { localStorage.setItem(dirtyKey(USER.uid), '1'); } catch (e) {}   /* لغاية ما المزامنة تنجح */
@@ -509,6 +512,7 @@ async function startSession(u) {
     setLangUI(); if (deepLinks()) return; render(); return;
   }
   MODE = 'account';
+  try { if (window.SanadAuth && SanadAuth.checkVer) SanadAuth.checkVer().then(function (v) { if (v && USER && !USER.verified) { USER.verified = true; try { render(); } catch (e) {} } }); } catch (e) {}
   await resolveTenant(u);
   var remote = null;
   try { remote = await (SanadAuth.pullAll || SanadAuth.pull).call(SanadAuth); } catch (e) { remote = null; }
@@ -4670,10 +4674,32 @@ function chartTable() {
 }
 
 /* ---------- الحساب ---------- */
+function unverAt() {
+  try {
+    var k = 'sanad_unver_at_' + ((USER && USER.uid) || '');
+    var v = localStorage.getItem(k);
+    if (!v) { localStorage.setItem(k, String(Date.now())); return Date.now(); }
+    return Number(v) || Date.now();
+  } catch (e) { return Date.now(); }
+}
+function unverifiedBlocked() {
+  if (MODE !== 'account' || !USER || USER.verified !== false) return false;
+  if (IS_OWNER) return false;
+  return (Date.now() - unverAt()) > 14 * 86400000;
+}
+async function resendVerify() {
+  try {
+    await SanadAuth.resend();
+    toast(lang === 'ar' ? 'بعتنالك رابط التوثيق على إيميلك' : 'Verification link sent to your email');
+  } catch (e) {
+    toast(lang === 'ar' ? 'مش قادر أبعت الرابط دلوقتي — جرّب تاني' : 'Could not send the link — try again');
+  }
+}
 function bannerHTML() {
   if (readOnly()) return '<div class="alert" style="cursor:pointer" onclick="go(\'sub\')"><b>' + t('readOnlyTitle') + '</b><br>' + t('readOnlyBody') + '</div>';
   if (MODE === 'guest-demo') return '<div class="alert warn" style="cursor:default">' + t('demoBanner') + ' <button class="btn sm" onclick="go(\'account\')">' + t('createToSave') + '</button></div>';
   if (MODE === 'guest-local') return '<div class="alert warn" style="cursor:default">' + t('localBanner') + ' <button class="btn sm" onclick="go(\'account\')">' + t('migrateTo') + '</button></div>';
+  if (MODE === 'account' && USER && USER.verified === false) return '<div class="alert warn" style="cursor:default"><b>' + t('verifyTitle') + '</b> ' + t('verifyBody') + ' <button class="btn sm" onclick="resendVerify()">' + t('verifySend') + '</button></div>';
   if (MODE === 'account' && LASTSYNC === 'err') return '<div class="alert" style="cursor:default">' + t('syncErr') + '</div>';
   return '';
 }
@@ -4700,6 +4726,7 @@ async function trialSignup() {
   var b = document.getElementById('au_trial'); if (b) { b.disabled = true; b.textContent = t('syncing'); }
   try {
     await SanadAuth.signUp(mail.trim(), pw);
+    try { localStorage.setItem('sanad_unver_at_' + ((SanadAuth.user || {}).uid || ''), String(Date.now())); } catch (e) {}
     var u = SanadAuth.user;
     if (u) {
       var inv0 = null;
