@@ -3108,7 +3108,9 @@ function teamView() {
     '<div class="hint">' + (lang === 'ar' ? 'دورك: ' : 'Your role: ') + '<b>' + esc(roleLabel(MYROLE)) + '</b> · ' + esc(MYEMAIL) + '</div></div>' +
     '<span class="badge ok">' + (lang === 'ar' ? 'معزولة' : 'Isolated') + '</span></div></div>' +
     (canManage ? '<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap">' +
-      '<div class="grid"><div><label>' + (lang === 'ar' ? 'اسم المستخدم' : 'Username') + '</label><input id="muser" dir="ltr" placeholder="ahmed" style="margin:0"></div>' +
+      '<div class="grid"><div><label>' + (lang === 'ar' ? 'اسم المستخدم' : 'Username') + '</label><input id="muser" dir="ltr" placeholder="Sayed Ismail" style="margin:0" oninput="staffPreview()">' +
+      '<div id="muser_err" class="hint" style="color:#b00020;display:none;margin-top:4px"></div>' +
+      '<div id="muser_ok" class="hint" style="margin-top:4px"></div></div>' +
       '<div><label>' + (lang === 'ar' ? 'كلمة السر' : 'Password') + '</label><div class="row" style="margin:0"><input id="mpw" dir="ltr" value="' + staffPwGen() + '" style="flex:1;margin:0">' +
       '<button class="btn s sm" type="button" onclick="document.getElementById(\'mpw\').value=staffPwGen()">' + (lang === 'ar' ? 'اقتراح' : 'Suggest') + '</button></div></div></div>' +
       '<div class="row" style="margin-top:6px"><select id="mrole" style="width:auto">' + roleOptions('accountant') + '</select>' +
@@ -3170,29 +3172,46 @@ function staffPwGen() {
   for (var i = 0; i < 8; i++) s += c[Math.floor(Math.random() * c.length)];
   return s;
 }
+function staffErr(msg) {
+  var e = document.getElementById('muser_err'), ok = document.getElementById('muser_ok');
+  if (e) { e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none'; }
+  if (ok && msg) ok.textContent = '';
+}
+function staffPreview() {
+  var raw = (document.getElementById('muser') || {}).value || '';
+  var disp = SanadAuth.staffDisplay(raw), key = SanadAuth.staffKey(raw), ok = document.getElementById('muser_ok');
+  staffErr('');
+  if (!key) { if (ok) ok.textContent = ''; return; }
+  if (/[^a-z0-9._\- ]/i.test(disp)) { staffErr(lang === 'ar' ? 'استخدم حروف إنجليزي وأرقام ومسافة بس' : 'Use English letters, digits and spaces only'); return; }
+  if (ok) ok.textContent = (lang === 'ar' ? 'هيدخل باسم: ' : 'Signs in as: ') + disp + '  (' + key + ')';
+}
 async function staffAdd() {
   if (window.Roles && !Roles.guard('write')) return;
   if (MYROLE !== 'owner') return toast(lang === 'ar' ? 'الإضافة لصاحب الحساب بس' : 'Only the owner can add staff');
-  var un = (document.getElementById('muser').value || '').trim().toLowerCase();
+  var raw = (document.getElementById('muser').value || '');
+  var disp = SanadAuth.staffDisplay(raw), un = SanadAuth.staffKey(raw);
   var pw = (document.getElementById('mpw').value || '').trim();
   var rl = document.getElementById('mrole').value;
-  if (!/^[a-z0-9._-]{3,20}$/.test(un)) return toast(lang === 'ar' ? 'اسم المستخدم ٣ حروف على الأقل (حروف إنجليزي وأرقام)' : 'Username: 3+ letters/numbers');
-  if (pw.length < 6) return toast(lang === 'ar' ? 'كلمة السر ٦ حروف على الأقل' : 'Password: 6+ chars');
+  if (/[^a-z0-9._\- ]/i.test(disp)) return staffErr(lang === 'ar' ? 'استخدم حروف إنجليزي وأرقام ومسافة بس' : 'Use English letters, digits and spaces only');
+  if (un.length < 3 || un.length > 24) return staffErr(lang === 'ar' ? 'اسم المستخدم ٣ حروف على الأقل' : 'Username: at least 3 characters');
+  if (pw.length < 6) return staffErr(lang === 'ar' ? 'كلمة السر ٦ حروف على الأقل' : 'Password: 6+ characters');
+  staffErr('');
   try {
     var r = await SanadAuth.createStaff(un, pw);
     var em = String(r.email).toLowerCase();
     await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + encodeURIComponent(em), { fields: {
-      role: { stringValue: rl }, email: { stringValue: em }, username: { stringValue: un },
+      role: { stringValue: rl }, email: { stringValue: em }, username: { stringValue: disp }, staffKey: { stringValue: un },
       uid: { stringValue: r.uid }, active: { booleanValue: true }, addedAt: { stringValue: nowISO() } } });
     try { await SanadAuth.fs('PATCH', 'sanad_invites/' + encodeURIComponent(em), { fields: {
       company: { stringValue: CID }, role: { stringValue: rl }, by: { stringValue: MYEMAIL || '' } } }); } catch (e) {}
-    toast(lang === 'ar' ? 'اتضاف الموظف — اديله اسم المستخدم وكلمة السر' : 'Staff added');
+    toast(lang === 'ar' ? 'اتضاف الموظف — اسم المستخدم: ' + disp : 'Staff added: ' + disp);
     document.getElementById('muser').value = '';
+    var okEl = document.getElementById('muser_ok'); if (okEl) okEl.textContent = '';
     document.getElementById('mpw').value = staffPwGen();
     MEMBUSY = false; memberLoad();
   } catch (e) {
     var m = String(e.message || '');
-    toast(/EMAIL_EXISTS/.test(m) ? (lang === 'ar' ? 'اسم المستخدم محجوز، جرّب غيره' : 'Username taken')
+    staffErr(/EMAIL_EXISTS/.test(m) ? (lang === 'ar' ? 'الاسم ده محجوز — جرّب اسم تاني' : 'That username is taken')
       : (lang === 'ar' ? 'مش قادر أضيف: ' : 'Failed: ') + m);
   }
 }
@@ -3213,7 +3232,7 @@ async function staffToggle(id, on) {
   } catch (e) { toast('ERR ' + e.message); }
 }
 async function staffSignIn() {
-  var un = (document.getElementById('su_user').value || '').trim().toLowerCase();
+  var un = SanadAuth.staffKey((document.getElementById('su_user') || {}).value || '');
   var pw = (document.getElementById('su_pw').value || '').trim();
   if (!un || !pw) return toast(lang === 'ar' ? 'اكتب اسم المستخدم وكلمة السر' : 'Enter username and password');
   try { await SanadAuth.signInStaff(un, pw); }
@@ -3235,6 +3254,16 @@ async function memberLoad() {
       } catch (e) { pr = null; }
       return { id: d.name.split('/').pop(), name: g('name'), email: g('email') || d.name.split('/').pop(), role: g('role') || 'viewer', active: g('active') !== false, perms: pr };
     });
+    /* صف المالك القديم (مفتاحه uid) بيتشال لما يبقى فيه صف بنفس الإيميل — عشان مايظهرش مرتين */
+    try {
+      var byMail = {};
+      MEMCACHE.forEach(function (m) { var e2 = String(m.email || '').toLowerCase(); if (e2.indexOf('@') > 0) byMail[e2] = 1; });
+      var dup = MEMCACHE.filter(function (m) { return m.id === CID && byMail[String(m.email || '').toLowerCase()]; });
+      if (MYROLE === 'owner' && dup.length) {
+        dup.forEach(function (d) { SanadAuth.fs('DELETE', 'sanad/' + CID + '/members/' + encodeURIComponent(d.id)).catch(function () {}); });
+        MEMCACHE = MEMCACHE.filter(function (m) { return m.id !== CID; });
+      }
+    } catch (e) {}
     if (MYROLE === 'owner') {
       MEMCACHE.forEach(function (m) {
         var em = String(m.email || '').toLowerCase();
@@ -3250,7 +3279,7 @@ async function memberLoad() {
     }
     box.innerHTML = '<div class="card" style="padding:0"><div class="mlist">' + MEMCACHE.map(function (m) {
       var isStaff = String(m.email).indexOf('@staff.sanad.local') > 0;
-      var shown = isStaff ? String(m.email).split('@')[0] : m.email;
+      var shown = isStaff ? (m.username || String(m.email).split('@')[0]) : m.email;
       return '<div class="mrow"><div class="mrow-main"><b>' + esc(m.name || shown) + '</b><div class="hint">' + esc(shown) + (isStaff ? (m.active ? '' : ' · ' + (lang === 'ar' ? 'موقوف' : 'disabled')) : '') + '</div></div>' +
         '<span class="badge ' + (m.role === 'owner' ? 'mid' : (m.active ? 'ok' : 'no')) + '">' + esc(roleLabel(m.role)) + '</span>' +
         (MYROLE === 'owner' && m.role !== 'owner' ? '<button class="btn s sm" onclick="permEditor(\'' + esc(m.id).replace(/'/g, "\\'") + '\')">' + (lang === 'ar' ? 'الصلاحيات' : 'Permissions') + '</button>' : '') +

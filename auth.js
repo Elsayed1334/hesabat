@@ -269,9 +269,14 @@
     },
     async reset(email) { await idt('accounts:sendOobCode', { requestType: 'PASSWORD_RESET', email: email }); },
     /* ---------- دخول الموظف باسم مستخدم (بدون إيميل) ---------- */
+    staffKey: function (u) {
+      return String(u || '').toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9._-]/g, '');
+    },
+    staffDisplay: function (u) {
+      return String(u || '').trim().replace(/\s+/g, ' ');
+    },
     staffEmail: function (u) {
-      var n = String(u || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
-      return n + '@staff.sanad.local';
+      return g.SanadAuth.staffKey(u) + '@staff.sanad.local';
     },
     async createStaff(username, pw) {
       var j = await idt('accounts:signUp', { email: g.SanadAuth.staffEmail(username), password: pw, returnSecureToken: true });
