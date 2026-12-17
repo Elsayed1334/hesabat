@@ -895,6 +895,169 @@ function coCopy() {
 
 /* ---------- لوحة عملاء الأدمن (مالك المنصة بس) ---------- */
 var CU = [];
+
+/* ---------- الدفع اليدوي: بيانات التحويل + طلبات الاشتراك ---------- */
+var PAYD = null, REQS = [];
+function payFmt() {
+  var d = PAYD || {};
+  return {
+    bank: d.bank || '', holder: d.holder || '', iban: d.iban || '', stc: d.stc || '', wa: waNum(d.wa || '')
+  };
+}
+async function payLoad() {
+  if (PAYD) return PAYD;
+  try { var j = await SanadAuth.fs('GET', 'sanad_pay/global'); if (j && j.fields) {
+    var g = function (k) { return (j.fields[k] && j.fields[k].stringValue) || ''; };
+    PAYD = { bank: g('bank'), holder: g('holder'), iban: g('iban'), stc: g('stc'), wa: g('wa') };
+  } } catch (e) {}
+  return PAYD;
+}
+function payReady(d) { return !!(d && (d.bank || d.iban || d.stc)); }
+function payInfo(planId) {
+  var box = $('#paybox'); if (!box) return;
+  var p = (window.Sub ? Sub.PLANS : []).filter(function (x) { return x.id === planId; })[0];
+  var amount = p ? (p.priceF || p.price) : '';
+  box.innerHTML = '<div class="card"><div class="hint">…</div></div>';
+  payLoad().then(function (d0) {
+    var d = payFmt();
+    if (!payReady(d)) {
+      var phone = supportWa();
+      box.innerHTML = '<div class="card"><h3>' + t('payTitle') + '</h3><div class="hint">' + t('payBody') + '</div>' +
+        (phone ? '<a class="btn wa" style="margin-top:8px;display:inline-flex" target="_blank" rel="noopener" href="https://wa.me/' + phone + '?text=' + encodeURIComponent(t('askCode')) + '">' + t('askCode') + '</a>' : '') + '</div>';
+      return;
+    }
+    box.innerHTML = '<div class="card"><h3>' + (lang === 'ar' ? 'بيانات التحويل' : 'Transfer details') + '</h3>' +
+      (amount ? '<div class="row between" style="margin-bottom:6px"><span class="hint">' + (lang === 'ar' ? 'المبلغ' : 'Amount') + '</span><b style="font-size:18px">' + amount + ' ' + t('sar') + '</b></div>' : '') +
+      (d.bank ? '<div class="hint">' + (lang === 'ar' ? 'البنك: ' : 'Bank: ') + '<b>' + esc(d.bank) + '</b></div>' : '') +
+      (d.holder ? '<div class="hint">' + (lang === 'ar' ? 'اسم صاحب الحساب: ' : 'Account holder: ') + '<b>' + esc(d.holder) + '</b></div>' : '') +
+      (d.iban ? '<div class="hint">' + (lang === 'ar' ? 'الآيبان: ' : 'IBAN: ') + '<b dir="ltr">' + esc(d.iban) + '</b></div>' : '') +
+      (d.stc ? '<div class="hint">STC Pay: <b dir="ltr">' + esc(d.stc) + '</b></div>' : '') +
+      '<div class="row" style="margin-top:10px"><button class="btn" onclick="paySent(\'' + esc(planId) + '\',' + (amount || 0) + ')">' + (lang === 'ar' ? 'أرسلت التحويل' : 'I sent the transfer') + '</button></div>' +
+      (d.wa ? '<a class="btn wa" style="margin-top:8px;display:inline-flex" target="_blank" rel="noopener" href="https://wa.me/' + d.wa + '">' + (lang === 'ar' ? 'تواصل واتساب' : 'WhatsApp us') + '</a>' : '') +
+      '</div>';
+  });
+}
+function reqNo() {
+  var s = '';
+  for (var i = 0; i < 4; i++) s += String(Math.floor(Math.random() * 10));
+  return 'REQ-' + s;
+}
+async function paySent(planId, amount) {
+  var id = reqNo();
+  var fields = {
+    company: { stringValue: CID }, name: { stringValue: (D.co && D.co.name) || '' },
+    email: { stringValue: (USER && USER.email) || '' }, plan: { stringValue: planId },
+    amount: { integerValue: String(Math.round(+amount || 0)) }, at: { stringValue: new Date().toISOString() },
+    status: { stringValue: 'pending' }
+  };
+  try {
+    for (var i = 0; i < 5; i++) {
+      try { await SanadAuth.fsMask('sanad_reqs/' + id, fields); break; }
+      catch (e) { if (i === 4) throw e; id = reqNo(); }
+    }
+  } catch (e) { return toast('ERR ' + e.message); }
+  var phone = payFmt().wa || supportWa();
+  var msg = (lang === 'ar' ? 'مرحبًا، حوّلت مبلغ الاشتراك. رقم الطلب: ' : 'Hi, I sent the subscription transfer. Request: ') + id;
+  var box = $('#paybox');
+  if (box) box.innerHTML = '<div class="card" style="border-color:#cdeced;background:#f7fdfd">' +
+    '<h3 style="margin:0 0 4px">' + (lang === 'ar' ? 'وصلنا طلبك' : 'Request received') + '</h3>' +
+    '<div class="hint">' + (lang === 'ar' ? 'رقم الطلب' : 'Request number') + ': <b dir="ltr">' + id + '</b></div>' +
+    '<div class="hint">' + (lang === 'ar' ? 'هنراجع التحويل ونفعّل حسابك — التفعيل المتوقع خلال ساعتين في وقت العمل.' : 'We will review the transfer and activate your account — expected within 2 hours in business time.') + '</div>' +
+    '<div class="warnbox" style="margin-top:8px">' + (lang === 'ar' ? 'لو ما اتفعّلش خلال ٢٤ ساعة من التحويل، المبلغ يرجع كامل.' : 'If it is not activated within 24 hours of the transfer, you get a full refund.') + '</div>' +
+    '<a class="btn wa" style="margin-top:8px;display:inline-flex" target="_blank" rel="noopener" href="https://wa.me/' + phone + '?text=' + encodeURIComponent(msg) + '">' + (lang === 'ar' ? 'كلّمنا على واتساب' : 'Message us on WhatsApp') + '</a></div>';
+  toast(lang === 'ar' ? 'اتسجل طلبك ' + id : 'Request ' + id + ' saved');
+}
+function cuPayForm() {
+  var d = PAYD || {};
+  return '<div style="border-top:1px solid #eef2f6;margin-top:10px;padding-top:10px"><b>' + (lang === 'ar' ? 'بيانات الدفع (بتظهر للعميل في صفحة الاشتراك)' : 'Payment details (shown to customers)') + '</b>' +
+    '<div class="grid"><div><label>' + (lang === 'ar' ? 'البنك' : 'Bank') + '</label><input id="py_bank" value="' + esc(d.bank || '') + '"></div>' +
+    '<div><label>' + (lang === 'ar' ? 'اسم صاحب الحساب' : 'Account holder') + '</label><input id="py_holder" value="' + esc(d.holder || '') + '"></div></div>' +
+    '<div class="grid"><div><label>' + (lang === 'ar' ? 'الآيبان' : 'IBAN') + '</label><input id="py_iban" dir="ltr" value="' + esc(d.iban || '') + '"></div>' +
+    '<div><label>STC Pay</label><input id="py_stc" dir="ltr" inputmode="tel" value="' + esc(d.stc || '') + '"></div></div>' +
+    '<label>' + (lang === 'ar' ? 'رقم واتساب للتواصل' : 'WhatsApp number') + '</label><input id="py_wa" dir="ltr" inputmode="tel" value="' + esc(d.wa || '') + '">' +
+    '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="paySave()">' + (lang === 'ar' ? 'حفظ بيانات الدفع' : 'Save payment details') + '</button></div></div>';
+}
+async function paySave() {
+  if (!IS_OWNER) return;
+  var v = {
+    bank: (($('#py_bank') || {}).value || '').trim(), holder: (($('#py_holder') || {}).value || '').trim(),
+    iban: (($('#py_iban') || {}).value || '').trim().toUpperCase(), stc: (($('#py_stc') || {}).value || '').trim(),
+    wa: (($('#py_wa') || {}).value || '').trim()
+  };
+  try {
+    await SanadAuth.fsMask('sanad_pay/global', {
+      bank: { stringValue: v.bank }, holder: { stringValue: v.holder }, iban: { stringValue: v.iban },
+      stc: { stringValue: v.stc }, wa: { stringValue: v.wa }
+    });
+    PAYD = v;
+    toast(lang === 'ar' ? 'اتحفظت بيانات الدفع' : 'Payment details saved');
+    setView();
+  } catch (e) { toast('ERR ' + e.message); }
+}
+async function reqLoad() {
+  var box = document.getElementById('req_list'); if (!box || !IS_OWNER) return;
+  box.innerHTML = '<div class="hint">…</div>';
+  try {
+    var j = await SanadAuth.fs('GET', 'sanad_reqs?pageSize=100');
+    var docs = (j && j.documents) || [];
+    REQS = docs.map(function (d) {
+      var f = d.fields || {}, g = function (k) { return f[k] ? (f[k].stringValue !== undefined ? f[k].stringValue : (f[k].integerValue !== undefined ? f[k].integerValue : '')) : ''; };
+      return { id: d.name.split('/').pop(), company: g('company'), name: g('name'), email: g('email'), plan: g('plan'), amount: g('amount'), at: g('at'), status: g('status'), activatedAt: g('activatedAt') };
+    }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+    if (!REQS.length) { box.innerHTML = '<div class="hint">' + (lang === 'ar' ? 'مفيش طلبات اشتراك.' : 'No subscription requests.') + '</div>'; return; }
+    box.innerHTML = REQS.map(function (x) {
+      var st = x.status === 'active' ? (lang === 'ar' ? 'مفعّل' : 'activated') : (x.status === 'rejected' ? (lang === 'ar' ? 'مرفوض' : 'rejected') : (lang === 'ar' ? 'بانتظار' : 'pending'));
+      var cls = x.status === 'active' ? 'ok' : (x.status === 'rejected' ? 'no' : '');
+      return '<div style="border-top:1px solid #eef2f6;padding:8px 0">' +
+        '<div class="row between"><b dir="ltr">' + esc(x.id) + '</b><span class="badge ' + cls + '">' + st + '</span></div>' +
+        '<div class="hint">' + esc(x.name || '') + ' · ' + esc(x.email || '') + ' · ' + esc(x.plan || '') + ' · ' + esc(String(x.amount || '')) + ' ' + t('sar') + ' · ' + esc(String(x.at || '').slice(0, 16).replace('T', ' ')) + '</div>' +
+        (x.activatedAt ? '<div class="hint">' + (lang === 'ar' ? 'اتفعّل: ' : 'activated: ') + esc(String(x.activatedAt).slice(0, 16).replace('T', ' ')) + '</div>' : '') +
+        (x.status === 'pending' ? '<div class="row" style="gap:6px;margin-top:6px"><button class="btn g sm" onclick="reqConfirm(\'' + x.id + '\')">' + (lang === 'ar' ? 'تأكيد وتفعيل' : 'Confirm and activate') + '</button>' +
+          '<button class="btn d sm" onclick="reqReject(\'' + x.id + '\')">' + (lang === 'ar' ? 'رفض' : 'Reject') + '</button></div>' : '') +
+        '</div>';
+    }).join('');
+  } catch (e) { box.innerHTML = '<div class="hint">' + (lang === 'ar' ? 'مش قادر أقرا الطلبات — محتاجة قواعد sanad_reqs.' : 'Cannot read requests.') + '</div>'; }
+}
+async function reqConfirm(id) {
+  if (!IS_OWNER) return;
+  var x = REQS.filter(function (r) { return r.id === id; })[0]; if (!x) return;
+  try {
+    var code = await Sub.createCode(x.plan || 'month', 'request:' + id, '');
+    var days = 30;
+    try { var pl = Sub.PLANS.filter(function (p) { return p.id === (x.plan || 'month'); })[0]; days = pl ? pl.days : 30; } catch (e) {}
+    var base = today();
+    try { var d = await SanadAuth.fs('GET', 'sanad_lic/' + x.company); var e = d && d.fields && d.fields.end && d.fields.end.stringValue; if (e && e > base) base = e; } catch (e) {}
+    var end = days ? Sub.addDays(base, days) : '';
+    await SanadAuth.fsMask('sanad_lic/' + x.company, {
+      status: Sub.fsVal('paid'), plan: Sub.fsVal(x.plan || 'month'), start: Sub.fsVal(today()),
+      end: Sub.fsVal(end), updated: Sub.fsVal(new Date().toISOString())
+    });
+    try { await SanadAuth.fsMask('sanad_index/' + x.company, { plan: Sub.fsVal(x.plan || 'month'), end: Sub.fsVal(end), updated: Sub.fsVal(today()) }); } catch (e) {}
+    await SanadAuth.fsMask('sanad_reqs/' + id, { status: { stringValue: 'active' }, code: { stringValue: code }, activatedAt: { stringValue: new Date().toISOString() } });
+    try { await SanadAuth.fsMask('sanad_customers/' + x.company, { status: { stringValue: 'paid' }, plan: { stringValue: x.plan || 'month' }, end: { stringValue: end } }); } catch (e) {}
+    if (window.Roles) Roles.log(lang === 'ar' ? 'تفعيل طلب اشتراك' : 'Subscription activated', id + ' · ' + code);
+    toast((lang === 'ar' ? 'اتفعّل ' + id + ' — الكود ' : 'Activated ' + id + ' — code ') + code);
+    reqLoad();
+  } catch (e) { toast('ERR ' + e.message); }
+}
+async function reqReject(id) {
+  if (!IS_OWNER) return;
+  try {
+    await SanadAuth.fsMask('sanad_reqs/' + id, { status: { stringValue: 'rejected' }, activatedAt: { stringValue: new Date().toISOString() } });
+    toast(lang === 'ar' ? 'اترفض' : 'Rejected');
+    reqLoad();
+  } catch (e) { toast('ERR ' + e.message); }
+}
+async function myReq() {
+  try {
+    var j = await SanadAuth.fs('GET', 'sanad_reqs?pageSize=50');
+    return ((j && j.documents) || []).map(function (d) {
+      var f = d.fields || {}, g = function (k) { return (f[k] && f[k].stringValue) || ''; };
+      return { id: d.name.split('/').pop(), status: g('status'), activatedAt: g('activatedAt'), plan: g('plan') };
+    }).filter(function (r) { return r.status === 'active' && r.activatedAt; })[0] || null;
+  } catch (e) { return null; }
+}
+
 function cuGenPw() {
   var s = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', o = '';
   for (var i = 0; i < 10; i++) o += s.charAt(Math.floor(Math.random() * s.length));
@@ -915,7 +1078,11 @@ function cuCardHTML() {
     '<button class="btn s sm" type="button" onclick="cuGen()">' + (lang === 'ar' ? 'اقتراح' : 'Suggest') + '</button></div>' +
     '<div class="row" style="margin-top:8px"><button class="btn" type="button" onclick="cuAdd()">+ ' + (lang === 'ar' ? 'إضافة عميل' : 'Add customer') + '</button>' +
     '<button class="btn s sm" type="button" onclick="cuLoad()">' + (lang === 'ar' ? 'تحديث القايمة' : 'Refresh list') + '</button></div>' +
-    '<div id="cu_list" style="margin-top:10px"><div class="hint">…</div></div></div>';
+    '<div id="cu_list" style="margin-top:10px"><div class="hint">…</div></div>' +
+    cuPayForm() +
+    '<div style="border-top:1px solid #eef2f6;margin-top:12px;padding-top:10px"><div class="row between"><b>' + (lang === 'ar' ? 'طلبات الاشتراك' : 'Subscription requests') + '</b>' +
+    '<button class="btn s sm" onclick="reqLoad()">' + (lang === 'ar' ? 'تحديث' : 'Refresh') + '</button></div>' +
+    '<div id="req_list" style="margin-top:6px"><div class="hint">…</div></div></div></div>';
 }
 async function cuPickCode(uid) {
   for (var i = 0; i < 8; i++) {
@@ -3710,6 +3877,7 @@ function subscriptionView() {
         (st.code === 'none' ? '<span class="pill">' + t('guest') + '</span>' :
           '<span class="pill ok">' + (st.code === 'trial' ? t('trial') : (st.code === 'legacy' ? '✓' : t('active'))) + '</span>')) + '</div>' +
     (st.end ? '<div class="hint" style="margin-top:6px">' + t('startedOn') + ': ' + esc(st.start || '—') + ' · ' + t('endsOn') + ': ' + esc(st.end) + '</div>' : '') +
+    '<div id="actline" class="hint"></div>' +
     (st.code === 'expired' ? '<div class="warnbox" style="margin-top:8px"><b>' + t('readOnlyTitle') + '</b><br>' + t('readOnlyBody') + '</div>' : '') +
     '</div>' + (st.code === 'trial' ? licCountdownHTML() : '');
   var redeem = MODE === 'account'
@@ -3726,11 +3894,15 @@ function subscriptionView() {
     return '<div class="card"><div class="row between"><b>' + esc(lang === 'ar' ? p.ar : p.en) + '</b>' +
       (p.price ? '<span class="amt">' + pr + ' ' + t('sar') + ' <small style="opacity:.7">/ ' + (p.days > 100 ? t('perYear') : t('perMonth')) + '</small></span>' : '<span class="pill">' + (lang === 'ar' ? 'مجاني' : 'Free') + '</span>') + '</div>' + foundingNote +
       '<ul class="hint" style="margin:8px 0 0;padding-inline-start:18px">' + f.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
-      (p.id !== 'free' ? '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="payInfo()">' + t('payBtn') + '</button></div>' : '') + '</div>';
+      (p.id !== 'free' ? '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="payInfo(\'' + p.id + '\')">' + t('payBtn') + '</button></div>' : '') + '</div>';
   }).join('');
   if (window.Sub && window.__stats === undefined) {
     Sub.getStats().then(function (st) { window.__stats = st || {}; if (tab === 'sub') subscriptionView(); });
   }
+  if (MODE === 'account') myReq().then(function (r) {
+    var el = document.getElementById('actline');
+    if (el && r) el.innerHTML = (lang === 'ar' ? 'آخر تفعيل: ' : 'Last activation: ') + esc(String(r.activatedAt).slice(0, 16).replace('T', ' '));
+  });
   $('#app').innerHTML = head(t('sub')) + statusCard + redeem +
     '<h3>' + t('plans') + '</h3>' + cards +
     '<div id="paybox"></div>' +
