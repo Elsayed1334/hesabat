@@ -322,7 +322,9 @@ function licDays() {
   var t0 = new Date(); t0.setHours(0, 0, 0, 0);
   return Math.round((new Date(LIC.end + 'T00:00:00').getTime() - t0.getTime()) / 86400000);
 }
-var CID = null, MYROLE = 'owner', MYEMAIL = '', NOTMEMBER = false;
+var CID = null, MYROLE = 'owner', MYEMAIL = '', NOTMEMBER = false, MYNAME = '';
+function isStaffEmail(e) { return String(e || '').toLowerCase().indexOf('@staff.sanad.local') > 0; }
+function shownId(e) { return isStaffEmail(e) ? (MYNAME || String(e).split('@')[0]) : String(e || ''); }
 function fsStr(d, k) { return (d && d.fields && d.fields[k] && d.fields[k].stringValue) || ''; }
 async function resolveTenant(u) {
   CID = u.uid; MYROLE = 'owner'; MYEMAIL = (u.email || '').toLowerCase(); NOTMEMBER = false;
@@ -370,6 +372,7 @@ async function resolveTenant(u) {
       } else if (md.fields.perms.stringValue) { try { pj = JSON.parse(md.fields.perms.stringValue); } catch (e) { pj = null; } }
     }
     if (window.Roles && Roles.setPerms) { Roles.setPerms(pj); window.PERM_GRID_ON = MYROLE !== 'owner'; }
+    if (md && md.fields && md.fields.username && md.fields.username.stringValue) MYNAME = md.fields.username.stringValue;
   } catch (e) {}
   return CID;
 }
@@ -2851,8 +2854,9 @@ async function trialSignup() {
 function accountView() {
   if (USER) {
     $('#app').innerHTML = head(t('account')) +
-      '<div class="card"><div class="hint">' + t('signedInAs') + '</div><div style="font-weight:700;direction:ltr;text-align:start;margin:4px 0 8px">' + esc(USER.email) + '</div>' +
-      (USER.verified ? '<span class="pill ok">✓ ' + t('email') + '</span>' : '<div class="warnbox">' + t('verifyNote') + '</div>') +
+      '<div class="card"><div class="hint">' + t('signedInAs') + '</div><div style="font-weight:700;direction:ltr;text-align:start;margin:4px 0 8px">' + esc(shownId(USER.email)) + '</div>' +
+      (isStaffEmail(USER.email) ? '<span class="pill ok">' + (lang === 'ar' ? 'موظف' : 'Staff') + '</span>' :
+        (USER.verified ? '<span class="pill ok">✓ ' + t('email') + '</span>' : '<div class="warnbox">' + t('verifyNote') + '</div>')) +
       '<div class="row" style="margin-top:10px"><button class="btn s sm" onclick="doSync()">' + t('syncNow') + '</button>' +
       '<button class="btn d sm" onclick="doSignOut()">' + t('signOut') + '</button></div>' +
       '<div class="hint" style="margin-top:8px">' + t('savedOnAccount') + '</div></div>' +
