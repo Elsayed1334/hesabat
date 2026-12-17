@@ -1295,8 +1295,8 @@ function sums(from, to) {
   D.invoices.forEach(function (i) {
     if (i.date < from || i.date > to) return;
     if (!pendOK(i)) return;
-    var T = tot(i), o = i.type === 'S' ? s : p;
-    o.sub += T.sub; o.vat += T.vat;
+    var T = tot(i), o = i.type === 'S' ? s : p, X = fxOf(i);
+    o.sub += n(T.sub * X); o.vat += n(T.vat * X);
   });
   D.expenses.forEach(function (e) {
     if (e.date < from || e.date > to) return;
@@ -1308,7 +1308,7 @@ function sums(from, to) {
 function home() {
   var m = sums(monthStart(), today()), sm = stockMap();
   var rec = 0, pay = 0;
-  D.invoices.forEach(function (i) { var r = remOf(i); if (i.type === 'S') rec += r; else pay += r; });
+  D.invoices.forEach(function (i) { var r = n(remOf(i) * fxOf(i)); if (i.type === 'S') rec += r; else pay += r; });
   var invVal = 0; Object.keys(sm).forEach(function (k) { invVal += sm[k].val; });
   var low = lowStock(), due = openInvoices();
   var alerts = '';
@@ -1322,14 +1322,14 @@ function home() {
   }
   if (window.Docs) { try { var dcA = Docs.alertHtml(); if (dcA) alerts += dcA; } catch (e) {} }
   if (window.Rent) { try { var rnA = Rent.alertHtml(); if (rnA) alerts += rnA; } catch (e) {} }
-  if (due.length) alerts += '<div class="alert" onclick="payView()"><b>' + t('dueInv') + '</b>: ' + ': <b>' + due.length + '</b> — ' + f(due.reduce(function (a, i) { return a + remOf(i); }, 0)) + ' ' + cur() + '</div>';
+  if (due.length) alerts += '<div class="alert" onclick="payView()"><b>' + t('dueInv') + '</b>: ' + ': <b>' + due.length + '</b> — ' + f(due.reduce(function (a, i) { return a + n(remOf(i) * fxOf(i)); }, 0)) + ' ' + baseCur() + (hasForeignOpen() ? ' · ' + (lang === 'ar' ? 'يشمل عملات أجنبية محوّلة بسعر كل فاتورة' : 'includes foreign currency converted at each invoice rate') : '') + '</div>';
   $('#app').innerHTML = '<div class="dash">' +
     '<div class="span2"><h2 style="margin:0 0 8px">' + t('month') + '</h2><div class="grid3">' +
     '<div class="card stat"><span>' + t('salesL') + '</span><b class="pos">' + f(m.s.sub) + '</b></div>' +
     '<div class="card stat"><span>' + t('purchL') + '</span><b>' + f(m.p.sub) + '</b></div>' +
     '<div class="card stat"><span>' + t('expL') + '</span><b>' + f(m.es) + '</b></div>' +
     '<div class="card stat"><span>' + t('profit') + '</span><b class="' + (m.net >= 0 ? 'pos' : 'neg') + '">' + f(m.net) + '</b></div>' +
-    '<div class="card stat"><span>' + t('recv') + '</span><b>' + f(rec) + '</b></div>' +
+    '<div class="card stat"><span>' + t('recv') + (hasForeignOpen() ? ' · ' + (lang === 'ar' ? 'بالريال' : 'in base') : '') + '</span><b>' + f(rec) + '</b></div>' +
     '<div class="card stat"><span>' + t('pay') + '</span><b>' + f(pay) + '</b></div>' +
     '<div class="card stat"><span>' + t('vatdue') + '</span><b>' + f(m.s.vat - m.p.vat - m.ev) + '</b></div>' +
     '<div class="card stat"><span>' + t('stockVal') + '</span><b>' + f(invVal) + '</b></div></div></div>' +
@@ -2900,6 +2900,9 @@ function cashAcc(method) {
   return '1010';
 }
 function isCredit(method) { return /آجل|اجل|credit|on account/i.test(String(method || '')); }
+function hasForeignOpen() {
+  return (D.invoices || []).some(function (i) { return fxOf(i) !== 1 && remOf(i) > 0.004; });
+}
 function baseCur() { return (D.co && D.co.cur) || 'SAR'; }
 function fxOf(i) {
   var c = i && i.cur;
