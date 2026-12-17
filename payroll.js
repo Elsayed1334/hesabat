@@ -141,7 +141,7 @@
   var PU = { t: 'runs', open: null, form: null };
 
   function subTabs() {
-    var list = [['runs', tt('runs')], ['emp', tt('employees')], ['adv', tt('advances')], ['set', tt('pset')]];
+    var list = [['runs', tt('runs')], ['emp', tt('employees')], ['adv', tt('advances')], ['eos', (lang === 'ar' ? 'نهاية الخدمة' : 'End of service')], ['set', tt('pset')]];
     /* شبكة ٢×٢ ثابتة: مفيش wrap ولا تراكب مع الكارت اللي تحتها */
     return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px">' + list.map(function (x) {
       return '<button class="chip ' + (PU.t === x[0] ? 'on' : '') + '" style="justify-content:center;width:100%" onclick="Payroll.tab(\'' + x[0] + '\')">' + esc(x[1]) + '</button>';
@@ -156,6 +156,7 @@
     else if (PU.open) body = runDetail();
     else if (PU.t === 'emp') body = empList();
     else if (PU.t === 'adv') body = advList();
+    else if (PU.t === 'eos') body = eosView();
     else if (PU.t === 'set') body = setForm();
     else body = runList();
     ap.innerHTML = head(tt('pay'), '') + subTabs() + body;
@@ -259,6 +260,52 @@
       '<div class="hint">' + tt('empNote') + '</div>' +
       '<div class="row" style="margin-top:10px"><button class="btn" onclick="Payroll.saveEmp()">' + tt('save') + '</button>' +
       '<button class="btn s" onclick="Payroll.cancel()">' + tt('cancel') + '</button></div></div>';
+  }
+
+
+  /* ---------- مكافأة نهاية الخدمة (نظام العمل السعودي) ---------- */
+  function eosYears(e, to) {
+    var s = e.joinDate || e.start || '';
+    if (!s) return 0;
+    var d1 = new Date(s), d2 = to ? new Date(to) : new Date();
+    var m = (d2.getFullYear() - d1.getFullYear()) * 12 + (d2.getMonth() - d1.getMonth());
+    if (d2.getDate() < d1.getDate()) m -= 1;
+    return Math.max(0, m) / 12;
+  }
+  function eosWage(e) { return n(n(e.basic) + n(e.housing) + n(e.transport) + n(e.other)); }
+  function eosCalc(e, kind, to) {
+    var y = eosYears(e, to), w = eosWage(e);
+    var full = y <= 5 ? n(y * 0.5 * w) : n(5 * 0.5 * w + (y - 5) * w);
+    var factor = 1;
+    if (kind === 'resign') factor = y < 2 ? 0 : (y <= 5 ? 1 / 3 : (y <= 10 ? 2 / 3 : 1));
+    return { years: y, wage: w, full: full, factor: factor, amount: n(full * factor), kind: kind || 'term' };
+  }
+  function eosView() {
+    var emps = (D.employees || []).filter(function (e) { return e.active !== false; });
+    var rows = emps.map(function (e) {
+      var t = eosCalc(e, 'term'), r = eosCalc(e, 'resign');
+      return '<div class="mrow"><div class="mrow-main"><b>' + esc(e.name) + '</b>' +
+        '<div class="hint">' + (lang === 'ar' ? 'الخدمة: ' : 'Service: ') + t.years.toFixed(2) + (lang === 'ar' ? ' سنة · آخر أجر: ' : ' yrs · wage: ') + f(t.wage) + '</div>' +
+        '<div class="hint">' + (lang === 'ar' ? 'استغناء عن خدمات: ' : 'Termination: ') + '<b>' + f(t.amount) + '</b> · ' + (lang === 'ar' ? 'استقالة: ' : 'Resignation: ') + '<b>' + f(r.amount) + '</b></div></div></div>';
+    }).join('');
+    return '<div class="card"><h3>' + (lang === 'ar' ? 'مكافأة نهاية الخدمة' : 'End of service') + '</h3>' +
+      '<div class="hint">' + (lang === 'ar'
+        ? 'حسب نظام العمل: نصف شهر لكل سنة من أول ٥ سنين، وشهر لكل سنة بعدها، على آخر أجر شامل. الاستقالة: لا شيء أقل من سنتين، ثلث المكافأة من ٢ لـ٥، ثلثان من ٥ لـ١٠، كاملة بعد ١٠ سنين.'
+        : 'Per Saudi labour law: half a month per year for the first 5 years, one month per year after, on the last full wage. Resignation: none under 2 years, one third 2-5, two thirds 5-10, full after 10.') + '</div>' +
+      (rows || '<div class="empty">' + (lang === 'ar' ? 'مفيش موظفين' : 'No employees') + '</div>') +
+      '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="Payroll.printEos()">' + (lang === 'ar' ? 'طباعة' : 'Print') + '</button></div></div>';
+  }
+  function printEos() {
+    var emps = (D.employees || []).filter(function (e) { return e.active !== false; });
+    var rows = emps.map(function (e) {
+      var t = eosCalc(e, 'term'), r = eosCalc(e, 'resign');
+      return '<tr><td>' + esc(e.name) + '</td><td>' + esc(e.joinDate || '') + '</td><td>' + t.years.toFixed(2) + '</td><td>' + f(t.wage) + '</td><td>' + f(t.amount) + '</td><td>' + f(r.amount) + '</td></tr>';
+    }).join('');
+    var pa = document.getElementById('printArea'); if (!pa) return;
+    pa.innerHTML = '<div class="doc" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"><h2>' + esc((D.co && D.co.name) || '') + ' — ' + (lang === 'ar' ? 'مكافأة نهاية الخدمة' : 'End of service') + '</h2>' +
+      '<table><tr><th>' + (lang === 'ar' ? 'الموظف' : 'Employee') + '</th><th>' + (lang === 'ar' ? 'تاريخ الالتحاق' : 'Joined') + '</th><th>' + (lang === 'ar' ? 'سنوات الخدمة' : 'Years') + '</th><th>' + (lang === 'ar' ? 'آخر أجر' : 'Wage') + '</th><th>' + (lang === 'ar' ? 'استغناء' : 'Termination') + '</th><th>' + (lang === 'ar' ? 'استقالة' : 'Resignation') + '</th></tr>' + rows + '</table>' +
+      '<div class="small" style="margin-top:10px">' + (lang === 'ar' ? 'طُبع من سند — ' : 'Printed from Sanad — ') + today() + '</div></div>';
+    window.print();
   }
 
   function advList() {
@@ -453,7 +500,7 @@
     newRun: newRun, openRun: openRun, closeRun: closeRun, editLine: editLine, postRun: postRun, payRun: payRun, delRun: delRun,
     editEmp: editEmp, saveEmp: saveEmp, delEmp: delEmp, cancel: cancel,
     newAdv: newAdv, saveAdv: saveAdv, delAdv: delAdv, saveSet: saveSet,
-    printRun: printRun, slips: slips, bankFile: bankFile,
+    printRun: printRun, slips: slips, bankFile: bankFile, printEos: printEos,
     outstanding: advOutstanding
   };
 })();
