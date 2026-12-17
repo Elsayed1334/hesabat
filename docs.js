@@ -112,14 +112,17 @@
       '</div>';
   }
 
+  var saving = false;
   async function save() {
+    if (saving) return;
     if (window.Roles && !Roles.guard('write')) return;
+    saving = true;
     var v = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
     var rec = {
       type: v('dc_type') || 'cr', no: v('dc_no'), issuer: v('dc_issuer'),
       issue: v('dc_issue'), expiry: v('dc_expiry')
     };
-    if (!rec.no && !rec.expiry) return alert(L('أدخل رقم المستند أو تاريخ الانتهاء على الأقل', 'Enter at least a document number or expiry date'));
+    if (!rec.no && !rec.expiry) { saving = false; return alert(L('أدخل رقم المستند أو تاريخ الانتهاء على الأقل', 'Enter at least a document number or expiry date')); }
     var inp = document.getElementById('dc_file');
     var f = inp && inp.files && inp.files[0];
     var btn = document.querySelector('#app .btn');
@@ -136,6 +139,7 @@
       if (btn) btn.disabled = false;
       var m2 = document.getElementById('dc_filemsg');
       if (m2) m2.textContent = String(e.message || e);
+      saving = false;
       return;
     }
     var arr = list();
@@ -150,6 +154,7 @@
     save();
     if (window.Roles) Roles.log(L('مستند', 'Document'), typeName(rec.type) + ' ' + (rec.no || ''));
     editing = null;
+    saving = false;
     view();
     if (typeof toast === 'function') toast(L('اتحفظ المستند', 'Document saved'));
   }
