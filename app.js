@@ -3250,7 +3250,15 @@ function teamView() {
       '<details style="margin-top:8px"><summary class="hint">' + (lang === 'ar' ? 'إضافة عضو بالإيميل (اختياري)' : 'Add a member by email (optional)') + '</summary>' +
       '<input id="mmail" type="email" placeholder="' + (lang === 'ar' ? 'إيميل الموظف' : 'Member email') + '" style="margin-top:6px">' +
       '<div class="row" style="margin-top:6px"><button class="btn s" onclick="memberAdd()">+ ' + (lang === 'ar' ? 'إضافة بالإيميل' : 'Add by email') + '</button></div></details></div>' : '') +
-    '<div id="memlist">' + '<div class="card"><div class="hint">…</div></div>' + '</div>';
+    '<div id="memlist">' + '<div class="card"><div class="hint">…</div></div>' + '</div>' +
+    '<div class="card"><h3 style="margin-top:0">' + (lang === 'ar' ? 'سجل العمليات' : 'Activity log') + '</h3>' +
+      ((D.log || []).length ? '<div class="hint">' + (lang === 'ar' ? 'آخر ' + Math.min(60, D.log.length) + ' عملية — مين عملها وإمتى' : 'Last operations') + '</div>' +
+        (D.log || []).slice(0, 60).map(function (x) {
+          return '<div class="row between" style="border-top:1px solid #eef2f7;padding:5px 0;font-size:12.5px">' +
+            '<span><b>' + esc(x.u || '—') + '</b> <span class="hint">' + esc(roleLabel(x.r) || x.r || '') + '</span> · ' + esc(x.a || '') + (x.ref ? ' — ' + esc(x.ref) : '') + '</span>' +
+            '<span class="hint" dir="ltr" style="white-space:nowrap">' + esc((x.ts || '').slice(5, 16)) + '</span></div>';
+        }).join('')
+      : '<div class="empty">' + (lang === 'ar' ? 'مفيش عمليات مسجلة بعد' : 'No activity yet') + '</div>') + '</div>';
   memberLoad();
 }
 function permEditor(id) {
