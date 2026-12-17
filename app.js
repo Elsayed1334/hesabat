@@ -388,6 +388,10 @@ async function ensureOwnerMember(u) {
 async function startSession(u) {
   USER = u;
   if (!u) {
+    try {
+      if (window.Roles) { Roles.setServerRole('owner'); if (Roles.setPerms) Roles.setPerms(null); }
+      window.PERM_GRID_ON = false;
+    } catch (e) {}
     var legacy = readJSON(LEGACY);
     if (legacy && (legacy.invoices || legacy.clients)) { D = normalize(legacy); MODE = 'guest-local'; lang = D.lang || lang; }
     else { D = demoSeed(); MODE = 'guest-demo'; }
@@ -2907,7 +2911,13 @@ async function doSync() {
 async function doSignOut() {
   if (!(await uiConfirm(t('signOut') + '؟'))) return;
   SanadAuth.signOut();
-  USER = null; MODE = 'guest-demo'; D = demoSeed(); go('home');
+  USER = null; MODE = 'guest-demo'; D = demoSeed();
+  try {
+    if (window.Roles) { Roles.setServerRole('owner'); if (Roles.setPerms) Roles.setPerms(null); }
+    window.PERM_GRID_ON = false;
+    sessionStorage.removeItem('sanad-cur');
+  } catch (e) {}
+  go('home');
 }
 
 

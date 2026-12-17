@@ -51,6 +51,7 @@
     return (m[sec] || '').indexOf(op) >= 0;
   }
   function allowTab(tab) {
+    if (tab === 'account') return true;   /* شاشة الحساب مفتوحة للكل — منها الخروج */
     if (CUR.role === 'owner') return true;
     return allow(secOfTab(tab), 'v');
   }
@@ -101,6 +102,7 @@
     return true;
   }
   function canTab(tab) {
+    if (tab === 'account') return true;
     if (typeof window !== 'undefined' && window.PERM_GRID_ON && CUR.role !== 'owner') return allowTab(tab);
     var t = P().tabs;
     return t === '*' || t.indexOf(tab) >= 0;
