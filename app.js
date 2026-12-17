@@ -3216,6 +3216,7 @@ async function doSignOut() {
 
 /* ---------- الاشتراك ---------- */
 function subState() {
+  if (!D) return { code: 'none', left: null, plan: '' };
   if (IS_OWNER) return { code: 'owner', plan: 'owner' };
   if (LIC) {
     var left = licDays();
