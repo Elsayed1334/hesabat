@@ -299,8 +299,11 @@ async function loadLic() {
       MUSTCHG = (MYROLE === 'owner' && !!(cu.fields.mustChange && cu.fields.mustChange.booleanValue));
       if (MYROLE === 'owner' && D && D.co) {
         var ch = false;
-        if (cn && !D.co.name) { D.co.name = cn; ch = true; }
-        if (cc && !D.co.code) { D.co.code = cc; ch = true; }
+        if (cn && !D.co.cuNameApplied) { D.co.name = cn; D.co.cuNameApplied = true; ch = true; }
+        if (cc && coCodeOk(cc) && !D.co.cuCodeApplied) {
+          if (D.co.code && D.co.code !== cc && coCodeOk(D.co.code)) { try { await SanadAuth.fs('DELETE', 'sanad_company_codes/' + D.co.code); } catch (e) {} }
+          D.co.code = cc; D.co.cuCodeApplied = true; ch = true;
+        }
         if (ch) { try { save(); } catch (e) {} }
       }
       if (MYROLE === 'owner') {
@@ -314,10 +317,10 @@ async function loadLic() {
         } catch (e) {}
         if (cv('lastLogin') !== todayS || cv('items') !== itemsN || cv('staffCount') !== staffN) {
           try {
-            await SanadAuth.fs('PATCH', 'sanad_customers/' + licId, { fields: {
+            await SanadAuth.fsMask('sanad_customers/' + licId, {
               lastLogin: { stringValue: todayS },
               items: { integerValue: String(itemsN) },
-              staffCount: { integerValue: String(staffN) } } });
+              staffCount: { integerValue: String(staffN) } });
           } catch (e) {}
         }
       }
@@ -510,7 +513,7 @@ async function mustChgSave() {
   if (a !== b) return toast(lang === 'ar' ? 'كلمتين السر مش زي بعض' : 'Passwords do not match');
   try {
     await SanadAuth.changeOwnPassword(a);
-    try { await SanadAuth.fs('PATCH', 'sanad_customers/' + (CID || USER.uid), { fields: { mustChange: { booleanValue: false } } }); } catch (e) {}
+    try { await SanadAuth.fsMask('sanad_customers/' + (CID || USER.uid), { mustChange: { booleanValue: false } }); } catch (e) {}
     MUSTCHG = false;
     toast(lang === 'ar' ? 'اتحفظت — أهلاً بيك' : 'Saved — welcome');
     location.reload();

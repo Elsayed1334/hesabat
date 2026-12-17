@@ -254,6 +254,16 @@
     if (!r.ok) throw new Error((j.error && j.error.status) || 'FS');
     return j;
   }
+  async function fsMask(path, fields) {   /* تحديث حقول محددة بس (updateMask) — عشان القواعد تسمح بالتعديل الجزئي */
+    var t = await token();
+    var q = Object.keys(fields).map(function (k) { return 'updateMask.fieldPaths=' + encodeURIComponent(k); }).join('&');
+    var url = 'https://firestore.googleapis.com/v1/projects/' + FB.p + '/databases/(default)/documents/' + path + '?' + q;
+    var r = await fetch(url, { method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: fields }) });
+    if (r.status === 404) return null;
+    var j = await r.json();
+    if (!r.ok) throw new Error((j.error && j.error.status) || 'FS');
+    return j;
+  }
   g.SanadAuth = {
     get user() { return A ? { uid: A.uid, email: A.email, verified: !!A.ver } : null; },
     onChange: function (cb) { subs.push(cb); if (A) cb(this.user); return function () { subs = subs.filter(function (x) { return x !== cb; }); }; },
@@ -341,6 +351,7 @@
     cid: cid,
     setCompany: function (c) { if (A) { A.cid = c || A.uid; persist(); } },
     fs: fs,
+    fsMask: fsMask,
     token: token,
     uid: function () { return A ? A.uid : null; },
     email: function () { return A ? A.email : ''; },
