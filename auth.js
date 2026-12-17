@@ -127,11 +127,19 @@
     } while (page && ++guard < 20);
     return out;
   }
+  function maxDiscOf(obj) {
+    var mx = 0;
+    try {
+      mx = Math.max(0, +(obj && obj.disc) || 0);
+      ((obj && obj.items) || []).forEach(function (x) { mx = Math.max(mx, Math.abs(+(x && x.disc)) || 0); });
+    } catch (e) { mx = 0; }
+    return mx;
+  }
   async function putItem(name, id, obj) {
     var t = await token();
     var r = await fetch(colBase(name) + '/' + encodeURIComponent(id), {
       method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(obj) }, upd: { integerValue: String(Date.now()) } } })
+      body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(obj) }, upd: { integerValue: String(Date.now()) }, disc: { doubleValue: maxDiscOf(obj) } } })
     });
     if (!r.ok) { var j = {}; try { j = await r.json(); } catch (e) {} throw new Error((j.error && j.error.status) || 'FS'); }
   }
