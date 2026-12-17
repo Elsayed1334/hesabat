@@ -989,6 +989,7 @@ function invForm() {
     '</div>') +
 
     '<div class="card">' + sec(t('notes')) + '<textarea rows="2" onchange="draft.note=this.value">' + esc(d.note) + '</textarea></div>' +
+    (d.type === 'P' ? attBox() : '') +
 
     '<div class="card" style="position:sticky;bottom:0;z-index:9;border-top:2px solid #0b2d5a">' +
       '<button class="btn" style="width:100%" onclick="saveInv()">' + t('save') + '</button>' +
@@ -1014,6 +1015,83 @@ function setLine(k, pid) {
     l.d = p.name; l.p = n(draft.type === 'P' ? p.buy : p.sell); l.vat = n(p.vatr == null ? vatR() : p.vatr);
   }
   invForm();
+}
+/* ---------- مرفقات (صورة/PDF) مخزّنة في Firestore بدون Storage ---------- */
+function attId() { return 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function readB64(file) {
+  return new Promise(function (res, rej) {
+    var r = new FileReader();
+    r.onload = function () { res(String(r.result).split(',')[1]); };
+    r.onerror = function () { rej(new Error('read')); };
+    r.readAsDataURL(file);
+  });
+}
+function compressImage(file) {
+  return new Promise(function (res, rej) {
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      var max = 1200, w = img.width, h = img.height;
+      if (w > max || h > max) { var k = Math.min(max / w, max / h); w = Math.round(w * k); h = Math.round(h * k); }
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      var d = c.toDataURL('image/jpeg', 0.65);
+      URL.revokeObjectURL(url);
+      res(d.split(',')[1]);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('img')); };
+    img.src = url;
+  });
+}
+async function attUpload(file, ref) {
+  var isPdf = /pdf/i.test(file.type), isImg = /^image\//i.test(file.type);
+  if (!isPdf && !isImg) throw new Error(lang === 'ar' ? 'النوع مش مدعوم — صورة أو PDF بس' : 'Only images or PDF');
+  var b64;
+  if (isImg) b64 = await compressImage(file);
+  else {
+    if (file.size > 400 * 1024) throw new Error(lang === 'ar' ? 'الـPDF أكبر من ٤٠٠ كيلوبايت — صغّره وحاول تاني' : 'PDF over 400 KB');
+    b64 = await readB64(file);
+  }
+  var bytes = Math.round(b64.length * 0.75);
+  if (bytes > 560 * 1024) throw new Error(lang === 'ar' ? 'الملف كبير بعد الضغط — جرّب صورة أوضح وأصغر' : 'File too large after compression');
+  var id = attId();
+  await SanadAuth.fs('PATCH', 'sanad/' + CID + '/files/' + id, { fields: {
+    data: { stringValue: JSON.stringify({ id: id, name: file.name || ('file-' + id), type: isPdf ? 'application/pdf' : 'image/jpeg', size: bytes, ref: ref || '', ts: nowISO() }) },
+    blob: { stringValue: b64 },
+    upd: { integerValue: String(Date.now()) }
+  } });
+  return id;
+}
+async function attAdd(inp) {
+  var f = inp && inp.files && inp.files[0];
+  if (!f) return;
+  try {
+    var id = await attUpload(f, (draft ? (draft.type + ':' + draft.id) : ''));
+    draft.files = draft.files || []; draft.files.push(id);
+    inp.value = '';
+    invForm();
+  } catch (e) { alert(String(e.message || e)); inp.value = ''; }
+}
+function attRemove(k) { draft.files.splice(k, 1); invForm(); }
+async function attOpen(id) {
+  try {
+    var d = await SanadAuth.fs('GET', 'sanad/' + CID + '/files/' + id);
+    if (!d || !d.fields || !d.fields.blob) return alert(lang === 'ar' ? 'الملف مش موجود' : 'File missing');
+    var meta = {}; try { meta = JSON.parse((d.fields.data || {}).stringValue || '{}'); } catch (e) {}
+    var bin = atob(d.fields.blob.stringValue), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([arr], { type: meta.type || 'application/octet-stream' }));
+    window.open(url, '_blank');
+  } catch (e) { alert(lang === 'ar' ? 'تعذر فتح الملف' : 'Cannot open file'); }
+}
+function attBox() {
+  var ids = (draft && draft.files) || [];
+  return '<div class="card">' + sec(lang === 'ar' ? 'مرفقات (صورة أو PDF)' : 'Attachments') +
+    '<input type="file" accept="image/*,application/pdf" onchange="attAdd(this)" style="font-size:13px">' +
+    '<div class="hint" style="margin-top:6px">' + (lang === 'ar' ? 'الصور بتتصغّر تلقائي · PDF لحد ٤٠٠ كيلوبايت' : 'Images are compressed · PDF up to 400 KB') + '</div>' +
+    (ids.length ? '<div style="margin-top:8px">' + ids.map(function (id, k) {
+      return '<div class="row between" style="border-top:1px solid #eef2f7;padding:6px 0"><a href="#" onclick="attOpen(\'' + id + '\');return false" style="font-size:13px">📎 ' + esc(id) + '</a>' +
+        '<button class="btn d sm" onclick="attRemove(' + k + ')">' + t('del') + '</button></div>';
+    }).join('') + '</div>' : '') + '</div>';
 }
 function saveInv() {
   if (window.Roles && !Roles.guard('write')) return;
