@@ -1,5 +1,5 @@
-const C = 'sanad-v75';
-const F = ['./', 'index.html', 'app.js', 'qr.js', 'auth.js', 'sub.js', 'faq.js', 'faq.json', 'payroll.js', 'calc.js', 'docs.js', 'pricing.html', 'manifest.json',
+const C = 'sanad-v76';
+const F = ['./', 'index.html', 'app.js', 'qr.js', 'auth.js', 'sub.js', 'faq.js', 'faq.json', 'payroll.js', 'calc.js', 'docs.js', 'rent.js', 'pricing.html', 'manifest.json',
   'assets/logo-wordmark.png', 'assets/logo-icon.png', 'assets/favicon-32.png',
   'assets/icon-192.png', 'assets/icon-512.png', 'assets/apple-touch-icon.png'];
 self.addEventListener('install', e => {

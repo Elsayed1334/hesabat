@@ -196,5 +196,27 @@
     } catch (e) { alert(L('تعذر فتح الملف', 'Cannot open the file')); }
   }
 
-  window.Docs = { view: view, form: form, save: save, del: del, open: open, alertHtml: alertHtml, expiring: expiring, daysLeft: daysLeft };
+  async function open2(fileId, label) {
+    try {
+      var d = await SanadAuth.fs('GET', 'sanad/' + CID + '/files/' + fileId);
+      if (!d || !d.fields || !d.fields.blob) return alert(L('الملف مش موجود', 'File missing'));
+      var meta = {}; try { meta = JSON.parse((d.fields.data || {}).stringValue || '{}'); } catch (e) {}
+      var bin = atob(d.fields.blob.stringValue), arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      var isPdf = /pdf/i.test(meta.type || '');
+      var url = URL.createObjectURL(new Blob([arr], { type: meta.type || 'application/octet-stream' }));
+      var ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(8,20,35,.85);z-index:9999;display:flex;flex-direction:column;padding:14px';
+      ov.innerHTML = '<div class="row between" style="margin-bottom:8px"><b style="color:#fff;font-size:13.5px">' + esc2(label || '') + '</b>' +
+        '<span class="row" style="gap:8px"><a class="btn sm" href="' + url + '" download="' + esc2(meta.name || 'file') + '" style="text-decoration:none">' + L('تحميل', 'Download') + '</a>' +
+        '<button class="btn sm d" id="dcClose2">' + L('إغلاق', 'Close') + '</button></span></div>' +
+        (isPdf ? '<iframe src="' + url + '" style="flex:1;border:0;background:#fff;border-radius:10px"></iframe>'
+          : '<img src="' + url + '" style="max-width:100%;max-height:100%;object-fit:contain;margin:auto;border-radius:10px">');
+      document.body.appendChild(ov);
+      ov.addEventListener('click', function (e) { if (e.target === ov) { ov.remove(); URL.revokeObjectURL(url); } });
+      ov.querySelector('#dcClose2').addEventListener('click', function () { ov.remove(); URL.revokeObjectURL(url); });
+    } catch (e) { alert(L('تعذر فتح الملف', 'Cannot open the file')); }
+  }
+
+  window.Docs = { view: view, form: form, save: save, del: del, open: open, open2: open2, alertHtml: alertHtml, expiring: expiring, daysLeft: daysLeft };
 })();

@@ -16,7 +16,7 @@ var D = null, tab = 'home', draft = null, ui = { q: '', pstat: '', pv: null, per
 /* ---------- i18n ---------- */
 var I = {
   ar: {
-    home: 'الرئيسية', sales: 'المبيعات', purch: 'المشتريات', stock: 'المخزون', exp: 'المصروفات', acc: 'المحاسبة', calc: 'رفيق المحاسب', docs: 'مستندات المنشأة',
+    home: 'الرئيسية', sales: 'المبيعات', purch: 'المشتريات', stock: 'المخزون', exp: 'المصروفات', acc: 'المحاسبة', calc: 'رفيق المحاسب', docs: 'مستندات المنشأة', rent: 'الإيجارات',
     cl: 'العملاء', su: 'الموردون', rep: 'التقارير', pay: 'الرواتب', emp: 'الموظفين', set: 'الإعدادات',
     tagline: 'شريكك الذكي في إدارة أعمالك',
     month: 'ملخص الشهر الحالي', salesL: 'المبيعات', purchL: 'المشتريات', expL: 'المصروفات', profit: 'صافي الربح',
@@ -105,7 +105,7 @@ var I = {
     lastMoves: 'آخر الحركات', view: 'عرض', back: 'رجوع', close: 'إغلاق', printRep: 'طباعة التقرير'
   },
   en: {
-    home: 'Home', sales: 'Sales', purch: 'Purchases', stock: 'Inventory', exp: 'Expenses', acc: 'Accounting', calc: 'Accountant tools', docs: 'Documents',
+    home: 'Home', sales: 'Sales', purch: 'Purchases', stock: 'Inventory', exp: 'Expenses', acc: 'Accounting', calc: 'Accountant tools', docs: 'Documents', rent: 'Rent',
     cl: 'Customers', su: 'Suppliers', rep: 'Reports', pay: 'Payroll', emp: 'Employees', set: 'Settings',
     tagline: 'Your smart business partner',
     month: 'This month', salesL: 'Sales', purchL: 'Purchases', expL: 'Expenses', profit: 'Net profit',
@@ -793,11 +793,12 @@ var ICON = {
   rep: '<path d="M4 4v16h16"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="14" width="3" height="4"/>',
   emp: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.6-5 6-5s6 2 6 5"/><path d="M16 11h4"/><path d="M18 9v4"/>',
   pay: '<circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.4 3.1-5.6 7-5.6s7 2.2 7 5.6"/><path d="M17.5 11.5h3"/>',
+  rent: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/>',
   docs: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/>',
   calc: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h4M7 12h2M7 16h2M14 8h3M14 12h3M14 16h3"/>',
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
 };
-var TABS = ['home', 'sales', 'purch', 'stock', 'emp', 'exp', 'cl', 'acc', 'calc', 'docs', 'rep', 'set'];
+var TABS = ['home', 'sales', 'purch', 'stock', 'emp', 'exp', 'cl', 'acc', 'calc', 'docs', 'rent', 'rep', 'set'];
 function nav() {
   var el = $('#nav'); if (!el) return;
   el.innerHTML = TABS.map(function (x) {
@@ -815,7 +816,7 @@ function render() {
     if (!Roles.canTab(tab)) { Roles.deny(); return; }
   }
   // الفترة خلصت؟ مفيش قفل للبيانات — بس شريط تحذير والكتابة مقفولة
-  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, calc: function () { if (window.Calc) Calc.view(); }, docs: function () { if (window.Docs) Docs.view(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: function () { if (IS_OWNER) return companiesView(); adminView(); }, subscribe: subscribeView, rep: repView, set: setView, bank: bankView, po: poList, assets: assetsView, team: function () { teamView(); } }[tab];
+  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, calc: function () { if (window.Calc) Calc.view(); }, docs: function () { if (window.Docs) Docs.view(); }, rent: function () { if (window.Rent) Rent.view(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: function () { if (IS_OWNER) return companiesView(); adminView(); }, subscribe: subscribeView, rep: repView, set: setView, bank: bankView, po: poList, assets: assetsView, team: function () { teamView(); } }[tab];
   if (v) v();
   if (!window.__recRan) { window.__recRan = 1; setTimeout(function () { try { runRecurring(false); } catch (e) {} }, 400); }
   var bn = bannerHTML();
@@ -1281,6 +1282,7 @@ function home() {
     if (exd.length) alerts += '<div class="alert warn" onclick="go(\'pay\')"><b>' + t('pay') + '</b>: ' + exd.length + ' — ' + (lang === 'ar' ? 'أوراق موظفين قربت تنتهي أو منتهية' : 'employee documents expiring or expired') + '</div>';
   }
   if (window.Docs) { try { var dcA = Docs.alertHtml(); if (dcA) alerts += dcA; } catch (e) {} }
+  if (window.Rent) { try { var rnA = Rent.alertHtml(); if (rnA) alerts += rnA; } catch (e) {} }
   if (due.length) alerts += '<div class="alert" onclick="payView()"><b>' + t('dueInv') + '</b>: ' + ': <b>' + due.length + '</b> — ' + f(due.reduce(function (a, i) { return a + remOf(i); }, 0)) + ' ' + cur() + '</div>';
   $('#app').innerHTML = '<div class="dash">' +
     '<div class="span2"><h2 style="margin:0 0 8px">' + t('month') + '</h2><div class="grid3">' +
