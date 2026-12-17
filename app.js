@@ -3276,9 +3276,22 @@ function staffErr(msg) {
   if (e) { e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none'; }
   if (ok && msg) ok.textContent = '';
 }
+function dedupeStaffName(disp, key) {
+  var parts = String(disp || '').split(' ').filter(Boolean), out = [];
+  parts.forEach(function (p) { if (!out.length || out[out.length - 1].toLowerCase() !== p.toLowerCase()) out.push(p); });
+  disp = out.join(' ');
+  var m = String(key || '').match(/^(.{2,24}?)\1$/);
+  if (m) key = m[1];
+  var flat = String(disp || '').toLowerCase().replace(/\s+/g, '');
+  if (flat.length >= 6 && flat.length % 2 === 0 && flat.slice(0, flat.length / 2) === flat.slice(flat.length / 2)) {
+    disp = disp.slice(0, disp.length / 2);
+  }
+  return { disp: disp, key: key };
+}
 function staffPreview() {
   var raw = (document.getElementById('muser') || {}).value || '';
-  var disp = SanadAuth.staffDisplay(raw), key = SanadAuth.staffKey(raw), ok = document.getElementById('muser_ok');
+  var dd = dedupeStaffName(SanadAuth.staffDisplay(raw), SanadAuth.staffKey(raw));
+  var disp = dd.disp, key = dd.key, ok = document.getElementById('muser_ok');
   staffErr('');
   if (!key) { if (ok) ok.textContent = ''; return; }
   if (/[^a-z0-9._\- ]/i.test(disp)) { staffErr(lang === 'ar' ? 'استخدم حروف إنجليزي وأرقام ومسافة بس' : 'Use English letters, digits and spaces only'); return; }
@@ -3288,7 +3301,8 @@ async function staffAdd() {
   if (window.Roles && !Roles.guard('write')) return;
   if (MYROLE !== 'owner') return toast(lang === 'ar' ? 'الإضافة لصاحب الحساب بس' : 'Only the owner can add staff');
   var raw = (document.getElementById('muser').value || '');
-  var disp = SanadAuth.staffDisplay(raw), un = SanadAuth.staffKey(raw);
+  var dd2 = dedupeStaffName(SanadAuth.staffDisplay(raw), SanadAuth.staffKey(raw));
+  var disp = dd2.disp, un = dd2.key;
   var pw = (document.getElementById('mpw').value || '').trim();
   var rl = document.getElementById('mrole').value;
   if (/[^a-z0-9._\- ]/i.test(disp)) return staffErr(lang === 'ar' ? 'استخدم حروف إنجليزي وأرقام ومسافة بس' : 'Use English letters, digits and spaces only');
