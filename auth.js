@@ -303,6 +303,10 @@
     legacyStaffEmail: function (u) {
       return g.SanadAuth.staffKey(u) + '@staff.sanad.local';
     },
+    async createUser(email, pw) {          /* إنشاء حساب عميل من لوحة الأدمن (من غير ما ياخد جلسة الأدمن) */
+      var j = await idt('accounts:signUp', { email: String(email || '').trim().toLowerCase(), password: pw, returnSecureToken: true });
+      return { uid: j.localId, email: String(j.email || '').toLowerCase() };
+    },
     async createStaff(username, pw, company) {
       var j = await idt('accounts:signUp', { email: g.SanadAuth.staffEmail(username, company), password: pw, returnSecureToken: true });
       return { uid: j.localId, email: String(j.email || '').toLowerCase() };

@@ -289,6 +289,38 @@ async function loadLic() {
       LIC = { status: g('status') || 'trial', start: g('start') || '', end: g('end') || '', plan: g('plan') || '' };
     }
   } catch (e) { LIC = null; }
+  /* لوحة عملاء الأدمن: أول دخول ياخد اسم الشركة وكودها، وبنسجّل آخر دخول وعدد الموظفين */
+  try {
+    var cu = await SanadAuth.fs('GET', 'sanad_customers/' + licId);
+    if (cu && cu.fields) {
+      var cv = function (k) { return (cu.fields[k] && cu.fields[k].stringValue !== undefined) ? cu.fields[k].stringValue : ''; };
+      var cn = cv('name'), cc = cv('code');
+      if (MYROLE === 'owner' && D && D.co) {
+        var ch = false;
+        if (cn && !D.co.name) { D.co.name = cn; ch = true; }
+        if (cc && !D.co.code) { D.co.code = cc; ch = true; }
+        if (ch) { try { save(); } catch (e) {} }
+      }
+      if (MYROLE === 'owner') {
+        var todayS = today();
+        var itemsN = (D.invoices || []).length + (D.expenses || []).length + (D.returns || []).length;
+        var staffN = 1;
+        try {
+          var mj = await SanadAuth.fs('GET', 'sanad/' + CID + '/members?pageSize=100');
+          var md = (mj && mj.documents) || [];
+          staffN = md.length || 1;
+        } catch (e) {}
+        if (cv('lastLogin') !== todayS || cv('items') !== itemsN || cv('staffCount') !== staffN) {
+          try {
+            await SanadAuth.fs('PATCH', 'sanad_customers/' + licId, { fields: {
+              lastLogin: { stringValue: todayS },
+              items: { integerValue: String(itemsN) },
+              staffCount: { integerValue: String(staffN) } } });
+          } catch (e) {}
+        }
+      }
+    }
+  } catch (e) {}
 }
 function licLeft() {
   if (!LIC || !LIC.end) return null;
@@ -826,6 +858,163 @@ function coCopy() {
   try { navigator.clipboard.writeText(c); toast(lang === 'ar' ? 'اتنسخ' : 'Copied'); }
   catch (e) { prompt(lang === 'ar' ? 'انسخ الكود' : 'Copy the code', c); }
 }
+
+/* ---------- لوحة عملاء الأدمن (مالك المنصة بس) ---------- */
+var CU = [];
+function cuGenPw() {
+  var s = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', o = '';
+  for (var i = 0; i < 10; i++) o += s.charAt(Math.floor(Math.random() * s.length));
+  return o;
+}
+function cuGen() {
+  var el = document.getElementById('cu_pw');
+  if (el) { el.value = cuGenPw(); el.type = 'text'; }
+}
+function cuCardHTML() {
+  if (!IS_OWNER) return '';
+  return '<div class="card"><h3>' + (lang === 'ar' ? 'العملاء' : 'Customers') + '</h3>' +
+    '<div class="hint">' + (lang === 'ar' ? 'تعمل حساب شركة كامل بإيميل وكلمة سر، وتدير اشتراكه من هنا. البند ده بيظهر لصاحب المنصة بس.' : 'Create a full company account with an email and password, and manage its subscription. Platform owner only.') + '</div>' +
+    '<div class="grid"><div><label>' + (lang === 'ar' ? 'اسم الشركة' : 'Company name') + '</label><input id="cu_name"></div>' +
+    '<div><label>' + (lang === 'ar' ? 'إيميل المالك' : 'Owner email') + '</label><input id="cu_mail" dir="ltr" inputmode="email" autocomplete="off"></div></div>' +
+    '<label>' + (lang === 'ar' ? 'كلمة السر (٦ حروف على الأقل)' : 'Password (6+ characters)') + '</label>' +
+    '<div class="row"><input id="cu_pw" dir="ltr" style="flex:1;margin:0" autocomplete="new-password">' +
+    '<button class="btn s sm" type="button" onclick="cuGen()">' + (lang === 'ar' ? 'اقتراح' : 'Suggest') + '</button></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn" type="button" onclick="cuAdd()">+ ' + (lang === 'ar' ? 'إضافة عميل' : 'Add customer') + '</button>' +
+    '<button class="btn s sm" type="button" onclick="cuLoad()">' + (lang === 'ar' ? 'تحديث القايمة' : 'Refresh list') + '</button></div>' +
+    '<div id="cu_list" style="margin-top:10px"><div class="hint">…</div></div></div>';
+}
+async function cuPickCode(uid) {
+  for (var i = 0; i < 8; i++) {
+    var c = coCodeRand(), d = null;
+    try { d = await SanadAuth.fs('GET', 'sanad_company_codes/' + c); } catch (e) { return c; }
+    if (d) continue;
+    try { await SanadAuth.fs('PATCH', 'sanad_company_codes/' + c, { fields: { company: { stringValue: uid }, at: { stringValue: nowISO() } } }); } catch (e) {}
+    return c;
+  }
+  return coCodeRand();
+}
+async function cuAdd() {
+  if (!IS_OWNER) return;
+  var name = (($('#cu_name') || {}).value || '').trim();
+  var mail = (($('#cu_mail') || {}).value || '').trim().toLowerCase();
+  var pw = (($('#cu_pw') || {}).value || '').trim();
+  if (name.length < 2) return toast(lang === 'ar' ? 'اكتب اسم الشركة' : 'Enter the company name');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return toast(lang === 'ar' ? 'الإيميل مش صح' : 'Invalid email');
+  if (pw.length < 6) return toast(lang === 'ar' ? 'كلمة السر ٦ حروف على الأقل' : 'Password: 6+ characters');
+  try {
+    var r = await SanadAuth.createUser(mail, pw);
+    var uid = r.uid, code = await cuPickCode(uid);
+    var t0 = today(), t1 = Sub.addDays(t0, 14);
+    try {
+      await SanadAuth.fs('PATCH', 'sanad_customers/' + uid, { fields: {
+        name: { stringValue: name }, email: { stringValue: mail }, since: { stringValue: t0 },
+        status: { stringValue: 'trial' }, end: { stringValue: t1 }, code: { stringValue: code },
+        staffCount: { integerValue: 1 }, items: { integerValue: 0 }, lastLogin: { stringValue: '' } } });
+    } catch (e) {}
+    try {
+      await SanadAuth.fs('PATCH', 'sanad_lic/' + uid, { fields: { status: Sub.fsVal('trial'), plan: Sub.fsVal('trial'), start: Sub.fsVal(t0), end: Sub.fsVal(t1), updated: Sub.fsVal(new Date().toISOString()) } });
+    } catch (e) {}
+    try {
+      await SanadAuth.fs('PATCH', 'sanad_index/' + uid, { fields: { name: Sub.fsVal(name), email: Sub.fsVal(mail), plan: Sub.fsVal('trial'), end: Sub.fsVal(t1), members: { integerValue: 1 }, updated: Sub.fsVal(t0) } });
+    } catch (e) {}
+    toast((lang === 'ar' ? 'اتعمل حساب ' + name + ' — كود الشركة ' : 'Created ' + name + ' — company code ') + code);
+    if ($('#cu_name')) $('#cu_name').value = '';
+    if ($('#cu_mail')) $('#cu_mail').value = '';
+    if ($('#cu_pw')) $('#cu_pw').value = cuGenPw();
+    cuLoad();
+  } catch (e) {
+    var m = String(e.message || '');
+    toast(/EMAIL_EXISTS/.test(m) ? (lang === 'ar' ? 'الإيميل ده متسجل قبل كده' : 'That email already has an account') : ('ERR ' + m));
+  }
+}
+async function cuLoad() {
+  var box = document.getElementById('cu_list'); if (!box || !IS_OWNER) return;
+  box.innerHTML = '<div class="hint">…</div>';
+  try {
+    var j = await SanadAuth.fs('GET', 'sanad_customers?pageSize=200');
+    var docs = (j && j.documents) || [];
+    CU = docs.map(function (d) {
+      var f = d.fields || {}, g = function (k) {
+        return f[k] ? (f[k].stringValue !== undefined ? f[k].stringValue : (f[k].integerValue !== undefined ? f[k].integerValue : '')) : '';
+      };
+      return { id: d.name.split('/').pop(), name: g('name'), email: g('email'), since: g('since'), status: g('status'), end: g('end'), code: g('code'), staff: g('staffCount'), items: g('items'), last: g('lastLogin') };
+    });
+    if (!CU.length) { box.innerHTML = '<div class="hint">' + (lang === 'ar' ? 'مفيش عملاء لسه — أضف أول عميل من الفورم فوق.' : 'No customers yet.') + '</div>'; return; }
+    box.innerHTML = CU.map(function (x) {
+      var st = x.status === 'locked' ? (lang === 'ar' ? 'موقوف' : 'suspended')
+        : ((x.status === 'paid' || x.status === 'active') ? (lang === 'ar' ? 'مدفوع' : 'paid') : (lang === 'ar' ? 'تجربة' : 'trial'));
+      return '<div style="border-top:1px solid #eef2f6;padding:9px 0">' +
+        '<div class="row between"><b>' + esc(x.name || x.email) + '</b><span class="badge ' + (x.status === 'locked' ? 'no' : 'ok') + '">' + esc(st) + '</span></div>' +
+        '<div class="hint">' + esc(x.email) + ' · ' + (lang === 'ar' ? 'كود ' : 'code ') + esc(x.code || '—') + ' · ' + (lang === 'ar' ? 'بدأ ' : 'since ') + esc(x.since || '—') + ' · ' + (lang === 'ar' ? 'ينتهي ' : 'ends ') + esc(x.end || '—') + '</div>' +
+        '<div class="hint">' + (lang === 'ar' ? 'موظفين ' : 'staff ') + (x.staff || 1) + ' · ' + (lang === 'ar' ? 'عمليات ' : 'items ') + (x.items || 0) + ' · ' + (lang === 'ar' ? 'آخر دخول ' : 'last login ') + esc(x.last || '—') + '</div>' +
+        '<div class="row" style="gap:6px;margin-top:6px">' +
+        '<button class="btn s sm" onclick="cuExtend(\'' + x.id + '\')">+14</button>' +
+        '<button class="btn g sm" onclick="cuMakeCode(\'' + x.id + '\',\'month\')">' + (lang === 'ar' ? 'كود شهر' : 'Monthly code') + '</button>' +
+        '<button class="btn g sm" onclick="cuMakeCode(\'' + x.id + '\',\'year\')">' + (lang === 'ar' ? 'كود سنة' : 'Yearly code') + '</button>' +
+        '<button class="btn d sm" onclick="cuLock(\'' + x.id + '\',' + (x.status === 'locked' ? 'false' : 'true') + ')">' + (x.status === 'locked' ? (lang === 'ar' ? 'تشغيل' : 'Enable') : (lang === 'ar' ? 'إيقاف' : 'Suspend')) + '</button>' +
+        '<button class="btn d sm" onclick="cuDel(\'' + x.id + '\')">' + (lang === 'ar' ? 'مسح' : 'Delete') + '</button>' +
+        '</div></div>';
+    }).join('');
+  } catch (e) {
+    box.innerHTML = '<div class="hint">' + (lang === 'ar' ? 'مش قادر أقرا العملاء — محتاجة قواعد sanad_customers تتشر.' : 'Cannot read customers — the sanad_customers rules need publishing.') + '</div>';
+  }
+}
+async function cuExtend(uid) {
+  if (!IS_OWNER) return;
+  var base = today();
+  try { var d = await SanadAuth.fs('GET', 'sanad_lic/' + uid); var e = d && d.fields && d.fields.end && d.fields.end.stringValue; if (e && e > base) base = e; } catch (err) {}
+  var end = Sub.addDays(base, 14);
+  try {
+    await SanadAuth.fs('PATCH', 'sanad_lic/' + uid, { fields: { status: Sub.fsVal('trial'), plan: Sub.fsVal('trial'), start: Sub.fsVal(today()), end: Sub.fsVal(end), updated: Sub.fsVal(new Date().toISOString()) } });
+    await SanadAuth.fs('PATCH', 'sanad_customers/' + uid, { fields: { status: { stringValue: 'trial' }, end: { stringValue: end } } });
+    toast((lang === 'ar' ? 'اتمددت التجربة لحد ' : 'Trial extended to ') + end);
+    cuLoad();
+  } catch (e) { toast('ERR ' + e.message); }
+}
+async function cuLock(uid, on) {
+  if (!IS_OWNER) return;
+  var st = on ? 'locked' : 'trial';
+  try {
+    await SanadAuth.fs('PATCH', 'sanad_lic/' + uid, { fields: { status: Sub.fsVal(st), updated: Sub.fsVal(new Date().toISOString()) } });
+    await SanadAuth.fs('PATCH', 'sanad_customers/' + uid, { fields: { status: { stringValue: st } } });
+    toast(on ? (lang === 'ar' ? 'الحساب اتوقف — بيفتح قراءة بس' : 'Account suspended — read-only') : (lang === 'ar' ? 'الحساب اشتغل' : 'Account enabled'));
+    cuLoad();
+  } catch (e) { toast('ERR ' + e.message); }
+}
+async function cuMakeCode(uid, plan) {
+  if (!IS_OWNER) return;
+  try {
+    var code = await Sub.createCode(plan || 'month', 'customer:' + uid, '');
+    var box = document.getElementById('cu_list');
+    if (box) {
+      var old = document.getElementById('cu_code_out'); if (old) old.parentNode.removeChild(old);
+      var div = document.createElement('div');
+      div.id = 'cu_code_out';
+      div.className = 'card';
+      div.style.marginTop = '8px';
+      div.innerHTML = '<div class="hint">' + (lang === 'ar' ? 'كود التفعيل — ابعته للعميل يدخله من الحساب → الاشتراك:' : 'Activation code — send it to the customer (Account → Subscription):') + '</div>' +
+        '<div class="row"><b dir="ltr" style="font-size:16px;flex:1">' + esc(code) + '</b>' +
+        '<button class="btn s sm" onclick="try{navigator.clipboard.writeText(\'' + esc(code) + '\')}catch(e){}">' + (lang === 'ar' ? 'نسخ' : 'Copy') + '</button></div>';
+      box.parentNode.insertBefore(div, box);
+    }
+    toast((lang === 'ar' ? 'الكود: ' : 'Code: ') + code);
+  } catch (e) { toast('ERR ' + e.message); }
+}
+async function cuDel(uid) {
+  if (!IS_OWNER) return;
+  var x = CU.filter(function (c) { return c.id === uid; })[0] || {};
+  if (+(x.items || 0) > 0) return toast(lang === 'ar' ? 'الشركة فيها عمليات — مينفعش تتمسح' : 'Company has records — cannot delete');
+  if (!(await uiConfirm(lang === 'ar' ? 'تمسح شركة ' + (x.name || x.email) + '؟ الحساب الفاضي بس اللي بيتمسح.' : 'Delete ' + (x.name || x.email) + '? Empty accounts only.'))) return;
+  try {
+    await SanadAuth.fs('DELETE', 'sanad_customers/' + uid);
+    try { await SanadAuth.fs('DELETE', 'sanad_lic/' + uid); } catch (e) {}
+    try { await SanadAuth.fs('DELETE', 'sanad_index/' + uid); } catch (e) {}
+    try { await SanadAuth.fs('DELETE', 'sanad_company_codes/' + (x.code || '')); } catch (e) {}
+    toast(lang === 'ar' ? 'اتمسحت' : 'Deleted');
+    cuLoad();
+  } catch (e) { toast('ERR ' + e.message); }
+}
+
 function secT(title) { return '<div style="font-size:12.5px;font-weight:700;color:#5b7186;margin:0 0 6px">' + title + '</div>'; }
 function head(title, extra) {
   return '<div class="row between" style="margin:2px 0 8px"><h2 style="margin:0">' + title + '</h2><div class="row">' + (extra || '') + '</div></div>';
@@ -2108,6 +2297,7 @@ function setView() {
         (D.warehouses.length > 1 ? '<button class="btn d" onclick="delWh(\'' + w.id + '\')">×</button>' : '') + '</div>';
     }).join('') +
     '<div class="row"><button class="btn s sm" onclick="addWh()">' + t('addWh') + '</button></div></div>' +
+    cuCardHTML() +
     (window.Roles && Roles.can('team') ? '<div class="card"><div class="row between"><div><b>' + Roles.T('team') + '</b><div class="hint">' + Roles.T('who') + ': ' + esc(Roles.who()) + '</div></div><button class="btn s sm" onclick="go(\'team\')">' + Roles.T('team') + '</button></div></div>' : '') +
     '<div class="card"><h3>' + t('taxMode') + '</h3>' +
     '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="pinc"' + (D.co.pricesInc ? ' checked' : '') + ' onchange="D.co.pricesInc=this.checked;save();setView()"> ' + t('pricesInc') + '</label>' +
