@@ -1587,17 +1587,40 @@ function expView() {
     ((D.costCenters || []).length ? '<label>' + t('cc') + '</label><select id="ecc">' + ccOptions('') + '</select>' : '') +
     '<label>' + t('expAmt') + '</label><input id="ea" type="number" step="any" inputmode="decimal">' +
     '<label><input type="checkbox" id="ev" checked> ' + t('vatRate') + ' ' + f(vatR() * 100) + '%</label>' +
-    '<button class="btn" onclick="addExp()">' + t('addExp') + '</button></div>' +
+    '<button class="btn" onclick="addExp()">' + t('addExp') + '</button>' +
+    '<div style="margin-top:8px"><label>' + (lang === 'ar' ? 'مرفقات (صورة أو PDF)' : 'Attachments') + '</label>' +
+      '<input type="file" accept="image/*,application/pdf" onchange="expAttAdd(this)" style="font-size:13px">' +
+      '<div class="hint">' + (lang === 'ar' ? 'الصور بتتصغّر تلقائي · PDF لحد ٤٠٠ كيلوبايت' : 'Images are compressed · PDF up to 400 KB') + '</div>' +
+      '<div id="expattlist" style="margin-top:6px">' + expAttList() + '</div></div></div>' +
     '<div class="card">' + (L.map(function (e) {
       var g = n(e.amt) * (e.vat ? 1 + vatR() : 1);
-      return '<div class="li"><div class="t"><b>' + esc(e.cat) + '</b> <small>' + esc(e.desc || '') + '</small><small>' + esc(e.date) + (e.vat ? ' · +' + t('vatRate') + ' ' + f(n(e.amt) * vatR()) : '') + (D.branches.length > 1 && e.branch ? ' · ' + esc(brName(e.branch)) : '') + '</small></div>' +
+      return '<div class="li"><div class="t"><b>' + esc(e.cat) + '</b> <small>' + esc(e.desc || '') + '</small><small>' + esc(e.date) + ((e.files || []).length ? ' · 📎 ' + e.files.length : '') + (e.vat ? ' · +' + t('vatRate') + ' ' + f(n(e.amt) * vatR()) : '') + (D.branches.length > 1 && e.branch ? ' · ' + esc(brName(e.branch)) : '') + '</small></div>' +
         '<div class="row"><span class="amt">' + f(g) + '</span><button class="btn d" onclick="delExp(\'' + e.id + '\')">×</button></div></div>';
     }).join('') || '<div class="empty">' + t('noData') + '</div>') + '</div>';
+}
+var expFiles = [];
+function expAttList() {
+  if (!expFiles.length) return '';
+  return expFiles.map(function (id, k) {
+    return '<div class="row between" style="border-top:1px solid #eef2f7;padding:4px 0"><a href="#" onclick="attOpen(\'' + id + '\');return false" style="font-size:13px">📎 ' + esc(id) + '</a>' +
+      '<button class="btn d sm" onclick="expFiles.splice(' + k + ',1);var b=document.getElementById(\'expattlist\');if(b)b.innerHTML=expAttList()">' + t('del') + '</button></div>';
+  }).join('');
+}
+async function expAttAdd(inp) {
+  var f = inp && inp.files && inp.files[0];
+  if (!f) return;
+  try {
+    var id = await attUpload(f, 'E:new');
+    expFiles.push(id);
+    inp.value = '';
+    var b = document.getElementById('expattlist'); if (b) b.innerHTML = expAttList();
+  } catch (e) { alert(String(e.message || e)); inp.value = ''; }
 }
 function addExp() {
   if (window.Roles && !Roles.guard('write')) return;
   var a = n($('#ea').value); if (!a) return alert(t('needItems'));
-  D.expenses.push({ id: uid(), date: $('#ed').value, cat: $('#ec').value, desc: $('#ex').value, amt: a, vat: $('#ev').checked, branch: ($('#ebr') ? $('#ebr').value : (D.co.branch || '')), cc: ($('#ecc') ? $('#ecc').value : '') });
+  D.expenses.push({ id: uid(), date: $('#ed').value, cat: $('#ec').value, desc: $('#ex').value, amt: a, vat: $('#ev').checked, branch: ($('#ebr') ? $('#ebr').value : (D.co.branch || '')), cc: ($('#ecc') ? $('#ecc').value : ''), files: expFiles.slice() });
+  expFiles = [];
   if (window.Roles) Roles.log(Roles.T('actions').save, $('#ec').value + ' ' + a);
   save(); expView();
 }
