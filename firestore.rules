@@ -33,6 +33,17 @@ service cloud.firestore {
     // أكواد التفعيل: قراءة لأي مستخدم مسجّل، وإنشاء بشكل سليم فقط،
     // وتحديث مرة واحدة لتسجيل مين استخدم الكود وامتى.
     // ملاحظة: توليد الأكواد محمي بمفتاح الإدارة على العميل — الحماية الكاملة محتاجة Cloud Functions.
+
+    // أكواد الشركات (٤-٦ أرقام): قراءة عامة للكود الواحد عشان الموظف يلاقي شركته قبل الدخول،
+    // والإنشاء لصاحب الشركة بس، والتغيير/الحذف لصاحب نفس الشركة.
+    match /sanad_company_codes/{code} {
+      allow get: if true;
+      allow list: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.company == request.auth.uid;
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.company == request.auth.uid;
+    }
+
     match /sanad_codes/{code} {
       allow get: if request.auth != null;
       allow list: if request.auth != null;

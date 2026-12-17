@@ -280,37 +280,44 @@
     staffKey: function (u) {
       return String(u || '').toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9._-]/g, '');
     },
-    codeKey: function (c) {
-      return String(c || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    codeKey: function (c) {           /* كود الشركة أرقام بس: نشيل المسافات والشرطات */
+      return String(c || '').replace(/[^0-9]/g, '').slice(0, 6);
+    },
+    resolveCode: async function (c) {   /* كود الشركة → رقم الشركة الداخلي */
+      var k = g.SanadAuth.codeKey(c);
+      if (!k) return null;
+      var r = await fetch('https://firestore.googleapis.com/v1/projects/' + FB.p + '/databases/(default)/documents/sanad_company_codes/' + k);
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error('CODE');
+      var j = await r.json();
+      return (j.fields && j.fields.company && j.fields.company.stringValue) || null;
     },
     staffDisplay: function (u) {
       return String(u || '').trim().replace(/\s+/g, ' ');
     },
-    staffEmail: function (u, code) {
+    staffEmail: function (u, company) {   /* إيميل داخلي ثابت على رقم الشركة (مش على الكود) عشان تغيير الكود مايقفلش الموظفين */
       var k = g.SanadAuth.staffKey(u);
-      var c = g.SanadAuth.codeKey(code);
+      var c = String(company || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       return c ? (k + '@' + c + '.staff.sanad.local') : (k + '@staff.sanad.local');
     },
     legacyStaffEmail: function (u) {
       return g.SanadAuth.staffKey(u) + '@staff.sanad.local';
     },
-    async createStaff(username, pw, code) {
-      var j = await idt('accounts:signUp', { email: g.SanadAuth.staffEmail(username, code), password: pw, returnSecureToken: true });
+    async createStaff(username, pw, company) {
+      var j = await idt('accounts:signUp', { email: g.SanadAuth.staffEmail(username, company), password: pw, returnSecureToken: true });
       return { uid: j.localId, email: String(j.email || '').toLowerCase() };
     },
     async signInStaff(username, code, pw) {
-      var mail = g.SanadAuth.staffEmail(username, code);
-      try {
-        return await g.SanadAuth.signIn(mail, pw);
-      } catch (e) {
-        /* حساب قديم اتعمل قبل كود الشركة */
-        var legacy = g.SanadAuth.legacyStaffEmail(username);
-        if (legacy === mail) throw e;
-        return await g.SanadAuth.signIn(legacy, pw);
+      var cid = null;
+      try { cid = await g.SanadAuth.resolveCode(code); } catch (e) { cid = null; }
+      if (cid) {
+        try { return await g.SanadAuth.signIn(g.SanadAuth.staffEmail(username, cid), pw); } catch (e) {}
       }
+      /* حساب قديم اتعمل قبل كود الشركة */
+      return await g.SanadAuth.signIn(g.SanadAuth.legacyStaffEmail(username), pw);
     },
-    async setStaffPassword(username, oldPw, newPw, code) {
-      var mail = g.SanadAuth.staffEmail(username, code);
+    async setStaffPassword(username, oldPw, newPw, company) {
+      var mail = g.SanadAuth.staffEmail(username, company);
       var j = null;
       try { j = await idt('accounts:signInWithPassword', { email: mail, password: oldPw, returnSecureToken: true }); }
       catch (e) { j = await idt('accounts:signInWithPassword', { email: g.SanadAuth.legacyStaffEmail(username), password: oldPw, returnSecureToken: true }); }

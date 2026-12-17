@@ -440,7 +440,7 @@ async function startSession(u) {
   /* حساب موظف قديم (قبل كود الشركة): نتأكد إن الكود اللي اتكتب بتاع شركته فعلًا */
   try {
     var typed = sessionStorage.getItem('su_code');
-    if (typed && D.co && D.co.code && String(D.co.code).toUpperCase() !== String(typed).toUpperCase() &&
+    if (typed && D.co && D.co.code && String(SanadAuth.codeKey(D.co.code)) !== String(SanadAuth.codeKey(typed)) &&
         (isStaffEmail(u.email) || String(u.email).toLowerCase().indexOf('@staff.sanad.local') > 0)) {
       sessionStorage.removeItem('su_code');
       SanadAuth.signOut(); USER = null; MODE = 'guest-demo'; D = demoSeed();
@@ -771,25 +771,55 @@ function render() {
   if (bn) { var ap = $('#app'); if (ap) ap.insertAdjacentHTML('afterbegin', bn); }
   window.scrollTo(0, 0);
 }
+function coCodeOk(c) { return /^[0-9]{4,6}$/.test(String(c || '')); }
+function coCodeNorm(v) { return String(v || '').replace(/[^0-9]/g, '').slice(0, 6); }
+function coCodeRand() {           /* ٥ أرقام، مش بيبدأ بصفر عشان مايتحوّلش في الإكسل */
+  var r = String(1 + Math.floor(Math.random() * 9));
+  for (var i = 0; i < 4; i++) r += String(Math.floor(Math.random() * 10));
+  return r;
+}
 function coCode() {
   D.co = D.co || {};
-  if (!D.co.code) {
-    var r = '';
-    for (var i = 0; i < 4; i++) r += String(Math.floor(Math.random() * 10));
-    D.co.code = 'SANAD-' + r;
+  if (!coCodeOk(D.co.code)) {
+    D.co.code = coCodeRand();
     try { save(); } catch (e) {}
+    try { coCodeClaim(); } catch (e) {}
   }
-  return D.co.code;
+  return String(D.co.code);
+}
+/* نتأكد إن الكود مش مستخدم في شركة تانية، ونسجّله في فهرس الأكواد */
+async function coCodeClaim() {
+  for (var i = 0; i < 8; i++) {
+    var c = String((D.co || {}).code || '');
+    if (!coCodeOk(c)) return;
+    var d = null;
+    try { d = await SanadAuth.fs('GET', 'sanad_company_codes/' + c); } catch (e) { return; }
+    var owner = d && d.fields && d.fields.company && d.fields.company.stringValue;
+    if (d && owner && owner !== CID) { D.co.code = coCodeRand(); save(); continue; }
+    if (!d) {
+      try { await SanadAuth.fs('PATCH', 'sanad_company_codes/' + c, { fields: { company: { stringValue: CID }, at: { stringValue: nowISO() } } }); } catch (e) {}
+    }
+    return;
+  }
 }
 function coCodeSet(v) {
   if (MYROLE !== 'owner') return toast(lang === 'ar' ? 'الكود بيتغيّر من المالك بس' : 'Owner only');
-  var c = String(v || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
-  if (c.length < 4) return toast(lang === 'ar' ? 'الكود ٤ حروف على الأقل (حروف إنجليزي وأرقام)' : 'Code: 4+ chars');
-  D.co.code = c;
-  if (window.Roles) Roles.log(lang === 'ar' ? 'كود الشركة' : 'Company code', c);
-  save();
-  toast(lang === 'ar' ? 'اتحفظ كود الشركة: ' + c : 'Company code saved: ' + c);
-  setView();
+  var c = coCodeNorm(v);
+  if (!coCodeOk(c)) return toast(lang === 'ar' ? 'كود الشركة من ٤ لـ٦ أرقام بس' : 'Company code: 4-6 digits');
+  var old = String((D.co || {}).code || '');
+  (async function () {
+    var d = null, bad = false;
+    try { d = await SanadAuth.fs('GET', 'sanad_company_codes/' + c); } catch (e) { bad = true; }
+    if (bad) return toast(lang === 'ar' ? 'مش قادر أتأكد من الرقم دلوقتي — جرّب تاني' : 'Could not check that code, try again');
+    var owner = d && d.fields && d.fields.company && d.fields.company.stringValue;
+    if (d && owner && owner !== CID) return toast(lang === 'ar' ? 'الرقم ده مستخدم في شركة تانية — اختار رقم تاني' : 'That code is used by another company');
+    D.co = D.co || {}; D.co.code = c; save();
+    if (!d) { try { await SanadAuth.fs('PATCH', 'sanad_company_codes/' + c, { fields: { company: { stringValue: CID }, at: { stringValue: nowISO() } } }); } catch (e) {} }
+    if (old && old !== c && coCodeOk(old)) { try { await SanadAuth.fs('DELETE', 'sanad_company_codes/' + old); } catch (e) {} }
+    if (window.Roles) Roles.log(lang === 'ar' ? 'كود الشركة' : 'Company code', c);
+    toast(lang === 'ar' ? 'اتحفظ كود الشركة: ' + c : 'Company code saved: ' + c);
+    setView();
+  })();
 }
 function coCopy() {
   var c = coCode();
@@ -2046,7 +2076,7 @@ function setView() {
     '<div><label>' + t('coPhone') + '</label><input id="cp" value="' + esc(c.phone || '') + '" inputmode="tel"></div></div>' +
     '<label>' + t('coAddr') + '</label><input id="ca" value="' + esc(c.addr || '') + '">' +
     (MYROLE === 'owner' ? '<label style="margin-top:10px">' + (lang === 'ar' ? 'كود الشركة (الموظف بيدخل بيه)' : 'Company code (staff use it to sign in)') + '</label>' +
-      '<div class="row"><input id="cocode" dir="ltr" value="' + esc(coCode()) + '" style="flex:1;margin:0">' +
+      '<div class="row"><input id="cocode" dir="ltr" inputmode="numeric" maxlength="6" value="' + esc(coCode()) + '" style="flex:1;margin:0">' +
       '<button class="btn s sm" type="button" onclick="coCopy()">' + (lang === 'ar' ? 'نسخ' : 'Copy') + '</button>' +
       '<button class="btn s sm" type="button" onclick="coCodeSet(document.getElementById(\'cocode\').value)">' + (lang === 'ar' ? 'حفظ الكود' : 'Save code') + '</button></div>' : '') +
     (MYROLE === 'owner' ? '<label style="margin-top:10px"><input type="checkbox" id="appr"' + (c.approvals ? ' checked' : '') + ' onchange="toggleApprovals(this.checked)"> ' +
@@ -3337,7 +3367,7 @@ function accountView() {
     '<div class="card"><b>' + (lang === 'ar' ? 'دخول الموظف' : 'Staff sign-in') + '</b>' +
       '<div class="hint">' + (lang === 'ar' ? 'باسم المستخدم وكلمة السر اللي صاحب العمل اداهم لك — مفيش إيميل.' : 'Use the username and password your employer gave you.') + '</div>' +
       '<label>' + (lang === 'ar' ? 'اسم المستخدم' : 'Username') + '</label><input id="su_user" dir="ltr" autocomplete="username" style="margin-bottom:6px">' +
-      '<label>' + (lang === 'ar' ? 'كود الشركة' : 'Company code') + '</label><input id="su_code" dir="ltr" placeholder="SANAD-0000" autocomplete="off" style="margin-bottom:6px">' +
+      '<label>' + (lang === 'ar' ? 'كود الشركة' : 'Company code') + '</label><input id="su_code" dir="ltr" placeholder="0000" inputmode="numeric" maxlength="6" autocomplete="off" style="margin-bottom:6px">' +
       '<label>' + (lang === 'ar' ? 'كلمة السر' : 'Password') + '</label><input id="su_pw" type="password" dir="ltr" autocomplete="current-password">' +
       '<div class="row" style="margin-top:8px"><button class="btn" onclick="staffSignIn()">' + (lang === 'ar' ? 'دخول' : 'Sign in') + '</button></div></div>' +
     '<div class="card"><div class="hint">' + t('acctHint') + '</div></div>';
@@ -3668,7 +3698,7 @@ async function staffAdd() {
   if (pw.length < 6) return staffErr(lang === 'ar' ? 'كلمة السر ٦ حروف على الأقل' : 'Password: 6+ characters');
   staffErr('');
   try {
-    var r = await SanadAuth.createStaff(un, pw, coCode());
+    var r = await SanadAuth.createStaff(un, pw, CID);
     var em = String(r.email).toLowerCase();
     await SanadAuth.fs('PATCH', 'sanad/' + CID + '/members/' + encodeURIComponent(em), { fields: {
       role: { stringValue: rl }, email: { stringValue: em }, username: { stringValue: disp }, staffKey: { stringValue: un },
@@ -3692,7 +3722,7 @@ async function staffPwChange(id) {
   if (!oldP) return;
   var newP = await uiPrompt(lang === 'ar' ? 'كلمة السر الجديدة (٦ حروف على الأقل)' : 'New password (6+)');
   if (!newP || newP.length < 6) return toast(lang === 'ar' ? 'كلمة السر قصيرة' : 'Too short');
-  try { await SanadAuth.setStaffPassword(un, oldP, newP, coCode()); toast(lang === 'ar' ? 'اتغيرت كلمة السر' : 'Password changed'); }
+  try { await SanadAuth.setStaffPassword(un, oldP, newP, CID); toast(lang === 'ar' ? 'اتغيرت كلمة السر' : 'Password changed'); }
   catch (e) { toast(lang === 'ar' ? 'كلمة السر الحالية غلط' : 'Wrong current password'); }
 }
 async function staffToggle(id, on) {
@@ -3704,7 +3734,7 @@ async function staffToggle(id, on) {
 }
 async function staffSignIn() {
   var un = SanadAuth.staffKey((document.getElementById('su_user') || {}).value || '');
-  var code = ((document.getElementById('su_code') || {}).value || '').trim();
+  var code = SanadAuth.codeKey((document.getElementById('su_code') || {}).value || '');
   var pw = ((document.getElementById('su_pw') || {}).value || '').trim();
   var msg = lang === 'ar' ? 'بيانات الدخول غلط' : 'Invalid sign-in details';
   if (!un || !pw || !code) return toast(msg);
