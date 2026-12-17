@@ -211,7 +211,7 @@ function normalize(d) {
   if (!d.co.vatRate) d.co.vatRate = VATD;
   if (!d.co.cur) d.co.cur = 'SAR';
   if (d.co.support === undefined || d.co.support === null) d.co.support = SUPPORT_WA;
-  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes', 'vouchers', 'journals', 'returns', 'costCenters', 'recurring', 'pos', 'bank', 'assets', 'notes'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
+  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes', 'vouchers', 'journals', 'returns', 'costCenters', 'recurring', 'pos', 'bank', 'assets', 'notes', 'docs', 'rents'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
   d.seq = d.seq || { S: 0, P: 0 };
   if (d.seq.Q === undefined) d.seq.Q = 0;
   ['RV', 'PV', 'JV', 'SR', 'PR'].forEach(function (k) { if (d.seq[k] === undefined) d.seq[k] = 0; });
