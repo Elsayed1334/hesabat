@@ -895,7 +895,7 @@ function render() {
     if (!Roles.canTab(tab)) { Roles.deny(); return; }
   }
   // الفترة خلصت؟ مفيش قفل للبيانات — بس شريط تحذير والكتابة مقفولة
-  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, calc: function () { if (window.Calc) Calc.view(); }, docs: function () { if (window.Docs) Docs.view(); }, rent: function () { if (window.Rent) Rent.view(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: function () { if (IS_OWNER) return companiesView(); adminView(); }, subscribe: subscribeView, rep: repView, set: setView, bank: bankView, po: poList, assets: assetsView, team: function () { teamView(); } }[tab];
+  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, calc: function () { if (window.Calc) Calc.view(); }, docs: function () { if (window.Docs) Docs.view(); }, rent: function () { if (window.Rent) Rent.view(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: function () { if (IS_OWNER) return companiesView(); adminView(); }, subscribe: subscribeView, rep: repView, set: setView, about: aboutView, bank: bankView, po: poList, assets: assetsView, team: function () { teamView(); } }[tab];
   if (v) v();
   if (!window.__recRan) { window.__recRan = 1; setTimeout(function () { try { runRecurring(false); } catch (e) {} }, 400); }
   var bn = bannerHTML();
@@ -3039,7 +3039,7 @@ function setView() {
     (c.logo ? '<img src="' + c.logo + '" style="max-height:70px;max-width:100%;display:block;margin-bottom:8px">' : '') +
     '<label class="btn s sm" style="margin:0">' + t('logoUp') + '<input type="file" accept="image/*" style="display:none" onchange="upLogo(this.files[0])"></label>' +
     (c.logo ? ' <button class="btn d" onclick="D.co.logo=\'\';save();setView()">' + t('removeLogo') + '</button>' : '') + '</div>' +
-    '<div class="card"><div class="row between"><div><b>' + (lang === 'ar' ? 'نسخة احتياطية' : 'Backup') + '</b><div class="hint">' + (lang === 'ar' ? 'تنزيل كل بيانات الشركة كملف JSON على جهازك.' : 'Download all company data as JSON.') + '</div></div><button class="btn s sm" onclick="exportMine()">' + (lang === 'ar' ? 'تصدير JSON' : 'Export JSON') + '</button></div></div>' +
+    '<div class="card"><div class="row between"><div><b>' + (lang === 'ar' ? 'نسخة احتياطية كاملة' : 'Full backup') + '</b><div class="hint">' + (lang === 'ar' ? 'ملف واحد فيه كل بيانات الشركة — والاستيراد بيرجّع كل حاجة.' : 'One file with all company data — import restores everything.') + '</div></div><button class="btn s sm" onclick="exportBackup()">' + (lang === 'ar' ? 'تنزيل' : 'Download') + '</button></div></div>' +
     '<div class="card"><div class="row between"><div><b>' + t('sub') + '</b><div class="hint">' + subLabel(subState()) + (subState().end ? ' · ' + t('endsOn') + ': ' + esc(subState().end) : '') + '</div></div>' +
       '<div class="row" style="gap:6px"><button class="btn sm" onclick="go(\'subscribe\')">' + (lang === 'ar' ? 'اشترك' : 'Subscribe') + '</button>' +
       '<button class="btn s sm" onclick="go(\'sub\')">' + t('subStatus') + '</button></div></div></div>' +
@@ -3079,8 +3079,9 @@ function setView() {
     '<div class="grid"><div><label>' + (lang === 'ar' ? 'بعد كام يوم من تاريخ الفاتورة يعتبر متأخر' : 'Days after invoice date to consider overdue') + '</label><input id="crdays" type="number" step="1" value="' + n(c.remindDays || 30) + '" onchange="D.co.remindDays=n(this.value)||30;save()"></div></div>' +
     '<div class="hint">' + (lang === 'ar' ? 'التذكير بيظهر لك في البرنامج بس، وانت اللي بتقرر تبعت واتساب للعميل بنفسك.' : 'The reminder appears in the app only; you decide whether to message the customer.') + '</div></div>' +
     '<div class="card"><h3>' + t('backup') + '</h3><div class="hint">' + t('backupHint') + '</div>' +
-    '<div class="row" style="margin-top:6px"><button class="btn s sm" onclick="dl(\'sanad-backup.json\',JSON.stringify(D),\'application/json\')">' + t('dlBackup') + '</button>' +
-    '<label class="btn s sm" style="margin:0">' + t('restore') + '<input type="file" accept=".json" style="display:none" onchange="restoreFile(this.files[0])"></label></div></div>' +
+    '<div class="row" style="margin-top:6px"><button class="btn s sm" onclick="exportBackup()">' + t('dlBackup') + '</button>' +
+    '<label class="btn s sm" style="margin:0">' + t('restore') + '<input type="file" accept=".json" style="display:none" onchange="restoreFile(this.files[0])"></label>' +
+    '<button class="btn s sm" onclick="go(\'about\')">' + (lang === 'ar' ? 'حول ومساعدة' : 'About and help') + '</button></div></div>' +
     '<div class="card"><h3>' + t('langL') + '</h3><div class="row"><button class="chip ' + (lang === 'ar' ? 'on' : '') + '" onclick="setLang(\'ar\')">العربية</button><button class="chip ' + (lang === 'en' ? 'on' : '') + '" onclick="setLang(\'en\')">English</button></div>' +
     '<div class="hint" style="margin-top:8px">' + t('installHint') + '</div></div>' +
     '<div class="card"><h3>' + (lang === 'ar' ? 'استيراد بيانات' : 'Import data') + '</h3>' +
@@ -3148,18 +3149,73 @@ function upLogo(file) {
   r.onload = function () { D.co.logo = r.result; save(); setView(); };
   r.readAsDataURL(file);
 }
+function appVer() {
+  var s = [].slice.call(document.scripts).map(function (x) { return x.src; }).filter(function (x) { return x.indexOf('app.js') >= 0; })[0] || '';
+  var m = String(s).match(/[?&]v=(\d+)/);
+  return m ? ('v' + m[1]) : '';
+}
+function backupCounts(d) {
+  var c = {};
+  ['invoices', 'expenses', 'products', 'clients', 'suppliers', 'journals', 'vouchers', 'returns', 'quotes', 'docs', 'rents', 'employees', 'payrolls', 'payments', 'assets', 'bank'].forEach(function (k) { c[k] = (d && Array.isArray(d[k])) ? d[k].length : 0; });
+  c.settings = (d && d.co) ? 1 : 0;
+  return c;
+}
+function exportBackup() {
+  try { localStorage.setItem('sanad_last_backup', today()); } catch (e) {}
+  var payload = { app: 'sanad', appVersion: appVer(), exportedAt: new Date().toISOString(), company: CID, email: MYEMAIL, counts: backupCounts(D), data: D };
+  dlJson(payload, 'sanad-backup-' + safeName((D.co && D.co.name) || MYEMAIL || 'company') + '-' + today() + '.json');
+  if (window.Roles) Roles.log(lang === 'ar' ? 'نسخة احتياطية' : 'Backup', 'export');
+}
+function parseBackup(text) {
+  var x = JSON.parse(text);
+  var d = (x && x.data && Array.isArray(x.data.invoices)) ? x.data : x;
+  if (!d || typeof d !== 'object' || !Array.isArray(d.invoices)) throw new Error('bad');
+  return { data: d, counts: backupCounts(d), exportedAt: (x && x.exportedAt) || '', appVersion: (x && x.appVersion) || '' };
+}
+function applyBackup(d) {
+  D = normalize(d);
+  save(); render();
+}
 async function restoreFile(file) {
   if (!file) return;
   var r = new FileReader();
   r.onload = async function () {
-    try {
-      var x = JSON.parse(r.result);
-      if (!x || !Array.isArray(x.invoices)) throw 0;
-      if (!(await uiConfirm(t('replaceData')))) return;
-      D = normalize(x); save(); render(); alert(t('saved'));
-    } catch (e) { alert(t('badFile')); }
+    var p;
+    try { p = parseBackup(r.result); } catch (e) { alert(t('badFile')); return; }
+    var ar = lang === 'ar';
+    var lines = [
+      (ar ? 'الملف فيه:' : 'The file contains:'),
+      (ar ? 'فواتير: ' : 'Invoices: ') + p.counts.invoices + ' · ' + (ar ? 'مشتريات/مصروفات: ' : 'Expenses: ') + p.counts.expenses,
+      (ar ? 'أصناف: ' : 'Items: ') + p.counts.products + ' · ' + (ar ? 'عملاء: ' : 'Customers: ') + p.counts.clients + ' · ' + (ar ? 'موردين: ' : 'Suppliers: ') + p.counts.suppliers,
+      (ar ? 'قيود: ' : 'Journals: ') + p.counts.journals + ' · ' + (ar ? 'سندات: ' : 'Vouchers: ') + p.counts.vouchers,
+      (ar ? 'مستندات: ' : 'Documents: ') + p.counts.docs + ' · ' + (ar ? 'إيجارات: ' : 'Rentals: ') + p.counts.rents,
+      p.exportedAt ? ((ar ? 'تاريخ النسخة: ' : 'Backup date: ') + String(p.exportedAt).slice(0, 10)) : '',
+      '',
+      (ar ? 'الاستيراد هيمسح بيانات الشركة الحالية ويحط مكانها بيانات الملف. متأكد؟' : 'Import replaces the current company data with the file. Continue?')
+    ].filter(Boolean).join('\n');
+    if (!(await uiConfirm(lines))) return;
+    try { applyBackup(p.data); alert(ar ? 'تم استرجاع النسخة' : 'Backup restored'); }
+    catch (e) { alert(t('badFile')); }
   };
   r.readAsText(file);
+}
+function aboutView() {
+  var ar = lang === 'ar', lastB = '';
+  try { lastB = localStorage.getItem('sanad_last_backup') || ''; } catch (e) {}
+  $('#app').innerHTML = head(ar ? 'حول ومساعدة' : 'About and help', '<button class="btn s sm" onclick="go(\'home\')">‹ ' + t('home') + '</button>') +
+    '<div class="card"><h3>' + (ar ? 'نسخة احتياطية' : 'Backup') + '</h3>' +
+    '<div class="hint">' + (ar ? 'النسخة بتنزّل ملف واحد فيه كل بيانات الشركة: فواتير، مشتريات، مصروفات، قيود، أصناف، عملاء، موردين، مستندات، إيجارات، وإعدادات. احتفظ بالملف على جهازك أو في بريدك.' : 'The backup downloads one file with all company data: invoices, purchases, expenses, journals, items, customers, suppliers, documents, rentals and settings. Keep it on your device or email it to yourself.') + '</div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn" onclick="exportBackup()">' + (ar ? 'تنزيل نسخة كاملة' : 'Download full backup') + '</button>' +
+    '<label class="btn s" style="margin:0">' + (ar ? 'استيراد نسخة' : 'Import backup') + '<input type="file" accept=".json,application/json" style="display:none" onchange="restoreFile(this.files[0])"></label></div>' +
+    '<div class="hint" style="margin-top:6px">' + (ar ? 'آخر نسخة اتنزلت: ' : 'Last backup downloaded: ') + (lastB ? esc(lastB) : (ar ? 'لسه مفيش' : 'none yet')) + '</div></div>' +
+    '<div class="card"><h3>' + (ar ? 'تثبيت البرنامج على الموبايل' : 'Install on your phone') + '</h3>' +
+    '<div class="hint">' + (ar ? 'أندرويد (كروم): افتح الموقع ← قائمة النقاط الثلاث ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».' : 'Android (Chrome): open the site, tap the three dots, then "Install app" or "Add to Home screen".') + '</div>' +
+    '<div class="hint">' + (ar ? 'آيفون (سفاري): زر المشاركة ← «إضافة إلى الشاشة الرئيسية».' : 'iPhone (Safari): share button, then "Add to Home Screen".') + '</div>' +
+    '<div class="hint">' + (ar ? 'بعد التثبيت بيفتح زي أي تطبيق، ويشتغل أوفلاين في القراءة.' : 'After installing it opens like any app, and reads work offline.') + '</div></div>' +
+    '<div class="card"><h3>' + (ar ? 'النسخة والدعم' : 'Version and support') + '</h3>' +
+    '<div class="hint">' + (ar ? 'الإصدار: ' : 'Version: ') + esc(appVer() || '—') + '</div>' +
+    (D.co && D.co.support ? '<div class="hint">' + (ar ? 'واتساب الدعم: ' : 'Support WhatsApp: ') + '<a dir="ltr" href="https://wa.me/' + esc(String(D.co.support).replace(/\D/g, '')) + '" target="_blank" rel="noopener">' + esc(D.co.support) + '</a></div>' : '') +
+    '<div class="hint">' + (ar ? 'سند برنامج محاسبة سعودي — مش منظومة فوترة إلكترونية معتمدة من الهيئة، والفاتورة المطبوعة مبسطة.' : 'SANAD is accounting software — not a ZATCA-certified e-invoicing system.') + '</div></div>';
 }
 
 
