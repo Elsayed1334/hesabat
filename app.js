@@ -3049,14 +3049,8 @@ function accView(sub) {
         }).join('') || '<tr><td colspan="4" class="empty">' + t('noData') + '</td></tr>') +
       '</table></div><div class="hint">' + t('ccHint') + '</div></div>';
   } else if (accSub === 'vat') {
-    var mo = ui.month || today().slice(0, 7), v = vatReturn(mo);
-    body = '<div class="card"><label>' + t('monthL') + '</label><input type="month" value="' + mo + '" onchange="ui.month=this.value;accView()">' +
-      '<div class="tw"><table><tr><th></th><th>' + t('amount') + '</th><th>' + t('vat') + '</th></tr>' +
-      '<tr><td>' + t('outputVat') + '</td><td class="amt">' + f(v.outBase) + '</td><td class="amt">' + f(v.out) + '</td></tr>' +
-      '<tr><td>' + t('inputVat') + '</td><td class="amt">' + f(v.inpBase) + '</td><td class="amt">' + f(v.inp) + '</td></tr>' +
-      '<tr><td><b>' + t('netVat') + '</b></td><td></td><td class="amt"><b class="' + (v.net >= 0 ? 'neg' : 'pos') + '">' + f(v.net) + '</b></td></tr></table></div>' +
-      '<div class="hint">' + (v.net >= 0 ? t('due') : t('refund')) + '</div>' +
-      '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="printVat()">' + t('printRep') + '</button></div></div>';
+    var mo = ui.month || today().slice(0, 7);
+    body = vatFormHTML(mo);
   }
   $('#app').innerHTML = head(t('accounting')) +
     '<div class="card noprint"><div class="row"><div><label>' + t('from') + '</label><input type="date" value="' + P.from + '" onchange="per().from=this.value;accView()"></div>' +
@@ -3069,6 +3063,95 @@ function accView(sub) {
   setTimeout(function () { var on = document.querySelector('#app .chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }, 30);
 }
 
+
+
+/* ---------- إقرار ضريبة القيمة المضافة بالشكل الرسمي ---------- */
+function vatMan(month) {
+  D.vatMan = D.vatMan || {};
+  var m = D.vatMan[month] || {};
+  return { exports: n(m.exports), exemptSales: n(m.exemptSales), exemptPurch: n(m.exemptPurch), importVat: n(m.importVat), adj: n(m.adj) };
+}
+function vatManSet(k, v) {
+  var month = ui.month || today().slice(0, 7);
+  D.vatMan = D.vatMan || {};
+  D.vatMan[month] = D.vatMan[month] || {};
+  D.vatMan[month][k] = n(v);
+  save(); accView('vat');
+}
+function vatReturnFull(month) {
+  var from = month + '-01', to = month + '-31';
+  var r = { stdBase: 0, stdVat: 0, zeroBase: 0, expBase: 0, exmBase: 0,
+            pStdBase: 0, pStdVat: 0, pZeroBase: 0, pImpVat: 0, pExmBase: 0, adj: 0 };
+  function addSale(sub, vat, isReturn) {
+    var s = isReturn ? -1 : 1;
+    if (n(vat) > 0) { r.stdBase = n(r.stdBase + s * n(sub)); r.stdVat = n(r.stdVat + s * n(vat)); }
+    else r.zeroBase = n(r.zeroBase + s * n(sub));
+  }
+  D.invoices.forEach(function (i) {
+    if (i.date < from || i.date > to) return;
+    var T = tot(i);
+    if (i.type === 'S') addSale(T.sub, T.vat, false);
+    else { if (n(T.vat) > 0) { r.pStdBase = n(r.pStdBase + T.sub); r.pStdVat = n(r.pStdVat + T.vat); } else r.pZeroBase = n(r.pZeroBase + T.sub); }
+  });
+  (D.returns || []).forEach(function (x) {
+    if (x.date < from || x.date > to) return;
+    var T = retTot(x);
+    if (x.type === 'SR') addSale(T.sub, T.vat, true);
+    else { r.pStdBase = n(r.pStdBase - T.sub); r.pStdVat = n(r.pStdVat - T.vat); }
+  });
+  (D.notes || []).forEach(function (x) {
+    if (x.date < from || x.date > to) return;
+    var T = noteTot(x);
+    if (x.type === 'CN') addSale(T.sub, T.vat, true);
+    else { r.pStdBase = n(r.pStdBase - T.sub); r.pStdVat = n(r.pStdVat - T.vat); }
+  });
+  D.expenses.forEach(function (e) {
+    if (e.date < from || e.date > to) return;
+    if (e.vat) { r.pStdBase = n(r.pStdBase + n(e.amt)); r.pStdVat = n(r.pStdVat + n(n(e.amt) * vatR())); }
+  });
+  var man = vatMan(month);
+  r.expBase = man.exports; r.exmBase = man.exemptSales; r.pExmBase = man.exemptPurch;
+  r.pImpVat = man.importVat; r.adj = man.adj;
+  r.totalSales = n(r.stdBase + r.zeroBase + r.expBase + r.exmBase);
+  r.totalPurch = n(r.pStdBase + r.pZeroBase + r.pExmBase);
+  r.outVat = n(r.stdVat);
+  r.inpVat = n(r.pStdVat + r.pImpVat);
+  r.net = n(r.outVat - r.inpVat + r.adj);
+  return r;
+}
+function vatFormHTML(month) {
+  var ar = lang === 'ar', v = vatReturnFull(month), man = vatMan(month);
+  var row = function (label, base, vat, opts) {
+    opts = opts || {};
+    return '<tr><td' + (opts.ind ? ' style="padding-inline-start:22px"' : '') + '>' + label + '</td>' +
+      '<td class="amt">' + (base === null ? '' : f(base)) + '</td>' +
+      '<td class="amt">' + (vat === null ? '' : f(vat)) + '</td></tr>';
+  };
+  var inp = function (k, val) {
+    return '<input type="number" step="any" style="width:110px;margin:0;text-align:end" value="' + n(val) + '" onchange="vatManSet(\'' + k + '\',this.value)">';
+  };
+  return '<div class="card"><label>' + t('monthL') + '</label><input type="month" value="' + month + '" onchange="ui.month=this.value;accView(\'vat\')">' +
+    '<div class="tw"><table><tr><th>' + (ar ? 'البيان' : 'Item') + '</th><th>' + (ar ? 'المبلغ' : 'Amount') + '</th><th>' + (ar ? 'الضريبة' : 'VAT') + '</th></tr>' +
+    '<tr><td colspan="3" style="background:#f4f7fa"><b>' + (ar ? '١ — المبيعات' : '1 — Sales') + '</b></td></tr>' +
+    row((ar ? 'مبيعات بالسعر الأساسي ١٥٪' : 'Standard rated sales'), v.stdBase, v.stdVat, { ind: 1 }) +
+    row((ar ? 'مبيعات بالسعر الصفري' : 'Zero-rated sales'), v.zeroBase, null, { ind: 1 }) +
+    '<tr><td style="padding-inline-start:22px">' + (ar ? 'الصادرات' : 'Exports') + '</td><td class="amt">' + inp('exports', man.exports) + '</td><td></td></tr>' +
+    '<tr><td style="padding-inline-start:22px">' + (ar ? 'مبيعات معفاة' : 'Exempt sales') + '</td><td class="amt">' + inp('exemptSales', man.exemptSales) + '</td><td></td></tr>' +
+    row((ar ? 'إجمالي المبيعات' : 'Total sales'), v.totalSales, v.outVat) +
+    '<tr><td colspan="3" style="background:#f4f7fa"><b>' + (ar ? '٢ — المشتريات والمصروفات' : '2 — Purchases and expenses') + '</b></td></tr>' +
+    row((ar ? 'مشتريات بالسعر الأساسي' : 'Standard rated purchases'), v.pStdBase, v.pStdVat, { ind: 1 }) +
+    row((ar ? 'مشتريات بالسعر الصفري' : 'Zero-rated purchases'), v.pZeroBase, null, { ind: 1 }) +
+    '<tr><td style="padding-inline-start:22px">' + (ar ? 'ضريبة الاستيراد المدفوعة' : 'Import VAT paid') + '</td><td class="amt"></td><td class="amt">' + inp('importVat', man.importVat) + '</td></tr>' +
+    '<tr><td style="padding-inline-start:22px">' + (ar ? 'مشتريات معفاة' : 'Exempt purchases') + '</td><td class="amt">' + inp('exemptPurch', man.exemptPurch) + '</td><td></td></tr>' +
+    row((ar ? 'إجمالي المشتريات' : 'Total purchases'), v.totalPurch, v.inpVat) +
+    '<tr><td colspan="3" style="background:#f4f7fa"><b>' + (ar ? '٣ — الصافي' : '3 — Net') + '</b></td></tr>' +
+    '<tr><td style="padding-inline-start:22px">' + (ar ? 'تعديلات (+/-)' : 'Adjustments (+/-)') + '</td><td class="amt">' + inp('adj', man.adj) + '</td><td></td></tr>' +
+    '<tr><td><b>' + (ar ? 'صافي الضريبة المستحقة' : 'Net VAT due') + '</b></td><td></td><td class="amt"><b class="' + (v.net >= 0 ? 'neg' : 'pos') + '">' + f(v.net) + '</b></td></tr>' +
+    '</table></div>' +
+    '<div class="hint">' + (v.net >= 0 ? (ar ? 'مستحق للمصلحة' : 'Payable') : (ar ? 'مسترد أو رصيد دائن' : 'Refundable')) +
+    ' · ' + (ar ? 'المبيعات والمشتريات الصفرية والمعفاة بتتقرأ من الفواتير، والخانات اللي بتتكتب يدوي بتتحفظ لكل شهر.' : 'Zero-rated and exempt come from invoices; manual boxes are saved per month.') + '</div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn s sm" onclick="printVat()">' + t('printRep') + '</button></div></div>';
+}
 
 /* ---------- إشعارات دائن ومدين (مستندات مستقلة بترقيمها) ---------- */
 var NOTE = null;
@@ -3241,17 +3324,28 @@ async function fyClose() {
 }
 
 function printVat() {
-  var mo = ui.month || today().slice(0, 7), v = vatReturn(mo);
-  $('#printArea').innerHTML = '<div class="doc" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"><h2>' + esc(D.co.name || '') + ' — ' + t('vatReturn') + '</h2>' +
-    '<div class="small">' + t('period') + ': ' + v.from + ' → ' + v.to + (D.co.vat ? ' · ' + t('coVat') + ': ' + esc(D.co.vat) : '') + '</div>' +
-    '<table><tr><th></th><th>' + t('amount') + '</th><th>' + t('vat') + '</th></tr>' +
-    '<tr><td>' + t('outputVat') + '</td><td>' + f(v.outBase) + '</td><td>' + f(v.out) + '</td></tr>' +
-    '<tr><td>' + t('inputVat') + '</td><td>' + f(v.inpBase) + '</td><td>' + f(v.inp) + '</td></tr>' +
-    '<tr><td><b>' + t('netVat') + '</b></td><td></td><td><b>' + f(v.net) + '</b></td></tr></table></div>';
+  var mo = ui.month || today().slice(0, 7), v = vatReturnFull(mo), ar = lang === 'ar';
+  var rw = function (a, b, c, b2) { return '<tr><td>' + a + '</td><td>' + (b === null ? '' : f(b)) + '</td><td>' + (c === null ? '' : f(c)) + '</td></tr>'; };
+  $('#printArea').innerHTML = '<div class="doc" dir="' + (ar ? 'rtl' : 'ltr') + '"><h2>' + esc(D.co.name || '') + ' — ' + (ar ? 'إقرار ضريبة القيمة المضافة' : 'VAT return') + '</h2>' +
+    '<div class="small">' + (ar ? 'الفترة' : 'Period') + ': ' + mo + (D.co.vat ? ' · ' + (ar ? 'الرقم الضريبي' : 'VAT no') + ': ' + esc(D.co.vat) : '') + (D.co.cr ? ' · ' + (ar ? 'السجل التجاري' : 'CR') + ': ' + esc(D.co.cr) : '') + '</div>' +
+    '<table><tr><th>' + (ar ? 'البيان' : 'Item') + '</th><th>' + (ar ? 'المبلغ' : 'Amount') + '</th><th>' + (ar ? 'الضريبة' : 'VAT') + '</th></tr>' +
+    '<tr><td colspan="3"><b>' + (ar ? '١ — المبيعات' : '1 — Sales') + '</b></td></tr>' +
+    rw((ar ? 'مبيعات بالسعر الأساسي' : 'Standard rated sales'), v.stdBase, v.stdVat) +
+    rw((ar ? 'مبيعات بالسعر الصفري' : 'Zero-rated sales'), v.zeroBase, null) +
+    rw((ar ? 'الصادرات' : 'Exports'), v.expBase, null) +
+    rw((ar ? 'مبيعات معفاة' : 'Exempt sales'), v.exmBase, null) +
+    rw('<b>' + (ar ? 'إجمالي المبيعات' : 'Total sales') + '</b>', v.totalSales, v.outVat) +
+    '<tr><td colspan="3"><b>' + (ar ? '٢ — المشتريات والمصروفات' : '2 — Purchases') + '</b></td></tr>' +
+    rw((ar ? 'مشتريات بالسعر الأساسي' : 'Standard rated purchases'), v.pStdBase, v.pStdVat) +
+    rw((ar ? 'مشتريات بالسعر الصفري' : 'Zero-rated purchases'), v.pZeroBase, null) +
+    rw((ar ? 'ضريبة الاستيراد المدفوعة' : 'Import VAT paid'), null, v.pImpVat) +
+    rw((ar ? 'مشتريات معفاة' : 'Exempt purchases'), v.pExmBase, null) +
+    rw('<b>' + (ar ? 'إجمالي المشتريات' : 'Total purchases') + '</b>', v.totalPurch, v.inpVat) +
+    rw((ar ? 'تعديلات' : 'Adjustments'), null, v.adj) +
+    rw('<b>' + (ar ? 'صافي الضريبة المستحقة' : 'Net VAT due') + '</b>', null, v.net) +
+    '</table><div class="small" style="margin-top:10px">' + (ar ? 'طُبع من سند — ' : 'Printed from Sanad — ') + today() + '</div></div>';
   window.print();
 }
-
-
 /* ================= السندات (قبض/صرف) + قيود اليومية اليدوية ================= */
 function tafqeet(num) {
   var x = Math.floor(Math.abs(n(num)));
