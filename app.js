@@ -3826,8 +3826,8 @@ function subState() {
 function readOnly() { return MODE === 'account' && subState().code === 'expired'; }
 function subLabel(st) {
   if (st.code === 'owner') return (lang === 'ar' ? 'حساب المالك — مفعّل' : 'Owner account — active');
-  if (st.code === 'trial') return t('trial') + ' — ' + st.left + ' ' + t('daysLeft');
-  if (st.code === 'active') return t('active') + ' — ' + st.left + ' ' + t('daysLeft');
+  if (st.code === 'trial') return t('trial') + (st.left === null || st.left === undefined ? '' : ' — ' + st.left + ' ' + t('daysLeft'));
+  if (st.code === 'active') return t('active') + (st.left === null || st.left === undefined ? '' : ' — ' + st.left + ' ' + t('daysLeft'));
   if (st.code === 'expired') return t('expired');
   if (st.code === 'legacy') return t('legacy');
   return t('sub');
@@ -3899,10 +3899,13 @@ function subscriptionView() {
   if (window.Sub && window.__stats === undefined) {
     Sub.getStats().then(function (st) { window.__stats = st || {}; if (tab === 'sub') subscriptionView(); });
   }
-  if (MODE === 'account') myReq().then(function (r) {
+  setTimeout(function () {
     var el = document.getElementById('actline');
-    if (el && r) el.innerHTML = (lang === 'ar' ? 'آخر تفعيل: ' : 'Last activation: ') + esc(String(r.activatedAt).slice(0, 16).replace('T', ' '));
-  });
+    if (!el) return;
+    myReq().then(function (r) {
+      if (r) el.innerHTML = (lang === 'ar' ? 'آخر تفعيل: ' : 'Last activation: ') + esc(String(r.activatedAt).slice(0, 16).replace('T', ' '));
+    });
+  }, 120);
   $('#app').innerHTML = head(t('sub')) + statusCard + redeem +
     '<h3>' + t('plans') + '</h3>' + cards +
     '<div id="paybox"></div>' +
