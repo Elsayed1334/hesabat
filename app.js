@@ -211,7 +211,7 @@ function normalize(d) {
   if (!d.co.vatRate) d.co.vatRate = VATD;
   if (!d.co.cur) d.co.cur = 'SAR';
   if (d.co.support === undefined || d.co.support === null) d.co.support = SUPPORT_WA;
-  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes', 'vouchers', 'journals', 'returns', 'costCenters', 'recurring', 'pos', 'bank'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
+  ['clients', 'suppliers', 'invoices', 'expenses', 'products', 'adj', 'payments', 'employees', 'payrolls', 'advances', 'quotes', 'vouchers', 'journals', 'returns', 'costCenters', 'recurring', 'pos', 'bank', 'assets'].forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; });
   d.seq = d.seq || { S: 0, P: 0 };
   if (d.seq.Q === undefined) d.seq.Q = 0;
   ['RV', 'PV', 'JV', 'SR', 'PR'].forEach(function (k) { if (d.seq[k] === undefined) d.seq[k] = 0; });
@@ -733,7 +733,7 @@ function render() {
     if (!Roles.canTab(tab)) { Roles.deny(); return; }
   }
   // الفترة خلصت؟ مفيش قفل للبيانات — بس شريط تحذير والكتابة مقفولة
-  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: function () { if (IS_OWNER) return companiesView(); adminView(); }, subscribe: subscribeView, rep: repView, set: setView, bank: bankView, po: poList, team: function () { teamView(); } }[tab];
+  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: function () { if (IS_OWNER) return companiesView(); adminView(); }, subscribe: subscribeView, rep: repView, set: setView, bank: bankView, po: poList, assets: assetsView, team: function () { teamView(); } }[tab];
   if (v) v();
   if (!window.__recRan) { window.__recRan = 1; setTimeout(function () { try { runRecurring(false); } catch (e) {} }, 400); }
   var bn = bannerHTML();
@@ -1903,6 +1903,112 @@ function poConvert(id) {
   };
   invForm();
 }
+/* ---------- الأصول الثابتة والإهلاك ---------- */
+function assetMonths(a) { return Math.max(1, Math.round(n(a.months) || 60)); }
+function assetMonthly(a) { return n((n(a.cost) - n(a.salvage)) / assetMonths(a)); }
+function assetPosted(a) { return (a.posted || []).reduce(function (x, p) { return x + n(p.amount); }, 0); }
+function assetBook(a) { return n(n(a.cost) - assetPosted(a)); }
+function assetDone(a) { return (a.posted || []).length >= assetMonths(a); }
+function assetsView() {
+  var ar = lang === 'ar';
+  var L = (D.assets || []).slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+  var act = L.filter(function (a) { return a.status !== 'disposed'; });
+  var cost = act.reduce(function (x, a) { return x + n(a.cost); }, 0);
+  var dep = act.reduce(function (x, a) { return x + assetPosted(a); }, 0);
+  $('#app').innerHTML = head(ar ? 'الأصول الثابتة' : 'Fixed assets') +
+    '<div class="card"><div class="row between"><div class="hint">' + (ar
+      ? 'إهلاك شهري بالقسط الثابت، والقيد بيتعمل تلقائي على حساب 6200 / 1310.'
+      : 'Straight-line monthly depreciation; posts 6200 / 1310 automatically.') + '</div>' +
+      '<button class="btn sm" onclick="assetNew()">+ ' + (ar ? 'أصل' : 'Asset') + '</button></div>' +
+      (act.length ? '<div class="row between" style="margin-top:8px"><span class="pill">' + (ar ? 'التكلفة ' : 'Cost ') + f(cost) + '</span>' +
+        '<span class="pill mid">' + (ar ? 'مجمع الإهلاك ' : 'Depreciation ') + f(dep) + '</span>' +
+        '<span class="pill ok">' + (ar ? 'القيمة الدفترية ' : 'Book value ') + f(n(cost - dep)) + '</span></div>' : '') + '</div>' +
+    (L.length ? '<div class="card" style="padding:0"><div class="mlist">' + L.map(function (a) {
+      var dis = a.status === 'disposed';
+      return '<div class="mrow" style="display:block"><div class="row between"><b style="font-size:13.5px">' + esc(a.name || '') + '</b>' +
+        '<span class="amt">' + f(assetBook(a)) + '</span></div>' +
+        '<div class="hint">' + esc(a.date || '') + ' · ' + (ar ? 'تكلفة ' : 'cost ') + f(n(a.cost)) + ' · ' + (ar ? 'إهلاك شهري ' : 'monthly ') + f(assetMonthly(a)) +
+        (dis ? ' · <span class="pill no">' + (ar ? 'مستبعد' : 'disposed') + '</span>' : (assetDone(a) ? ' · <span class="pill">' + (ar ? 'مكتمل الإهلاك' : 'fully depreciated') + '</span>' : '')) + '</div>' +
+        '<div class="row" style="margin-top:6px"><button class="btn s sm" onclick="assetEdit(\'' + a.id + '\')">' + (ar ? 'تعديل' : 'Edit') + '</button>' +
+        (!dis ? '<button class="btn d sm" onclick="assetDispose(\'' + a.id + '\')">' + (ar ? 'استبعاد/بيع' : 'Dispose') + '</button>' : '') + '</div></div>';
+    }).join('') + '</div></div>'
+      : '<div class="card"><div class="empty">' + (ar ? 'مفيش أصول مسجلة' : 'No assets yet') + '</div></div>') +
+    '<div class="card"><b>' + (ar ? 'إهلاك الشهر' : 'Monthly depreciation') + '</b>' +
+      '<div class="grid"><div><label>' + (ar ? 'الشهر' : 'Month') + '</label><input type="month" id="depm" value="' + today().slice(0, 7) + '"></div>' +
+      '<div style="display:flex;align-items:flex-end"><button class="btn" onclick="postDep()">' + (ar ? 'ترحيل الإهلاك' : 'Post depreciation') + '</button></div></div>' +
+      '<div class="hint" style="margin-top:6px">' + (ar ? 'بيترحّل مرة واحدة لكل شهر، ومش بيرحّل لأصل مستبعد أو خلص إهلاكه.' : 'Posts once per month, skips disposed or fully depreciated assets.') + '</div></div>';
+}
+var ASSET = null;
+function assetNew() { ASSET = { id: uid(), name: '', date: today(), cost: 0, salvage: 0, months: 60, cat: '', note: '' }; assetForm(); }
+function assetEdit(id) { var a = (D.assets || []).filter(function (x) { return x.id === id; })[0]; if (!a) return; ASSET = JSON.parse(JSON.stringify(a)); assetForm(); }
+function assetForm() {
+  var ar = lang === 'ar', a = ASSET;
+  $('#app').innerHTML = head(ar ? 'أصل ثابت' : 'Fixed asset', '<button class="btn s sm" onclick="go(\'assets\')">‹ ' + t('back') + '</button>') +
+    '<div class="card"><div class="grid"><div><label>' + (ar ? 'الاسم' : 'Name') + '</label><input value="' + esc(a.name) + '" onchange="ASSET.name=this.value"></div>' +
+      '<div><label>' + (ar ? 'الفئة' : 'Category') + '</label><input value="' + esc(a.cat || '') + '" onchange="ASSET.cat=this.value"></div></div>' +
+      '<div class="grid"><div><label>' + (ar ? 'تاريخ الشراء' : 'Purchase date') + '</label><input type="date" value="' + a.date + '" onchange="ASSET.date=this.value"></div>' +
+      '<div><label>' + (ar ? 'التكلفة' : 'Cost') + '</label><input type="number" step="any" value="' + n(a.cost) + '" onchange="ASSET.cost=this.value;assetForm()"></div></div>' +
+      '<div class="grid"><div><label>' + (ar ? 'قيمة الإنقاذ' : 'Salvage') + '</label><input type="number" step="any" value="' + n(a.salvage) + '" onchange="ASSET.salvage=this.value;assetForm()"></div>' +
+      '<div><label>' + (ar ? 'العمر (شهور)' : 'Life (months)') + '</label><input type="number" step="1" value="' + assetMonths(a) + '" onchange="ASSET.months=this.value;assetForm()"></div></div>' +
+      '<label>' + (ar ? 'ملاحظات' : 'Notes') + '</label><textarea rows="2" onchange="ASSET.note=this.value">' + esc(a.note || '') + '</textarea>' +
+      '<div class="hint" style="margin-top:6px">' + (ar ? 'الإهلاك الشهري: ' : 'Monthly depreciation: ') + '<b>' + f(assetMonthly(a)) + '</b></div></div>' +
+    '<div class="card" style="position:sticky;bottom:0;border-top:2px solid #0b2d5a"><button class="btn" style="width:100%" onclick="assetSave()">' + t('save') + '</button></div>';
+}
+function assetSave() {
+  if (window.Roles && !Roles.guard('write')) return;
+  if (!ASSET.name) return alert(lang === 'ar' ? 'اكتب اسم الأصل' : 'Enter a name');
+  if (n(ASSET.cost) <= 0) return alert(lang === 'ar' ? 'التكلفة لازم تكون أكبر من صفر' : 'Cost must be > 0');
+  D.assets = D.assets || [];
+  var i = D.assets.findIndex(function (x) { return x.id === ASSET.id; });
+  if (i >= 0) D.assets[i] = ASSET; else D.assets.push(ASSET);
+  if (window.Roles) Roles.log(lang === 'ar' ? 'أصل ثابت' : 'Asset', ASSET.name + ' — ' + f(n(ASSET.cost)));
+  save(); ASSET = null; assetsView();
+}
+function assetDispose(id) {
+  var a = (D.assets || []).filter(function (x) { return x.id === id; })[0];
+  if (!a) return;
+  var ar = lang === 'ar';
+  var p = prompt(ar ? 'قيمة البيع (اكتب 0 لو استبعاد بدون بيع)' : 'Sale proceeds (0 for scrapping)', '0');
+  if (p === null) return;
+  var proceeds = n(p);
+  var book = assetBook(a), acc = assetPosted(a);
+  a.status = 'disposed'; a.disposedDate = today(); a.proceeds = proceeds;
+  /* قيد الاستبعاد: مدين مجمع الإهلاك + (خسارة/ربح) + النقدية / دائن تكلفة الأصل */
+  var lines = [{ acc: '1310', dr: acc, cr: 0 }];
+  if (proceeds > 0) lines.push({ acc: '1000', dr: proceeds, cr: 0 });
+  var diff = n(proceeds - book);
+  if (diff < 0) lines.push({ acc: '5900', dr: n(-diff), cr: 0 });
+  else if (diff > 0) lines.push({ acc: '5900', dr: 0, cr: diff });
+  lines.push({ acc: '1300', dr: 0, cr: n(a.cost) });
+  D.seq = D.seq || {}; D.seq.JV = n(D.seq.JV) + 1;
+  D.journals.push({ id: uid(), no: 'JV-' + String(D.seq.JV).padStart(4, '0'), date: today(), ts: nowISO(), desc: (ar ? 'استبعاد أصل: ' : 'Disposal: ') + a.name, lines: lines });
+  if (window.Roles) Roles.log(ar ? 'استبعاد أصل' : 'Asset disposed', a.name + ' — ' + f(book));
+  save(); assetsView();
+}
+function postDep() {
+  if (window.Roles && !Roles.guard('write')) return;
+  var ar = lang === 'ar';
+  var m = (document.getElementById('depm') || {}).value || today().slice(0, 7);
+  var total = 0, cnt = 0;
+  (D.assets || []).forEach(function (a) {
+    if (a.status === 'disposed') return;
+    a.posted = a.posted || [];
+    if (a.posted.some(function (p) { return p.period === m; })) return;
+    if (a.posted.length >= assetMonths(a)) return;
+    var amt = assetMonthly(a);
+    if (amt <= 0) return;
+    a.posted.push({ period: m, amount: amt });
+    total = n(total + amt); cnt++;
+  });
+  if (!cnt) return toast(ar ? 'مفيش إهلاك جديد للشهر ده' : 'Nothing to post for this month');
+  D.seq = D.seq || {}; D.seq.JV = n(D.seq.JV) + 1;
+  D.journals.push({ id: uid(), no: 'JV-' + String(D.seq.JV).padStart(4, '0'), date: m + '-28', ts: nowISO(),
+    desc: (ar ? 'إهلاك شهر ' : 'Depreciation ') + m,
+    lines: [{ acc: '6200', dr: n(total), cr: 0 }, { acc: '1310', dr: 0, cr: n(total) }] });
+  if (window.Roles) Roles.log(ar ? 'إهلاك' : 'Depreciation', m + ' — ' + f(n(total)));
+  save(); assetsView();
+  toast(ar ? ('اترحّل إهلاك ' + cnt + ' أصل بقيمة ' + f(n(total))) : ('Posted ' + cnt + ' assets: ' + f(n(total))));
+}
 function repView() {
   var P = per(), m = sums(P.from, P.to), sm = stockMap();
   setTimeout(function () {
@@ -2143,7 +2249,10 @@ var ACC = {
   '4000': { ar: 'المبيعات', en: 'Sales', t: 'rev' },
   '5000': { ar: 'تكلفة المبيعات', en: 'Cost of sales', t: 'exp' },
   '5900': { ar: 'فروق جرد المخزون', en: 'Inventory adjustments', t: 'exp' },
+  '1300': { ar: 'الأصول الثابتة', en: 'Fixed assets', t: 'asset' },
+  '1310': { ar: 'مجمع إهلاك الأصول', en: 'Accumulated depreciation', t: 'asset' },
   '6100': { ar: 'الرواتب والأجور', en: 'Salaries and wages', t: 'exp' },
+  '6200': { ar: 'مصروف الإهلاك', en: 'Depreciation expense', t: 'exp' },
   '6150': { ar: 'تأمينات صاحب العمل', en: 'Employer GOSI', t: 'exp' }
 };
 function expAcc(cat) {
