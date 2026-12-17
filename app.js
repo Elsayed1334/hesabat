@@ -3044,7 +3044,8 @@ function accView(sub) {
     '<div><label>' + t('to') + '</label><input type="date" value="' + P.to + '" onchange="per().to=this.value;accView()"></div></div></div>' +
     '<div class="row" style="margin-bottom:8px;overflow-x:auto;flex-wrap:nowrap">' + tabsHtml + '</div>' +
     '<div class="row" style="margin-bottom:8px"><button class="btn sm" onclick="vouchersView(\'RV\')">' + t('vouchers') + '</button>' +
-    '<button class="btn s sm" onclick="newJournal()">' + t('jvNew') + '</button></div>' + body;
+    '<button class="btn s sm" onclick="newJournal()">' + t('jvNew') + '</button>' +
+    '<button class="btn s sm" onclick="go(\'assets\')">' + (lang === 'ar' ? 'الأصول الثابتة' : 'Fixed assets') + '</button></div>' + body;
   setTimeout(function () { var on = document.querySelector('#app .chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }, 30);
 }
 function printVat() {
