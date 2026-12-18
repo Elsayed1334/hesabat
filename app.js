@@ -2695,6 +2695,67 @@ function repView() {
     '<tr><td>' + t('inputVat') + ' — ' + t('expL') + '</td><td>' + f(m.es) + '</td><td>' + f(m.ev) + '</td></tr>' +
     '<tr><td><b>' + t('netVat') + '</b></td><td></td><td><b class="' + (vatNet >= 0 ? 'neg' : 'pos') + '">' + f(vatNet) + '</b></td></tr></table></div>' +
     '<div class="hint">' + (vatNet >= 0 ? t('due') : t('refund')) + '</div></div>' +
+/* ---------- تفصيل ضريبة القيمة المضافة (بند ٣): وعاء وضريبة لكل نوع + الإشعارات والمرتجعات ---------- */
+function vatDetailCard(P) {
+  var ar = lang === 'ar';
+  function B() { return { stdB: 0, stdV: 0, zeroB: 0 }; }
+  var s = B(), p = B(), ex = B(), cn = B(), dn = B(), sr = B(), pr = B();
+  function add(b, base, rate, vat) {
+    base = n(base);
+    if (n(rate) > 0) { b.stdB = n(b.stdB + base); b.stdV = n(b.stdV + (vat == null ? n(base * n(rate)) : n(vat))); }
+    else b.zeroB = n(b.zeroB + base);
+  }
+  function inPer(d) { d = String(d || ''); return d >= String(P.from || '') && d <= String(P.to || ''); }
+  (D.invoices || []).forEach(function (i) {
+    if (!inPer(i.date)) return;
+    var X = fxOf(i), tgt = i.type === 'S' ? s : p;
+    (i.items || []).forEach(function (it) {
+      var base = n(n(it.q) * n(it.p)) * X, rate = it.vat == null ? vatR() : n(it.vat);
+      add(tgt, base, rate, n(base * rate));
+    });
+  });
+  (D.returns || []).forEach(function (r) {
+    if (!inPer(r.date)) return;
+    var tgt = r.type === 'SR' ? sr : pr;
+    (r.items || []).forEach(function (it) {
+      var base = n(n(it.q) * n(it.p)), rate = it.vat == null ? vatR() : n(it.vat);
+      add(tgt, base, rate, n(base * rate));
+    });
+  });
+  (D.notes || []).forEach(function (x) {
+    if (!inPer(x.date)) return;
+    var b = x.type === 'CN' ? cn : dn;
+    b.stdB = n(b.stdB + n(x.sub)); b.stdV = n(b.stdV + n(x.vat));
+  });
+  (D.expenses || []).forEach(function (e) {
+    if (!inPer(e.date) || !e.vat) return;
+    ex.stdB = n(ex.stdB + n(e.amt)); ex.stdV = n(ex.stdV + n(n(e.amt) * vatR()));
+  });
+  var sBaseStd = n(s.stdB - sr.stdB - cn.stdB), sBaseZero = n(s.zeroB - sr.zeroB);
+  var outVat = n(s.stdV - sr.stdV - cn.stdV);
+  var pBaseStd = n(p.stdB - pr.stdB - dn.stdB), pBaseZero = n(p.zeroB - pr.zeroB);
+  var inVat = n(p.stdV - pr.stdV - dn.stdV + ex.stdV);
+  var net = n(outVat - inVat);
+  var row = function (a, b, c, bold) {
+    return '<tr><td>' + (bold ? '<b>' + a + '</b>' : a) + '</td><td class="amt">' + (b === null ? '' : (bold ? '<b>' + f(b) + '</b>' : f(b))) + '</td><td class="amt">' + (c === null ? '' : (bold ? '<b>' + f(c) + '</b>' : f(c))) + '</td></tr>';
+  };
+  return '<div class="card"><h3>' + (ar ? 'تفصيل ضريبة القيمة المضافة' : 'VAT return detail') + '</h3>' +
+    '<div class="hint" style="margin-bottom:6px">' + (ar ? 'من ' : 'From ') + esc(P.from || '') + (ar ? ' إلى ' : ' to ') + esc(P.to || '') + ' · ' + (ar ? 'نسبة الضريبة ' : 'VAT rate ') + f(vatR() * 100) + '%</div>' +
+    '<div class="tw"><table><tr><th>' + (ar ? 'البند' : 'Line') + '</th><th>' + (ar ? 'الوعاء' : 'Base') + '</th><th>' + (ar ? 'الضريبة' : 'VAT') + '</th></tr>' +
+    row(ar ? 'مبيعات بالسعر الأساسي' : 'Sales at standard rate', sBaseStd, s.stdV) +
+    row(ar ? 'مبيعات بالسعر الصفري / المعفاة' : 'Zero-rated / exempt sales', sBaseZero, null) +
+    row(ar ? 'ناقص: إشعارات دائن ومرتجعات بيع' : 'Less: credit notes and sales returns', n(sr.stdB + cn.stdB), n(sr.stdV + cn.stdV)) +
+    row(ar ? 'ضريبة المخرجات الصافية' : 'Net output VAT', null, outVat, true) +
+    row(ar ? 'مشتريات بالسعر الأساسي' : 'Purchases at standard rate', pBaseStd, p.stdV) +
+    row(ar ? 'مشتريات بالسعر الصفري / المعفاة' : 'Zero-rated / exempt purchases', pBaseZero, null) +
+    row(ar ? 'ناقص: إشعارات مدين ومرتجعات شراء' : 'Less: debit notes and purchase returns', n(pr.stdB + dn.stdB), n(pr.stdV + dn.stdV)) +
+    row(ar ? 'مصروفات عليها ضريبة' : 'Expenses with VAT', ex.stdB, ex.stdV) +
+    row(ar ? 'ضريبة المدخلات الصافية' : 'Net input VAT', null, inVat, true) +
+    row(ar ? 'الصافي' : 'Net', null, net, true) + '</table></div>' +
+    '<div class="hint">' + (net >= 0 ? (ar ? 'مستحق على المنشأة: ' : 'Payable: ') : (ar ? 'قابل للاسترداد: ' : 'Refundable: ')) + '<b>' + f(Math.abs(net)) + ' ' + esc(baseCur()) + '</b></div>' +
+    '<div class="hint" style="margin-top:6px">' + (ar ? 'ده تفصيل مساعد بس — الإقرار الرسمي بيتقدّم من بوابة هيئة الزكاة والضريبة والجمارك، وسند مش معتمد منها ولا بيقدّم الإقرار نيابة عنك.' : 'This is a helper breakdown only — the official return is filed on the ZATCA portal; Sanad is not ZATCA-approved and does not file for you.') + '</div></div>';
+}
+    vatDetailCard(P) +
     '<div class="card"><h3>' + t('pl') + '</h3><table>' +
     '<tr><td>' + t('salesL') + '</td><td class="amt">' + f(m.s.sub) + '</td></tr>' +
     '<tr><td>' + t('purchL') + '</td><td class="amt">(' + f(m.p.sub) + ')</td></tr>' +
