@@ -2656,45 +2656,6 @@ function postDep() {
   save(); assetsView();
   toast(ar ? ('اترحّل إهلاك ' + cnt + ' أصل بقيمة ' + f(n(total))) : ('Posted ' + cnt + ' assets: ' + f(n(total))));
 }
-function repView() {
-  var P = per(), m = sums(P.from, P.to), sm = stockMap();
-  setTimeout(function () {
-    var ap = document.getElementById('app');
-    if (!ap || document.getElementById('banklink')) return;
-    var d = document.createElement('div');
-    d.id = 'banklink';
-    d.className = 'card';
-    d.innerHTML = '<div class="row between"><div><b>' + (lang === 'ar' ? 'المطابقة البنكية' : 'Bank reconciliation') + '</b>' +
-      '<div class="hint">' + (lang === 'ar' ? 'استورد كشف الحساب وطابقه مع الفواتير والتحصيلات.' : 'Import a statement and match it.') + '</div></div>' +
-      '<button class="btn s sm" onclick="go(\'bank\')">' + (lang === 'ar' ? 'افتح' : 'Open') + '</button></div>';
-    ap.insertBefore(d, ap.firstChild);
-  }, 0);
-  var invVal = 0, saleVal = 0;
-  Object.keys(sm).forEach(function (k) {
-    invVal += sm[k].val;
-    var p = D.products.find(function (x) { return x.id == k; });
-    saleVal += sm[k].qty * n(p ? p.sell : 0);
-  });
-  var custBal = D.clients.map(function (x) {
-    var b = 0; D.invoices.forEach(function (i) { if (i.type === 'S' && i.party == x.id) b += remOf(i); }); return { name: x.name, b: n(b) };
-  }).filter(function (x) { return x.b; });
-  var supBal = D.suppliers.map(function (x) {
-    var b = 0; D.invoices.forEach(function (i) { if (i.type === 'P' && i.party == x.id) b += remOf(i); }); return { name: x.name, b: n(b) };
-  }).filter(function (x) { return x.b; });
-  var ag = agingRows('S'), bk = [0, 0, 0, 0];
-  ag.forEach(function (x) { bk[x.bucket] += x.rem; });
-  var vatNet = n(m.s.vat - m.p.vat - m.ev);
-  $('#app').innerHTML = head(t('reports')) +
-    '<div class="card noprint"><div class="grid"><div><label>' + t('from') + '</label><input type="date" value="' + P.from + '" onchange="per().from=this.value;repView()"></div>' +
-    '<div><label>' + t('to') + '</label><input type="date" value="' + P.to + '" onchange="per().to=this.value;repView()"></div></div>' +
-    '<div class="row"><button class="btn s sm" onclick="printReport()">' + t('printRep') + '</button><button class="btn s sm" onclick="exportReport()">' + t('exportCsv') + '</button></div></div>' +
-    '<div class="card"><h3>' + t('vatReturn') + '</h3><div class="tw"><table>' +
-    '<tr><th></th><th>' + t('amount') + '</th><th>' + t('vat') + '</th></tr>' +
-    '<tr><td>' + t('outputVat') + '</td><td>' + f(m.s.sub) + '</td><td>' + f(m.s.vat) + '</td></tr>' +
-    '<tr><td>' + t('inputVat') + ' — ' + t('purchL') + '</td><td>' + f(m.p.sub) + '</td><td>' + f(m.p.vat) + '</td></tr>' +
-    '<tr><td>' + t('inputVat') + ' — ' + t('expL') + '</td><td>' + f(m.es) + '</td><td>' + f(m.ev) + '</td></tr>' +
-    '<tr><td><b>' + t('netVat') + '</b></td><td></td><td><b class="' + (vatNet >= 0 ? 'neg' : 'pos') + '">' + f(vatNet) + '</b></td></tr></table></div>' +
-    '<div class="hint">' + (vatNet >= 0 ? t('due') : t('refund')) + '</div></div>' +
 /* ---------- تفصيل ضريبة القيمة المضافة (بند ٣): وعاء وضريبة لكل نوع + الإشعارات والمرتجعات ---------- */
 function vatDetailCard(P) {
   var ar = lang === 'ar';
@@ -2755,6 +2716,46 @@ function vatDetailCard(P) {
     '<div class="hint">' + (net >= 0 ? (ar ? 'مستحق على المنشأة: ' : 'Payable: ') : (ar ? 'قابل للاسترداد: ' : 'Refundable: ')) + '<b>' + f(Math.abs(net)) + ' ' + esc(baseCur()) + '</b></div>' +
     '<div class="hint" style="margin-top:6px">' + (ar ? 'ده تفصيل مساعد بس — الإقرار الرسمي بيتقدّم من بوابة هيئة الزكاة والضريبة والجمارك، وسند مش معتمد منها ولا بيقدّم الإقرار نيابة عنك.' : 'This is a helper breakdown only — the official return is filed on the ZATCA portal; Sanad is not ZATCA-approved and does not file for you.') + '</div></div>';
 }
+function repView() {
+  var P = per(), m = sums(P.from, P.to), sm = stockMap();
+  setTimeout(function () {
+    var ap = document.getElementById('app');
+    if (!ap || document.getElementById('banklink')) return;
+    var d = document.createElement('div');
+    d.id = 'banklink';
+    d.className = 'card';
+    d.innerHTML = '<div class="row between"><div><b>' + (lang === 'ar' ? 'المطابقة البنكية' : 'Bank reconciliation') + '</b>' +
+      '<div class="hint">' + (lang === 'ar' ? 'استورد كشف الحساب وطابقه مع الفواتير والتحصيلات.' : 'Import a statement and match it.') + '</div></div>' +
+      '<button class="btn s sm" onclick="go(\'bank\')">' + (lang === 'ar' ? 'افتح' : 'Open') + '</button></div>';
+    ap.insertBefore(d, ap.firstChild);
+  }, 0);
+  var invVal = 0, saleVal = 0;
+  Object.keys(sm).forEach(function (k) {
+    invVal += sm[k].val;
+    var p = D.products.find(function (x) { return x.id == k; });
+    saleVal += sm[k].qty * n(p ? p.sell : 0);
+  });
+  var custBal = D.clients.map(function (x) {
+    var b = 0; D.invoices.forEach(function (i) { if (i.type === 'S' && i.party == x.id) b += remOf(i); }); return { name: x.name, b: n(b) };
+  }).filter(function (x) { return x.b; });
+  var supBal = D.suppliers.map(function (x) {
+    var b = 0; D.invoices.forEach(function (i) { if (i.type === 'P' && i.party == x.id) b += remOf(i); }); return { name: x.name, b: n(b) };
+  }).filter(function (x) { return x.b; });
+  var ag = agingRows('S'), bk = [0, 0, 0, 0];
+  ag.forEach(function (x) { bk[x.bucket] += x.rem; });
+  var vatNet = n(m.s.vat - m.p.vat - m.ev);
+  $('#app').innerHTML = head(t('reports')) +
+    '<div class="card noprint"><div class="grid"><div><label>' + t('from') + '</label><input type="date" value="' + P.from + '" onchange="per().from=this.value;repView()"></div>' +
+    '<div><label>' + t('to') + '</label><input type="date" value="' + P.to + '" onchange="per().to=this.value;repView()"></div></div>' +
+    '<div class="row"><button class="btn s sm" onclick="printReport()">' + t('printRep') + '</button><button class="btn s sm" onclick="exportReport()">' + t('exportCsv') + '</button></div></div>' +
+    '<div class="card"><h3>' + t('vatReturn') + '</h3><div class="tw"><table>' +
+    '<tr><th></th><th>' + t('amount') + '</th><th>' + t('vat') + '</th></tr>' +
+    '<tr><td>' + t('outputVat') + '</td><td>' + f(m.s.sub) + '</td><td>' + f(m.s.vat) + '</td></tr>' +
+    '<tr><td>' + t('inputVat') + ' — ' + t('purchL') + '</td><td>' + f(m.p.sub) + '</td><td>' + f(m.p.vat) + '</td></tr>' +
+    '<tr><td>' + t('inputVat') + ' — ' + t('expL') + '</td><td>' + f(m.es) + '</td><td>' + f(m.ev) + '</td></tr>' +
+    '<tr><td><b>' + t('netVat') + '</b></td><td></td><td><b class="' + (vatNet >= 0 ? 'neg' : 'pos') + '">' + f(vatNet) + '</b></td></tr></table></div>' +
+    '<div class="hint">' + (vatNet >= 0 ? t('due') : t('refund')) + '</div></div>' +
+
     vatDetailCard(P) +
     '<div class="card"><h3>' + t('pl') + '</h3><table>' +
     '<tr><td>' + t('salesL') + '</td><td class="amt">' + f(m.s.sub) + '</td></tr>' +
