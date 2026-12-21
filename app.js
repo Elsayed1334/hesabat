@@ -1614,7 +1614,7 @@ function repsView() {
       '<th class="num">' + (ar ? 'عمولة على المحصّل' : 'Commission on collected') + '</th><th></th></tr></thead>' +
     '<tbody>' + (rows || '<tr><td colspan="10" class="hint">' + (ar ? 'مفيش مناديب بعد — أضف أول مندوب.' : 'No reps yet — add the first one.') + '</td></tr>') + '</tbody></table></div>' +
     '<div class="hint" style="margin-top:8px">' + (ar
-      ? 'الأرقام دي **تقديرية** لحد ما تعتمد أساس العمولة لكل مندوب. الأساس الافتراضي: صافي المبيعات بدون ضريبة (الضريبة مش بيع)، والمرتجعات المرتبطة بفواتير المندوب بتتخصم. لو غيّرت الأساس لـ«على المحصّل» بتتحسب على المبلغ اللي اتحصّل فعلاً.'
+      ? 'الأرقام دي <b>تقديرية</b> لحد ما تعتمد أساس العمولة لكل مندوب. الأساس الافتراضي: صافي المبيعات بدون ضريبة (الضريبة مش بيع)، والمرتجعات المرتبطة بفواتير المندوب بتتخصم. لو غيّرت الأساس لـ«على المحصّل» بتتحسب على المبلغ اللي اتحصّل فعلاً.'
       : 'These figures are estimates until you approve each rep\'s basis. Default basis: net sales excluding VAT (VAT is not revenue), less returns linked to the rep\'s invoices. Switching the basis to "on collected" uses the amount actually collected.') + '</div>';
 }
 function repEdit(id) {
