@@ -1558,42 +1558,64 @@ function listAnalytics(type) {
 function repById(id) { return (D.reps || []).filter(function (r) { return r.id === id; })[0] || null; }
 function repName(id) { var r = repById(id); return r ? r.name : ''; }
 function repStats(rid) {
-  var n1 = 0, tot1 = 0, col = 0, comm = 0;
+  var cnt = 0, net = 0, gross = 0, col = 0, ret = 0, linked = {};
   (D.invoices || []).forEach(function (i) {
     if (i.type !== 'S' || (i.rep || '') !== rid) return;
     var T = tot(i), X = fxOf(i);
-    n1++; tot1 = n(tot1 + n(T.total * X)); col = n(col + n(n(i.paid || 0) * X));
+    cnt++; gross = n(gross + n(T.total * X)); net = n(net + n(T.sub * X));
+    col = n(col + n(n(i.paid || 0) * X));
+    linked[i.id] = 1;
   });
-  var r = repById(rid); var rate = r ? n(r.rate) : 0;
-  comm = n(tot1 * rate / 100);
-  return { count: n1, total: tot1, collected: col, rate: rate, comm: comm };
+  (D.returns || []).forEach(function (r) {
+    if (r.type !== 'SR') return;
+    var inv = r.invId ? (D.invoices || []).filter(function (x) { return x.id === r.invId; })[0] : null;
+    if (!inv || (inv.rep || '') !== rid) return;
+    ret = n(ret + n(retTot(r).sub * fxOf(inv)));
+  });
+  net = n(net - ret);
+  var r0 = repById(rid), rate = r0 ? n(r0.rate) : 0;
+  var basis = (r0 && r0.basis === 'collected') ? 'collected' : 'sales';
+  var cs = n(net * rate / 100), cc = n(col * rate / 100);
+  return { count: cnt, net: net, gross: gross, collected: col, returns: ret, rate: rate, basis: basis,
+    commSales: cs, commCollected: cc, comm: basis === 'collected' ? cc : cs };
 }
 function repsView() {
   var ar = lang === 'ar';
   var rows = (D.reps || []).map(function (r) {
     var s2 = repStats(r.id);
+    var onS = s2.basis === 'sales', onC = s2.basis === 'collected';
     return '<tr>' +
       '<td>' + esc(r.name) + '</td>' +
       '<td dir="ltr">' + esc(r.phone || '') + '</td>' +
       '<td class="num">' + f(n(r.rate)) + '%</td>' +
+      '<td>' + (onS ? (ar ? 'على المبيعات' : 'On sales') : (ar ? 'على المحصّل' : 'On collected')) + '</td>' +
       '<td class="num">' + s2.count + '</td>' +
-      '<td class="num">' + f(s2.total) + '</td>' +
+      '<td class="num">' + f(s2.net) + '</td>' +
       '<td class="num">' + f(s2.collected) + '</td>' +
-      '<td class="num"><b>' + f(s2.comm) + '</b></td>' +
+      '<td class="num"' + (onS ? ' style="font-weight:800;color:#0b2d5a"' : '') + '>' + f(s2.commSales) + '</td>' +
+      '<td class="num"' + (onC ? ' style="font-weight:800;color:#0b2d5a"' : '') + '>' + f(s2.commCollected) + '</td>' +
       '<td><button class="ico" title="' + (ar ? 'تعديل' : 'Edit') + '" onclick="repEdit(\'' + r.id + '\')">✎</button>' +
       '<button class="ico" title="' + (ar ? 'حذف' : 'Delete') + '" onclick="repDel(\'' + r.id + '\')">🗑</button></td></tr>';
   }).join('');
-  var totAll = (D.reps || []).reduce(function (a, r) { var s2 = repStats(r.id); return { t: n(a.t + s2.total), c: n(a.c + s2.comm), k: a.k + s2.count }; }, { t: 0, c: 0, k: 0 });
+  var totAll = (D.reps || []).reduce(function (a, r) { var s2 = repStats(r.id); return { t: n(a.t + s2.net), c: n(a.c + s2.comm), k: a.k + s2.count }; }, { t: 0, c: 0, k: 0 });
   $('#app').innerHTML =
     '<div class="pg-hd"><div class="pg-hd-t"><h1>' + (ar ? 'المناديب' : 'Sales reps') + '</h1>' +
       '<div class="pg-stats"><span>' + (ar ? 'عدد المناديب' : 'Reps') + ' <b>' + (D.reps || []).length + '</b></span>' +
-      '<span>' + (ar ? 'مبيعاتهم' : 'Sales') + ' <b>' + f(totAll.t) + '</b></span>' +
+      '<span>' + (ar ? 'صافي مبيعاتهم' : 'Net sales') + ' <b>' + f(totAll.t) + '</b></span>' +
       '<span>' + (ar ? 'عمولاتهم' : 'Commission') + ' <b>' + f(totAll.c) + '</b></span></div></div>' +
       '<div class="row pg-acts"><button class="btn sm" onclick="repEdit(\'\')">+ ' + (ar ? 'مندوب جديد' : 'New rep') + '</button>' +
       '<button class="btn s sm" onclick="go(\'sales\')">' + (ar ? 'فواتير المبيعات' : 'Sales invoices') + '</button></div></div>' +
-    '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>' + (ar ? 'المندوب' : 'Rep') + '</th><th>' + (ar ? 'الهاتف' : 'Phone') + '</th><th class="num">' + (ar ? 'النسبة' : 'Rate') + '</th><th class="num">' + (ar ? 'فواتير' : 'Invoices') + '</th><th class="num">' + (ar ? 'المبيعات' : 'Sales') + '</th><th class="num">' + (ar ? 'المحصّل' : 'Collected') + '</th><th class="num">' + (ar ? 'العمولة' : 'Commission') + '</th><th></th></tr></thead>' +
-    '<tbody>' + (rows || '<tr><td colspan="8" class="hint">' + (ar ? 'مفيش مناديب بعد — أضف أول مندوب.' : 'No reps yet — add the first one.') + '</td></tr>') + '</tbody></table></div>' +
-    '<div class="hint" style="margin-top:8px">' + (ar ? 'العمولة بتتحسب على إجمالي فواتير المبيعات المسجّلة باسم المندوب × النسبة اللي تحددها. المحصّل للعلم بس.' : 'Commission = total sales invoices assigned to the rep × the rate you set. Collected is shown for reference.') + '</div>';
+    '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
+      '<th>' + (ar ? 'المندوب' : 'Rep') + '</th><th>' + (ar ? 'الهاتف' : 'Phone') + '</th><th class="num">' + (ar ? 'النسبة' : 'Rate') + '</th>' +
+      '<th>' + (ar ? 'الأساس' : 'Basis') + '</th><th class="num">' + (ar ? 'فواتير' : 'Invoices') + '</th>' +
+      '<th class="num">' + (ar ? 'صافي المبيعات (بدون ضريبة)' : 'Net sales (excl. VAT)') + '</th>' +
+      '<th class="num">' + (ar ? 'المحصّل' : 'Collected') + '</th>' +
+      '<th class="num">' + (ar ? 'عمولة على المبيعات' : 'Commission on sales') + '</th>' +
+      '<th class="num">' + (ar ? 'عمولة على المحصّل' : 'Commission on collected') + '</th><th></th></tr></thead>' +
+    '<tbody>' + (rows || '<tr><td colspan="10" class="hint">' + (ar ? 'مفيش مناديب بعد — أضف أول مندوب.' : 'No reps yet — add the first one.') + '</td></tr>') + '</tbody></table></div>' +
+    '<div class="hint" style="margin-top:8px">' + (ar
+      ? 'الأرقام دي **تقديرية** لحد ما تعتمد أساس العمولة لكل مندوب. الأساس الافتراضي: صافي المبيعات بدون ضريبة (الضريبة مش بيع)، والمرتجعات المرتبطة بفواتير المندوب بتتخصم. لو غيّرت الأساس لـ«على المحصّل» بتتحسب على المبلغ اللي اتحصّل فعلاً.'
+      : 'These figures are estimates until you approve each rep\'s basis. Default basis: net sales excluding VAT (VAT is not revenue), less returns linked to the rep\'s invoices. Switching the basis to "on collected" uses the amount actually collected.') + '</div>';
 }
 function repEdit(id) {
   var ar = lang === 'ar', r = repById(id) || { id: '', name: '', phone: '', rate: 0 };
@@ -1602,6 +1624,9 @@ function repEdit(id) {
     '<div class="card"><label>' + (ar ? 'الاسم' : 'Name') + '</label><input id="rp_n" value="' + esc(r.name) + '">' +
     '<div class="grid"><div><label>' + (ar ? 'الهاتف' : 'Phone') + '</label><input id="rp_p" dir="ltr" value="' + esc(r.phone || '') + '"></div>' +
     '<div><label>' + (ar ? 'نسبة العمولة %' : 'Commission %') + '</label><input id="rp_r" type="number" step="any" value="' + n(r.rate) + '"></div></div>' +
+    '<label>' + (ar ? 'أساس العمولة' : 'Commission basis') + '</label><select id="rp_b">' +
+      '<option value="sales"' + ((r.basis || 'sales') === 'sales' ? ' selected' : '') + '>' + (ar ? 'صافي المبيعات (بدون ضريبة)' : 'Net sales (excl. VAT)') + '</option>' +
+      '<option value="collected"' + (r.basis === 'collected' ? ' selected' : '') + '>' + (ar ? 'المحصّل فعلاً' : 'Amount collected') + '</option></select>' +
     '<div class="row" style="margin-top:10px"><button class="btn" onclick="repSave(\'' + esc(id) + '\')">' + (ar ? 'حفظ' : 'Save') + '</button></div></div>';
 }
 function repSave(id) {
@@ -1610,7 +1635,7 @@ function repSave(id) {
   var nm = ($('#rp_n') || {}).value || '';
   if (!nm.trim()) return toast(ar ? 'اكتب اسم المندوب' : 'Enter the rep name');
   D.reps = D.reps || [];
-  var o = { id: id || ('rp' + Date.now().toString(36)), name: nm.trim(), phone: (($('#rp_p') || {}).value || '').trim(), rate: n(($('#rp_r') || {}).value) };
+  var o = { id: id || ('rp' + Date.now().toString(36)), name: nm.trim(), phone: (($('#rp_p') || {}).value || '').trim(), rate: n(($('#rp_r') || {}).value), basis: (($('#rp_b') || {}).value || 'sales') };
   var i = D.reps.findIndex(function (x) { return x.id === o.id; });
   if (i >= 0) D.reps[i] = o; else D.reps.push(o);
   save(); toast(ar ? 'اتحفظ' : 'Saved'); repsView();
@@ -3203,6 +3228,7 @@ function exportReport() {
 }
 
 function exportInvCsv(type) {
+  if (window.Roles && Roles.canTab && !Roles.canTab(tab)) return;
   var ar = lang === 'ar', key = type === 'S' ? 'clients' : 'suppliers';
   var q = function (x) { return '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; };
   var rows = [[ar ? 'النوع' : 'type', ar ? 'الرقم' : 'no', ar ? 'التاريخ' : 'date', ar ? 'الطرف' : 'party',

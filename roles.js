@@ -20,7 +20,7 @@
   var CUR = { id: 'owner', name: '', role: 'owner' };
   /* ---------- صلاحيات دقيقة لكل قسم × أربع درجات ---------- */
   var SECT = [
-    { id: 'sales', ar: 'المبيعات', en: 'Sales', tabs: ['sales', 'pos'] },
+    { id: 'sales', ar: 'المبيعات', en: 'Sales', tabs: ['sales', 'pos', 'reps'] },
     { id: 'purchases', ar: 'المشتريات', en: 'Purchases', tabs: ['purch'] },
     { id: 'stock', ar: 'المخزون', en: 'Inventory', tabs: ['stock'] },
     { id: 'clients', ar: 'العملاء', en: 'Customers', tabs: ['cl'] },
