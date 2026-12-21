@@ -1463,15 +1463,17 @@ function invList(type) {
       '<span>' + t('total') + ' <b>' + f(sumT) + '</b></span>' +
       '<span>' + t('unpaidTot') + ' <b>' + f(sumU) + '</b></span></div></div>' +
       '<div class="row pg-acts">' +
-      (type === 'S' ? '<button class="btn s sm" onclick="go(\'reps\')">' + (lang === 'ar' ? 'المناديب' : 'Sales reps') + '</button>' : '') +
+      '<button class="btn sm" onclick="newInv(\'' + type + '\')">+ ' + (lang === 'ar' ? (type === 'S' ? 'إضافة فاتورة' : 'إضافة فاتورة شراء') : (type === 'S' ? 'New invoice' : 'New bill')) + '</button>' +
+      '<button class="btn s sm" onclick="payView(\'' + type + '\')">' + (lang === 'ar' ? 'سداد سريع' : 'Quick payment') + '</button>' +
+      (type === 'S' ? '<button class="btn s sm" onclick="go(\'reps\')">' + (lang === 'ar' ? 'إضافة مندوب' : 'Add rep') + '</button>' : '') +
+      '<button class="btn s sm" onclick="exportInvCsv(\'' + type + '\')">' + (lang === 'ar' ? 'تصدير' : 'Export') + '</button>' +
+      '<button class="btn s sm" onclick="go(\'set\')">' + (lang === 'ar' ? 'إعداد الفاتورة' : 'Invoice settings') + '</button>' +
       (type === 'S' ? '<button class="btn s sm" onclick="quoteList()">' + t('quotes') + '</button>' : '') +
       '<button class="btn s sm" onclick="returnsView(\'' + (type === 'S' ? 'SR' : 'PR') + '\')">' + t('returns') + '</button>' +
       '<button class="btn s sm" onclick="notesView(\'' + (type === 'S' ? 'CN' : 'DN') + '\')">' + (lang === 'ar' ? (type === 'S' ? 'إشعار دائن' : 'إشعار مدين') : 'Note') + '</button>' +
       '<button class="btn s sm" onclick="recurringView(\'' + type + '\')">' + t('recurring') + '</button>' +
-      '<button class="btn s sm" onclick="go(\'' + (type === 'S' ? 'cl' : 'su') + '\')">' + t(type === 'S' ? 'cl' : 'su') + '</button>' +
-      '<button class="btn s sm" onclick="payView(\'' + type + '\')">' + t('collect') + '</button></div></div>' +
+      '<button class="btn s sm" onclick="go(\'' + (type === 'S' ? 'cl' : 'su') + '\')">' + t(type === 'S' ? 'cl' : 'su') + '</button></div></div>' +
     '<div class="tb">' +
-      '<button class="btn tb-new" onclick="newInv(\'' + type + '\')">' + t(type === 'S' ? 'newSale' : 'newPurch') + '</button>' +
       (type === 'P' ? '<button class="btn s tb-new" onclick="go(\'po\')">' + (lang === 'ar' ? 'أوامر الشراء' : 'Purchase orders') + '</button>' : '') +
       '<input class="tb-q" value="' + esc(ui.invq || '') + '" placeholder="' + esc(t('search')) + '" onchange="ui.invq=this.value;render()">' +
       '<select onchange="ui.invst=this.value;render()">' + stOpt('', t('stAll')) + stOpt('paid', t('paidF')) + stOpt('part', t('partF')) + stOpt('unpaid', t('unpaid')) + '</select>' +
@@ -3198,6 +3200,20 @@ function exportReport() {
     rows.push(['expense', '', e.date, e.cat + ' ' + (e.desc || ''), n(e.amt), e.vat ? n(n(e.amt) * vatR()) : 0, n(n(e.amt) * (e.vat ? 1 + vatR() : 1)), '']);
   });
   dl('sanad-report.csv', '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\n'), 'text/csv');
+}
+
+function exportInvCsv(type) {
+  var ar = lang === 'ar', key = type === 'S' ? 'clients' : 'suppliers';
+  var q = function (x) { return '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; };
+  var rows = [[ar ? 'النوع' : 'type', ar ? 'الرقم' : 'no', ar ? 'التاريخ' : 'date', ar ? 'الطرف' : 'party',
+    ar ? 'المندوب' : 'rep', ar ? 'قبل الضريبة' : 'subtotal', ar ? 'الضريبة' : 'vat', ar ? 'الإجمالي' : 'total', ar ? 'المدفوع' : 'paid', ar ? 'المتبقي' : 'remaining', ar ? 'الحالة' : 'status']];
+  (D.invoices || []).forEach(function (i) {
+    if (i.type !== type) return;
+    var T = tot(i), s = statOf(i);
+    rows.push([i.type === 'S' ? 'sale' : 'purchase', i.no, i.date, partyName(key, i.party), repName(i.rep || ''),
+      n(T.sub), n(T.vat), n(T.total), n(i.paid || 0), n(remOf(i)), s === 'paid' ? 'paid' : (s === 'part' ? 'part' : 'unpaid')]);
+  });
+  dl('sanad-' + (type === 'S' ? 'sales' : 'purchases') + '.csv', '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\n'), 'text/csv');
 }
 
 /* ---------- بند ٢١: QR الدفع + تذكير التحصيل + رسوم بيانية ---------- */
