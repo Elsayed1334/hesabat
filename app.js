@@ -1620,6 +1620,75 @@ async function repDel(id) {
   (D.invoices || []).forEach(function (i) { if (i.rep === id) i.rep = ''; });
   save(); repsView();
 }
+/* ---------- تحليلات المصروفات والعملاء والمخزون (v112) ---------- */
+function expAnalytics() {
+  var ar = lang === 'ar';
+  var byCat = {}, paid = 0, unpaid = 0, months = lastMonths(12), mv = months.map(function () { return 0; });
+  (D.expenses || []).forEach(function (e) {
+    var amt = n(n(e.amt) * (e.vat ? 1 + vatR() : 1));
+    var c = e.cat || (ar ? 'غير مصنّف' : 'Uncategorised');
+    byCat[c] = n((byCat[c] || 0) + amt);
+    if (e.paid === false) unpaid = n(unpaid + amt); else paid = n(paid + amt);
+    var mi = months.indexOf(String(e.date || '').slice(0, 7));
+    if (mi >= 0) mv[mi] = n(mv[mi] + amt);
+  });
+  var COL = ['#5b5bd6', '#12b76a', '#f5b83d', '#e5484d', '#3f8ee0', '#8e5bd6'];
+  var catRows = Object.keys(byCat).map(function (k, i) { return { l: k, v: byCat[k], c: COL[i % COL.length] }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 6);
+  var tot = n(paid + unpaid);
+  var donut = donutSVG(catRows.map(function (x) { return { v: x.v, c: x.c }; }), 140);
+  return '<div class="an-grid">' +
+    '<div class="an-card"><h4>' + (ar ? 'المصروفات حسب البند' : 'Expenses by category') + '</h4><div class="an-donut">' + donut +
+      '<div class="an-leg">' + (catRows.length ? catRows.map(function (x) { return '<div class="lg"><i style="background:' + x.c + '"></i>' + esc(x.l) + ' <b>' + f(x.v) + '</b></div>'; }).join('') : '<div class="hint">' + (ar ? 'مفيش بيانات' : 'No data') + '</div>') + '</div></div></div>' +
+    '<div class="an-card"><h4>' + (ar ? 'حسب حالة السداد' : 'By payment state') + '</h4>' +
+      hbarsSVG([{ l: ar ? 'مدفوع' : 'Paid', v: paid, c: '#12b76a' }, { l: ar ? 'غير مدفوع' : 'Unpaid', v: unpaid, c: '#e5484d' }]) +
+      '<div class="hint">' + (ar ? 'الإجمالي: ' : 'Total: ') + f(tot) + '</div></div>' +
+    '<div class="an-card an-wide"><h4>' + (ar ? 'آخر ١٢ شهر' : 'Last 12 months') + '</h4>' + monthCols(mv, months.map(function (m) { return m.slice(5) + '/' + m.slice(2, 4); })) + '</div>' +
+    '</div>';
+}
+function partyAnalytics(kind) {
+  var ar = lang === 'ar', type = kind === 'clients' ? 'S' : 'P';
+  var rows = D[kind].map(function (x) {
+    var bal = 0, inv12 = 0;
+    (D.invoices || []).forEach(function (i) { if (i.type === type && i.party == x.id) { bal = n(bal + n(remOf(i) * fxOf(i))); inv12 = n(inv12 + n(tot(i).total * fxOf(i))); } });
+    return { name: x.name, bal: bal, inv: inv12 };
+  });
+  var b0 = 0, b30 = 0, b60 = 0;
+  rows.forEach(function (r) { if (r.bal <= 0) return; if (r.bal <= 5000) b0 = n(b0 + r.bal); else if (r.bal <= 20000) b30 = n(b30 + r.bal); else b60 = n(b60 + r.bal); });
+  var top = rows.slice().sort(function (a, b) { return b.bal - a.bal; }).slice(0, 6).map(function (r) { return { l: r.name, v: r.bal, c: '#3f8ee0' }; });
+  var months = lastMonths(12), mv = months.map(function (m) {
+    var t2 = 0;
+    (D.invoices || []).forEach(function (i) { if (i.type === type && String(i.date || '').slice(0, 7) === m) t2 = n(t2 + n(tot(i).total * fxOf(i))); });
+    return t2;
+  });
+  return '<div class="an-grid">' +
+    '<div class="an-card"><h4>' + (ar ? 'توزيع الأرصدة' : 'Balance split') + '</h4><div class="an-donut">' +
+      donutSVG([{ v: b0, c: '#12b76a' }, { v: b30, c: '#f5b83d' }, { v: b60, c: '#e5484d' }], 140) +
+      '<div class="an-leg"><div class="lg"><i style="background:#12b76a"></i>' + (ar ? 'حتى ٥٠٠٠' : 'up to 5,000') + ' <b>' + f(b0) + '</b></div>' +
+      '<div class="lg"><i style="background:#f5b83d"></i>' + (ar ? '٥٠٠١ – ٢٠٠٠٠' : '5,001 – 20,000') + ' <b>' + f(b30) + '</b></div>' +
+      '<div class="lg"><i style="background:#e5484d"></i>' + (ar ? 'أكثر من ٢٠٠٠٠' : 'over 20,000') + ' <b>' + f(b60) + '</b></div></div></div></div>' +
+    '<div class="an-card"><h4>' + (ar ? 'أكبر ٦ أرصدة' : 'Top 6 balances') + '</h4>' + (top.length ? hbarsSVG(top) : '<div class="hint">' + (ar ? 'مفيش أرصدة' : 'No balances') + '</div>') + '</div>' +
+    '<div class="an-card an-wide"><h4>' + (ar ? 'آخر ١٢ شهر' : 'Last 12 months') + '</h4>' + monthCols(mv, months.map(function (m) { return m.slice(5) + '/' + m.slice(2, 4); })) + '</div>' +
+    '</div>';
+}
+function stockAnalytics() {
+  var ar = lang === 'ar', sm = stockMap(), byCat = {};
+  Object.keys(sm).forEach(function (k) {
+    var pr = (D.products || []).filter(function (p) { return p.id == k; })[0] || {};
+    var c = pr.cat || (ar ? 'بدون تصنيف' : 'Uncategorised');
+    byCat[c] = n((byCat[c] || 0) + n(sm[k].val));
+  });
+  var COL = ['#5b5bd6', '#12b76a', '#f5b83d', '#e5484d', '#3f8ee0', '#8e5bd6'];
+  var rows = Object.keys(byCat).map(function (k, i) { return { l: k, v: byCat[k], c: COL[i % COL.length] }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 6);
+  var top = Object.keys(sm).map(function (k) {
+    var pr = (D.products || []).filter(function (p) { return p.id == k; })[0] || {};
+    return { l: pr.name || k, v: n(sm[k].val), c: '#0b2d5a' };
+  }).sort(function (a, b) { return b.v - a.v; }).slice(0, 6);
+  return '<div class="an-grid">' +
+    '<div class="an-card"><h4>' + (ar ? 'قيمة المخزون حسب التصنيف' : 'Stock value by category') + '</h4><div class="an-donut">' + donutSVG(rows.map(function (x) { return { v: x.v, c: x.c }; }), 140) +
+      '<div class="an-leg">' + (rows.length ? rows.map(function (x) { return '<div class="lg"><i style="background:' + x.c + '"></i>' + esc(x.l) + ' <b>' + f(x.v) + '</b></div>'; }).join('') : '<div class="hint">' + (ar ? 'مفيش مخزون' : 'No stock') + '</div>') + '</div></div></div>' +
+    '<div class="an-card"><h4>' + (ar ? 'أعلى ٦ أصناف بالقيمة' : 'Top 6 items by value') + '</h4>' + (top.length ? hbarsSVG(top) : '<div class="hint">' + (ar ? 'مفيش بيانات' : 'No data') + '</div>') + '</div>' +
+    '</div>';
+}
 function quoteList() {
   var L = (D.quotes || []).slice().sort(function (a, b) { return (b.date + (b.ts || '')).localeCompare(a.date + (a.ts || '')); });
   var rows = L.map(function (q) {
@@ -2086,6 +2155,7 @@ function stockView() {
       '<div class="cell cv"><small>' + t('valCost') + '</small><b>' + f(s.val) + '</b>' + (isLow ? '<span class="pill no">' + t('lowStockShort') + '</span>' : '<span class="pill ok">' + f(n(p.sell)) + '</span>') + '</div></div>';
   }).join('');
   $('#app').innerHTML = head(t('stockT'), '<button class="btn sm" onclick="prodForm()">' + t('newProd') + '</button>') +
+    stockAnalytics() +
     '<div class="grid3"><div class="card stat"><span>' + t('products') + '</span><b>' + D.products.length + '</b></div>' +
     '<div class="card stat"><span>' + t('valCost') + '</span><b>' + f(val) + '</b></div>' +
     '<div class="card stat"><span>' + t('valSale') + '</span><b>' + f(sale) + '</b></div>' +
@@ -2295,6 +2365,7 @@ function party(kind) {
       '<button class="btn d" onclick="delParty(\'' + kind + '\',\'' + x.id + '\')">' + t('del') + '</button></div></div>';
   }).join('');
   $('#app').innerHTML = head(t(kind === 'clients' ? 'cl' : 'su')) +
+    partyAnalytics(kind) +
     '<div class="card"><div class="grid"><div><label>' + t('name') + '</label><input id="pn_' + kind + '" aria-label="' + t('name') + '"></div>' +
     '<div><label>' + t('phone') + '</label><input id="pp_' + kind + '" inputmode="tel" aria-label="' + t('phone') + '"></div></div>' +
     '<label>' + t('vatNo') + '</label><input id="pv_' + kind + '" inputmode="numeric" aria-label="' + t('vatNo') + '">' +
@@ -2415,6 +2486,7 @@ function expView() {
   var L = D.expenses.slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
   var cats = t('cats');
   $('#app').innerHTML = head(t('expL')) +
+    expAnalytics() +
     '<div class="card"><div class="grid"><div><label>' + t('date') + '</label><input type="date" id="ed" value="' + today() + '"></div>' +
     '<div><label>' + t('expCat') + '</label><select id="ec">' + cats.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></div></div>' +
     (D.branches.length > 1 ? '<label>' + t('branch') + '</label><select id="ebr">' + D.branches.map(function (b) { return '<option value="' + b.id + '"' + (b.id === D.co.branch ? ' selected' : '') + '>' + esc(lang === 'ar' ? b.name : (b.nameEn || b.name)) + '</option>'; }).join('') + '</select>' : '') +
