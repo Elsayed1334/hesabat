@@ -370,10 +370,15 @@ img,video,iframe{max-width:100%}
 #scrim{display:none;position:fixed;inset:0;background:rgba(6,20,38,.45);z-index:65}
 #scrim.on{display:block}
 #splash{position:fixed;inset:0;z-index:9999;background:radial-gradient(120% 90% at 50% 30%,#12406f 0%,#0a2547 60%,#071a33 100%);display:flex;align-items:center;justify-content:center;transition:opacity .35s ease}
-#splash img{width:min(62vw,300px);height:auto;border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#splash .spin{display:flex;flex-direction:column;align-items:center;gap:10px}
+#splash img{width:min(36vw,150px);height:auto;border-radius:26px;box-shadow:0 18px 48px rgba(0,0,0,.4)}
+#splash b{color:#fff;font-size:30px;font-weight:800;letter-spacing:.5px}
+#splash small{color:#8fb4d8;font-size:12px;letter-spacing:3px}
 #splash.off{opacity:0;pointer-events:none}
-.authbrand{display:flex;justify-content:center;margin:2px 0 14px}
-.authbrand img{width:min(58vw,250px);height:auto;border-radius:16px;box-shadow:0 12px 30px rgba(11,45,90,.2)}
+.authbrand{display:flex;flex-direction:column;align-items:center;gap:8px;margin:4px 0 16px}
+.authbrand img{width:92px;height:92px;border-radius:22px;box-shadow:0 12px 30px rgba(11,45,90,.22)}
+.authbrand b{font-size:25px;color:var(--navy);font-weight:800;letter-spacing:.4px}
+.authbrand small{color:var(--muted);font-size:12px}
 
 @media (max-width:1023px){
   #side{display:block;position:fixed;inset-inline-start:0;top:0;bottom:0;width:274px;max-width:84vw;z-index:70;overflow:auto;
@@ -422,23 +427,23 @@ header.site{background:linear-gradient(180deg,#ffffff,#f4f9fd);box-shadow:0 6px 
   <button class="langbtn" id="acctbtn" onclick="go('account')">دخول</button>
   <button class="langbtn" id="langbtn" onclick="toggleLang()">EN</button>
 </header>
-<div id="splash" aria-hidden="true"><img src="assets/logo-sanad.png" alt="سند SANAD" width="480" height="255"></div>
+<div id="splash" aria-hidden="true"><div class="spin"><img src="assets/icon-512.png" alt="سند SANAD" width="512" height="512"><b>سند</b><small>SANAD</small></div></div>
 <div id="scrim" onclick="sideDrawer(0)"></div>
 <main id="app"></main>
 
 <nav class="tabs" id="nav"></nav>
 <div id="printArea"></div>
-<script src="qr.js?v=124"></script>
-<script src="auth.js?v=124"></script>
-<script src="sub.js?v=124"></script>
-<script src="payroll.js?v=124"></script>
-<script src="roles.js?v=124"></script>
-<script src="calc.js?v=124"></script>
-<script src="docs.js?v=124"></script>
-<script src="rent.js?v=124"></script>
-<script src="import.js?v=124"></script>
-<script src="app.js?v=124"></script>
-<script src="faq.js?v=124"></script>
+<script src="qr.js?v=125"></script>
+<script src="auth.js?v=125"></script>
+<script src="sub.js?v=125"></script>
+<script src="payroll.js?v=125"></script>
+<script src="roles.js?v=125"></script>
+<script src="calc.js?v=125"></script>
+<script src="docs.js?v=125"></script>
+<script src="rent.js?v=125"></script>
+<script src="import.js?v=125"></script>
+<script src="app.js?v=125"></script>
+<script src="faq.js?v=125"></script>
 <script>
 (function(){var done=false;function off(){if(done)return;done=true;var e=document.getElementById('splash');if(!e)return;e.classList.add('off');setTimeout(function(){if(e&&e.parentNode)e.parentNode.removeChild(e)},420);}
 window.addEventListener('load',function(){setTimeout(off,500)});setTimeout(off,4000);window.sanadSplashOff=off;})();
