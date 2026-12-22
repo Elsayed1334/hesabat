@@ -37,8 +37,10 @@
 html,body{margin:0;padding:0}
 body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:#0f1e2e;padding-bottom:184px;-webkit-text-size-adjust:100%}
 header.site{background:#fff;border-bottom:1px solid var(--line);padding:8px 12px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20}
-header.site .brand{display:flex;flex-direction:column;gap:1px;min-width:0}
-header.site img.logo{height:42px;width:auto;display:block;border-radius:11px;box-shadow:0 4px 14px rgba(11,45,90,.18)}
+header.site .brand{display:flex;flex-direction:row;align-items:center;gap:9px;min-width:0}
+header.site .bname{display:flex;flex-direction:column;gap:0;min-width:0;line-height:1.15}
+header.site .bname b{font-size:19px;color:var(--navy);letter-spacing:.2px;font-weight:800}
+header.site img.logo{height:44px;width:44px;display:block;border-radius:11px;box-shadow:0 4px 14px rgba(11,45,90,.18)}
 header.site .tag{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.site .sp{flex:1}
 .langbtn{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:99px;padding:7px 12px;font:600 12.5px/1 inherit;min-height:38px;cursor:pointer}
@@ -387,7 +389,8 @@ img,video,iframe{max-width:100%}
   header.site{gap:6px}
   header.site .tag{display:none}
   header.site .langbtn{padding:7px 10px;white-space:nowrap;font-size:12px}
-  header.site .logo{height:34px}
+  header.site .logo{height:36px;width:36px}
+  header.site .bname b{font-size:17px}
 }
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px;margin:10px 0}
 .kpi{background:linear-gradient(180deg,#fff 0%,#f1f7fd 100%);border:1px solid #e2ebf4;border-radius:14px;padding:10px 12px;
@@ -411,8 +414,8 @@ header.site{background:linear-gradient(180deg,#ffffff,#f4f9fd);box-shadow:0 6px 
 <header class="site">
   <button class="langbtn menubtn" id="menubtn" aria-label="القائمة" onclick="sideDrawer(1)">&#9776;</button>
   <div class="brand">
-    <img class="logo" src="assets/logo-sanad.png" alt="سند SANAD" width="480" height="255">
-    <span class="tag" id="tagline">شريكك الذكي في إدارة أعمالك</span>
+    <img class="logo" src="assets/icon-512.png" alt="سند SANAD" width="512" height="512">
+    <span class="bname"><b>سند</b><span class="tag" id="tagline">شريكك الذكي في إدارة أعمالك</span></span>
   </div>
   <div class="sp"></div>
   <span class="pill" id="subchip" style="display:none;cursor:pointer;margin-inline-end:6px"></span>
@@ -425,17 +428,17 @@ header.site{background:linear-gradient(180deg,#ffffff,#f4f9fd);box-shadow:0 6px 
 
 <nav class="tabs" id="nav"></nav>
 <div id="printArea"></div>
-<script src="qr.js?v=123"></script>
-<script src="auth.js?v=123"></script>
-<script src="sub.js?v=123"></script>
-<script src="payroll.js?v=123"></script>
-<script src="roles.js?v=123"></script>
-<script src="calc.js?v=123"></script>
-<script src="docs.js?v=123"></script>
-<script src="rent.js?v=123"></script>
-<script src="import.js?v=123"></script>
-<script src="app.js?v=123"></script>
-<script src="faq.js?v=123"></script>
+<script src="qr.js?v=124"></script>
+<script src="auth.js?v=124"></script>
+<script src="sub.js?v=124"></script>
+<script src="payroll.js?v=124"></script>
+<script src="roles.js?v=124"></script>
+<script src="calc.js?v=124"></script>
+<script src="docs.js?v=124"></script>
+<script src="rent.js?v=124"></script>
+<script src="import.js?v=124"></script>
+<script src="app.js?v=124"></script>
+<script src="faq.js?v=124"></script>
 <script>
 (function(){var done=false;function off(){if(done)return;done=true;var e=document.getElementById('splash');if(!e)return;e.classList.add('off');setTimeout(function(){if(e&&e.parentNode)e.parentNode.removeChild(e)},420);}
 window.addEventListener('load',function(){setTimeout(off,500)});setTimeout(off,4000);window.sanadSplashOff=off;})();
