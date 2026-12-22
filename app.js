@@ -1748,7 +1748,6 @@ function stockAnalytics() {
     '</div>';
 }
 /* ================= رسوم إضافية لكل قائمة (v116) ================= */
-window.payrollAnalytics = function () { try { return payrollAnalytics(); } catch (e) { return ''; } };
 function kpiRow(items) {
   return '<div class="kpis">' + items.map(function (k) {
     return '<div class="kpi"><small>' + esc(k.l) + '</small><b' + (k.c ? ' style="color:' + k.c + '"' : '') + '>' + k.v + '</b></div>';

@@ -159,7 +159,7 @@
     else if (PU.t === 'eos') body = eosView();
     else if (PU.t === 'set') body = setForm();
     else body = runList();
-    ap.innerHTML = head(tt('pay'), '') + (typeof payrollAnalytics === 'function' ? payrollAnalytics() : '') + subTabs() + body;
+    ap.innerHTML = head(tt('pay'), '') + (function () { try { return typeof payrollAnalytics === 'function' ? payrollAnalytics() : ''; } catch (e) { return ''; } })() + subTabs() + body;
     window.scrollTo(0, 0);
   }
 
