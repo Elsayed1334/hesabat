@@ -1522,6 +1522,7 @@ function invList(type) {
 function donutSVG(parts, size) {
   size = size || 150;
   var total = parts.reduce(function (a, p) { return a + Math.max(0, n(p.v)); }, 0);
+  if (!total) return '<div class="hint" style="padding:' + Math.round((size || 150) / 2 - 10) + 'px 0;text-align:center">' + (lang === 'ar' ? 'مفيش بيانات كفاية للرسم' : 'Not enough data to chart') + '</div>';
   var r = size / 2 - 13, cx = size / 2, cy = size / 2, c = 2 * Math.PI * r, off = 0;
   var segs = parts.map(function (p) {
     var v = Math.max(0, n(p.v)); if (!v || !total) return '';
@@ -1539,6 +1540,8 @@ function hbarsSVG(parts) {
   }).join('') + '</div>';
 }
 function monthCols(vals, labels) {
+  var sum = vals.reduce(function (a, v) { return a + Math.abs(n(v)); }, 0);
+  if (!sum) return '<div class="hint">' + (lang === 'ar' ? 'مفيش حركة في آخر ١٢ شهر' : 'No movement in the last 12 months') + '</div>';
   var max = vals.reduce(function (a, v) { return Math.max(a, n(v)); }, 0) || 1;
   return '<div class="cols">' + vals.map(function (v, i) {
     var h = Math.max(2, Math.round(n(v) / max * 100));
