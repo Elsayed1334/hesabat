@@ -882,6 +882,12 @@ var ICON = {
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
 };
 var TABS = ['home', 'sales', 'purch', 'stock', 'emp', 'exp', 'cl', 'acc', 'calc', 'docs', 'rent', 'rep', 'set'];
+function sideDrawer(open) {
+  var s = document.getElementById('side'), sc = document.getElementById('scrim');
+  if (!s) return;
+  if (open) { if (!s.innerHTML) sideNav(); s.classList.add('open'); if (sc) sc.classList.add('on'); document.body.style.overflow = 'hidden'; }
+  else { s.classList.remove('open'); if (sc) sc.classList.remove('on'); document.body.style.overflow = ''; }
+}
 function sideNav() {
   var el = document.getElementById('side');
   if (!el) { el = document.createElement('aside'); el.id = 'side'; document.body.appendChild(el); }
@@ -906,6 +912,7 @@ function sideNav() {
   ];
   var ic = function (k) { return '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (ICON[k] || ICON.set || '<circle cx="12" cy="12" r="8"/>') + '</svg></span>'; };
   var cur = window.SIDEACT || '';
+  if (!el._drawerHooked) { el._drawerHooked = 1; el.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('button') : null; if (b && !b.classList.contains('sgh')) setTimeout(function () { sideDrawer(0); }, 80); }); }
   el.innerHTML = '<div class="sh"><b>SANAD</b><span style="font-size:11px;opacity:.75">سند</span></div>' +
     G.map(function (g) {
       var isOpen = open[g.id] !== false && (open[g.id] === true || ['dash', 'sales', 'purch'].indexOf(g.id) >= 0 || open[g.id] === true);

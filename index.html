@@ -361,6 +361,23 @@ img,video,iframe{max-width:100%}
 #side .sgi{display:none;padding-inline-start:6px;margin-bottom:4px}
 #side .sg.open .sgi{display:block}
 #side .sgi button{font-size:12.5px;font-weight:600;padding:8px 10px;margin:1px 0}
+
+/* ================= v120: درج القائمة على الموبايل + بار تنقل بصف واحد ================= */
+.menubtn{display:none;align-items:center;justify-content:center;width:40px;min-width:40px;height:38px;padding:0;font-size:17px;line-height:1}
+#scrim{display:none;position:fixed;inset:0;background:rgba(6,20,38,.45);z-index:65}
+#scrim.on{display:block}
+@media (max-width:1023px){
+  #side{display:block;position:fixed;inset-inline-start:0;top:0;bottom:0;width:274px;max-width:84vw;z-index:70;overflow:auto;
+    background:linear-gradient(180deg,#0c2f5e 0%,#0a2547 100%);color:#dbe7f3;padding:14px 10px 24px;
+    box-shadow:8px 0 30px rgba(11,45,90,.3);transform:translateX(105%);transition:transform .22s ease}
+  html[dir="ltr"] #side{transform:translateX(-105%)}
+  #side.open{transform:none}
+  .menubtn{display:inline-flex}
+  nav.tabs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{flex:0 0 auto;width:auto;min-width:78px;max-width:none}
+  body{padding-bottom:88px}
+}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px;margin:10px 0}
 .kpi{background:linear-gradient(180deg,#fff 0%,#f1f7fd 100%);border:1px solid #e2ebf4;border-radius:14px;padding:10px 12px;
   box-shadow:0 6px 16px rgba(11,45,90,.08),inset 0 1px 0 #fff}
@@ -381,6 +398,7 @@ header.site{background:linear-gradient(180deg,#ffffff,#f4f9fd);box-shadow:0 6px 
 </head>
 <body>
 <header class="site">
+  <button class="langbtn menubtn" id="menubtn" aria-label="القائمة" onclick="sideDrawer(1)">&#9776;</button>
   <div class="brand">
     <img class="logo" src="assets/logo-wordmark.png" alt="سند SANAD" width="1170" height="420">
     <span class="tag" id="tagline">شريكك الذكي في إدارة أعمالك</span>
@@ -390,20 +408,21 @@ header.site{background:linear-gradient(180deg,#ffffff,#f4f9fd);box-shadow:0 6px 
   <button class="langbtn" id="acctbtn" onclick="go('account')">دخول</button>
   <button class="langbtn" id="langbtn" onclick="toggleLang()">EN</button>
 </header>
+<div id="scrim" onclick="sideDrawer(0)"></div>
 <main id="app"></main>
 
 <nav class="tabs" id="nav"></nav>
 <div id="printArea"></div>
-<script src="qr.js?v=119"></script>
-<script src="auth.js?v=119"></script>
-<script src="sub.js?v=119"></script>
-<script src="payroll.js?v=119"></script>
-<script src="roles.js?v=119"></script>
-<script src="calc.js?v=119"></script>
-<script src="docs.js?v=119"></script>
-<script src="rent.js?v=119"></script>
-<script src="import.js?v=119"></script>
-<script src="app.js?v=119"></script>
-<script src="faq.js?v=119"></script>
+<script src="qr.js?v=120"></script>
+<script src="auth.js?v=120"></script>
+<script src="sub.js?v=120"></script>
+<script src="payroll.js?v=120"></script>
+<script src="roles.js?v=120"></script>
+<script src="calc.js?v=120"></script>
+<script src="docs.js?v=120"></script>
+<script src="rent.js?v=120"></script>
+<script src="import.js?v=120"></script>
+<script src="app.js?v=120"></script>
+<script src="faq.js?v=120"></script>
 </body>
 </html>
