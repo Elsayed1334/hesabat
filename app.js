@@ -886,23 +886,54 @@ function sideNav() {
   var el = document.getElementById('side');
   if (!el) { el = document.createElement('aside'); el.id = 'side'; document.body.appendChild(el); }
   var ar = lang === 'ar';
+  var open = {};
+  try { open = JSON.parse(localStorage.getItem('sanad-side') || '{}') || {}; } catch (e) { open = {}; }
+  var ACT = {
+    home: "go('home')", sales: "go('sales')", quotes: "quoteList()", rets: "returnsView('SR')", reps: "go('reps')",
+    purch: "go('purch')", po: "go('po')", stock: "go('stock')", assets: "go('assets')",
+    acc: "go('acc')", vouchers: "vouchersView('RV')", journals: "journalsView()", exp: "go('exp')", rep: "go('rep')",
+    cl: "go('cl')", su: "go('su')", pay: "go('pay')", emp: "go('emp')", pos: "go('pos')", set: "go('set')"
+  };
   var G = [
-    { h: ar ? 'الرئيسية' : 'Main', items: [['home', t('home')], ['pos', t('posBtn')]] },
-    { h: ar ? 'المبيعات' : 'Sales', items: [['sales', t('sales')], ['reps', ar ? 'المناديب' : 'Sales reps'], ['cl', t('cl')]] },
-    { h: ar ? 'المشتريات' : 'Purchases', items: [['purch', t('purch')], ['su', t('su')]] },
-    { h: ar ? 'المنتجات والأصول' : 'Products & assets', items: [['stock', t('stock')], ['assets', ar ? 'الأصول الثابتة' : 'Fixed assets']] },
-    { h: ar ? 'المحاسبة والمالية' : 'Accounting', items: [['acc', t('acc')], ['exp', t('exp')], ['rep', t('rep')]] },
-    { h: ar ? 'الموظفين' : 'People', items: [['pay', ar ? 'الرواتب' : 'Payroll'], ['emp', t('emp')]] },
-    { h: '', items: [['set', t('set')]] }
+    { id: 'dash', h: ar ? 'لوحة المتابعة' : 'Dashboard', items: [['home', t('home')]] },
+    { id: 'sales', h: ar ? 'المبيعات' : 'Sales', items: [['sales', t('sales')], ['quotes', ar ? 'عروض الأسعار' : 'Quotes'], ['rets', ar ? 'المرتجعات' : 'Returns'], ['reps', ar ? 'المناديب' : 'Sales reps']] },
+    { id: 'purch', h: ar ? 'المشتريات' : 'Purchases', items: [['purch', t('purch')], ['po', ar ? 'أوامر الشراء' : 'Purchase orders']] },
+    { id: 'stock', h: ar ? 'المنتجات والأصول' : 'Products & assets', items: [['stock', t('stock')], ['assets', ar ? 'الأصول الثابتة' : 'Fixed assets']] },
+    { id: 'acc', h: ar ? 'المحاسبة والمالية' : 'Accounting', items: [['acc', t('acc')], ['vouchers', ar ? 'السندات' : 'Vouchers'], ['journals', ar ? 'القيود' : 'Journals'], ['exp', t('exp')], ['rep', t('rep')]] },
+    { id: 'party', h: ar ? 'العملاء والموردون' : 'Customers & suppliers', items: [['cl', t('cl')], ['su', t('su')]] },
+    { id: 'hr', h: ar ? 'الموظفون' : 'People', items: [['pay', ar ? 'الرواتب' : 'Payroll'], ['emp', t('emp')]] },
+    { id: 'more', h: ar ? 'أخرى' : 'More', items: [['pos', t('posBtn')], ['set', t('set')]] }
   ];
   var ic = function (k) { return '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (ICON[k] || ICON.set || '<circle cx="12" cy="12" r="8"/>') + '</svg></span>'; };
+  var cur = window.SIDEACT || '';
   el.innerHTML = '<div class="sh"><b>SANAD</b><span style="font-size:11px;opacity:.75">سند</span></div>' +
     G.map(function (g) {
-      return (g.h ? '<h5>' + esc(g.h) + '</h5>' : '') + g.items.map(function (it) {
-        var k = it[0];
-        return '<button class="' + (k === tab ? 'on' : '') + '" onclick="go(\'' + k + '\')">' + ic(k) + '<span>' + esc(it[1]) + '</span></button>';
-      }).join('');
+      var isOpen = open[g.id] !== false && (open[g.id] === true || ['dash', 'sales', 'purch'].indexOf(g.id) >= 0 || open[g.id] === true);
+      if (open[g.id] === undefined) isOpen = ['dash', 'sales', 'purch'].indexOf(g.id) >= 0;
+      var on = g.items.some(function (it) { return it[0] === cur; });
+      return '<div class="sg' + (isOpen ? ' open' : '') + '">' +
+        '<button class="sgh' + (on ? ' has' : '') + '" onclick="sideToggle(\'' + g.id + '\')">' +
+          '<span class="chev">▾</span><span class="sgt">' + esc(g.h) + '</span></button>' +
+        '<div class="sgi">' + g.items.map(function (it) {
+          return '<button class="' + (it[0] === cur ? 'on' : '') + '" onclick="sideGo(\'' + it[0] + '\')">' + ic(it[0]) + '<span>' + esc(it[1]) + '</span></button>';
+        }).join('') + '</div></div>';
     }).join('');
+  window.__SIDE_ACT = ACT;
+}
+function sideToggle(id) {
+  var open = {};
+  try { open = JSON.parse(localStorage.getItem('sanad-side') || '{}') || {}; } catch (e) { open = {}; }
+  var cur = open[id];
+  if (cur === undefined) { var d = ['dash', 'sales', 'purch']; cur = d.indexOf(id) >= 0; }
+  open[id] = !cur;
+  try { localStorage.setItem('sanad-side', JSON.stringify(open)); } catch (e) {}
+  sideNav();
+}
+function sideGo(key) {
+  window.SIDEACT = key;
+  var a = (window.__SIDE_ACT || {})[key];
+  sideNav();
+  try { eval(a || ''); } catch (e) {}
 }
 function nav() {
   try { sideNav(); } catch (e) {}
@@ -914,7 +945,7 @@ function nav() {
   var on = el.querySelector('button.on');
   if (on) { var target = on.offsetLeft - (el.clientWidth / 2) + (on.clientWidth / 2); el.scrollLeft = Math.max(0, target); }
 }
-function go(x) { tab = x; draft = null; ui.q = ''; ui.plimit = 60; if (window.Roles && Roles.secOfTab) window.CURSEC = Roles.secOfTab(x); render(); }
+function go(x) { tab = x; window.SIDEACT = x; draft = null; ui.q = ''; ui.plimit = 60; if (window.Roles && Roles.secOfTab) window.CURSEC = Roles.secOfTab(x); render(); }
 function render() {
   nav(); syncChip();
   if (window.Roles) {
@@ -1716,6 +1747,150 @@ function stockAnalytics() {
     '<div class="an-card"><h4>' + (ar ? 'أعلى ٦ أصناف بالقيمة' : 'Top 6 items by value') + '</h4>' + (top.length ? hbarsSVG(top) : '<div class="hint">' + (ar ? 'مفيش بيانات' : 'No data') + '</div>') + '</div>' +
     '</div>';
 }
+/* ================= رسوم إضافية لكل قائمة (v116) ================= */
+window.payrollAnalytics = function () { try { return payrollAnalytics(); } catch (e) { return ''; } };
+function kpiRow(items) {
+  return '<div class="kpis">' + items.map(function (k) {
+    return '<div class="kpi"><small>' + esc(k.l) + '</small><b' + (k.c ? ' style="color:' + k.c + '"' : '') + '>' + k.v + '</b></div>';
+  }).join('') + '</div>';
+}
+function assetsAnalytics() {
+  var ar = lang === 'ar';
+  var act = (D.assets || []).filter(function (a) { return !a.disposed; });
+  var cost = 0, dep = 0;
+  act.forEach(function (a) { cost = n(cost + n(a.cost)); dep = n(dep + n(assetPosted(a))); });
+  var book = n(cost - dep);
+  var top = act.map(function (a) { return { l: a.name || (ar ? 'أصل' : 'Asset'), v: n(n(a.cost) - n(assetPosted(a))), c: '#3f8ee0' }; })
+    .sort(function (x, y) { return y.v - x.v; }).slice(0, 6);
+  return kpiRow([
+    { l: ar ? 'عدد الأصول' : 'Assets', v: act.length },
+    { l: ar ? 'إجمالي التكلفة' : 'Total cost', v: f(cost) },
+    { l: ar ? 'مجمع الإهلاك' : 'Accumulated dep.', v: f(dep), c: '#e5484d' },
+    { l: ar ? 'القيمة الدفترية' : 'Book value', v: f(book), c: '#12b76a' }
+  ]) + '<div class="an-grid">' +
+    '<div class="an-card"><h4>' + (ar ? 'التكلفة مقابل الإهلاك' : 'Cost vs depreciation') + '</h4><div class="an-donut">' +
+      donutSVG([{ v: dep, c: '#e5484d' }, { v: book, c: '#12b76a' }], 140) +
+      '<div class="an-leg"><div class="lg"><i style="background:#12b76a"></i>' + (ar ? 'القيمة الدفترية' : 'Book value') + ' <b>' + f(book) + '</b></div>' +
+      '<div class="lg"><i style="background:#e5484d"></i>' + (ar ? 'مجمع الإهلاك' : 'Accumulated') + ' <b>' + f(dep) + '</b></div></div></div></div>' +
+    '<div class="an-card"><h4>' + (ar ? 'أعلى ٦ أصول بالقيمة الدفترية' : 'Top 6 assets by book value') + '</h4>' +
+      (top.length ? hbarsSVG(top) : '<div class="hint">' + (ar ? 'مفيش أصول مسجّلة' : 'No assets yet') + '</div>') + '</div></div>';
+}
+function payrollAnalytics() {
+  var ar = lang === 'ar';
+  var runs = (D.payrolls || []).slice().sort(function (a, b) { return String(a.month).localeCompare(String(b.month)); });
+  var basic = 0, allow = 0, bonus = 0, ded = 0, gosi = 0, net = 0;
+  runs.forEach(function (p) {
+    (p.lines || []).forEach(function (l) {
+      basic = n(basic + n(l.basic)); allow = n(allow + n(l.allow)); bonus = n(bonus + n(l.bonus));
+      ded = n(ded + n(l.ded) + n(l.adv)); gosi = n(gosi + n(l.gosiEmp)); net = n(net + n(l.net));
+    });
+  });
+  var months = lastMonths(12), mv = months.map(function (m) {
+    var p = runs.filter(function (x) { return String(x.month) === m; })[0];
+    if (!p) return 0;
+    return (p.lines || []).reduce(function (a, l) { return n(a + n(l.net)); }, 0);
+  });
+  return kpiRow([
+    { l: ar ? 'مسيرات' : 'Runs', v: runs.length },
+    { l: ar ? 'إجمالي الأساسي' : 'Basic', v: f(basic) },
+    { l: ar ? 'بدلات' : 'Allowances', v: f(allow) },
+    { l: ar ? 'استقطاعات + تأمينات' : 'Deductions + GOSI', v: f(n(ded + gosi)), c: '#e5484d' },
+    { l: ar ? 'صافي الرواتب' : 'Net payroll', v: f(net), c: '#12b76a' }
+  ]) + '<div class="an-grid">' +
+    '<div class="an-card"><h4>' + (ar ? 'تركيب الرواتب' : 'Payroll composition') + '</h4><div class="an-donut">' +
+      donutSVG([{ v: basic, c: '#0b2d5a' }, { v: allow, c: '#3f8ee0' }, { v: bonus, c: '#12b76a' }, { v: n(ded + gosi), c: '#e5484d' }], 140) +
+      '<div class="an-leg"><div class="lg"><i style="background:#0b2d5a"></i>' + (ar ? 'أساسي' : 'Basic') + ' <b>' + f(basic) + '</b></div>' +
+      '<div class="lg"><i style="background:#3f8ee0"></i>' + (ar ? 'بدلات' : 'Allowances') + ' <b>' + f(allow) + '</b></div>' +
+      '<div class="lg"><i style="background:#12b76a"></i>' + (ar ? 'مكافآت' : 'Bonus') + ' <b>' + f(bonus) + '</b></div>' +
+      '<div class="lg"><i style="background:#e5484d"></i>' + (ar ? 'استقطاعات وتأمينات' : 'Deductions & GOSI') + ' <b>' + f(n(ded + gosi)) + '</b></div></div></div></div>' +
+    '<div class="an-card an-wide"><h4>' + (ar ? 'صافي الرواتب آخر ١٢ شهر' : 'Net payroll — last 12 months') + '</h4>' +
+      monthCols(mv, months.map(function (m) { return m.slice(5) + '/' + m.slice(2, 4); })) + '</div></div>';
+}
+function vouchersAnalytics(type) {
+  var ar = lang === 'ar';
+  var list = (D.vouchers || []).filter(function (v) { return !type || v.type === type; });
+  var rv = 0, pv = 0;
+  (D.vouchers || []).forEach(function (v) { if (v.type === 'RV') rv = n(rv + n(v.amt)); else pv = n(pv + n(v.amt)); });
+  var months = lastMonths(12);
+  var mv = months.map(function (m) { return (list || []).filter(function (v) { return String(v.date || '').slice(0, 7) === m; }).reduce(function (a, v) { return n(a + n(v.amt)); }, 0); });
+  return kpiRow([
+    { l: ar ? 'سندات قبض' : 'Receipts', v: f(rv), c: '#12b76a' },
+    { l: ar ? 'سندات صرف' : 'Payments', v: f(pv), c: '#e5484d' },
+    { l: ar ? 'الصافي' : 'Net', v: f(n(rv - pv)) },
+    { l: ar ? 'عدد السندات' : 'Count', v: (D.vouchers || []).length }
+  ]) + '<div class="an-grid"><div class="an-card an-wide"><h4>' + (ar ? 'حركة السندات آخر ١٢ شهر' : 'Vouchers — last 12 months') + '</h4>' +
+    monthCols(mv, months.map(function (m) { return m.slice(5) + '/' + m.slice(2, 4); })) + '</div></div>';
+}
+function journalsAnalytics() {
+  var ar = lang === 'ar';
+  var months = lastMonths(12), cnt = {}, val = {};
+  (D.journals || []).forEach(function (j) {
+    var m = String(j.date || '').slice(0, 7); if (months.indexOf(m) < 0) return;
+    var v = (j.lines || []).reduce(function (a, l) { return n(a + n(l.dr)); }, 0);
+    cnt[m] = (cnt[m] || 0) + 1; val[m] = n((val[m] || 0) + v);
+  });
+  var total = Object.keys(val).reduce(function (a, k) { return n(a + val[k]); }, 0);
+  var auto = (D.journals || []).filter(function (j) { return j.auto; }).length;
+  return kpiRow([
+    { l: ar ? 'قيود الفترة' : 'Entries (12m)', v: (D.journals || []).length },
+    { l: ar ? 'قيود آلية' : 'Automatic', v: auto },
+    { l: ar ? 'إجمالي المدين' : 'Total debit', v: f(total) }
+  ]) + '<div class="an-grid"><div class="an-card an-wide"><h4>' + (ar ? 'عدد القيود آخر ١٢ شهر' : 'Journal entries — last 12 months') + '</h4>' +
+    monthCols(months.map(function (m) { return cnt[m] || 0; }), months.map(function (m) { return m.slice(5) + '/' + m.slice(2, 4); })) + '</div></div>';
+}
+function quotesAnalytics() {
+  var ar = lang === 'ar';
+  var st = { open: 0, won: 0, lost: 0, converted: 0 }, cnt = { open: 0, won: 0, lost: 0, converted: 0 };
+  (D.quotes || []).forEach(function (q) {
+    var k = q.status === 'converted' ? 'converted' : (q.status === 'won' ? 'won' : (q.status === 'lost' ? 'lost' : 'open'));
+    st[k] = n(st[k] + n(tot(q).total)); cnt[k]++;
+  });
+  var months = lastMonths(12), mv = months.map(function (m) {
+    return (D.quotes || []).filter(function (q) { return String(q.date || '').slice(0, 7) === m; }).reduce(function (a, q) { return n(a + n(tot(q).total)); }, 0);
+  });
+  var COL = { open: '#f5b83d', won: '#12b76a', lost: '#e5484d', converted: '#5b5bd6' };
+  var LB = { open: ar ? 'مفتوح' : 'Open', won: ar ? 'مكسوب' : 'Won', lost: ar ? 'خسارة' : 'Lost', converted: ar ? 'تحوّل لفاتورة' : 'Converted' };
+  return '<div class="an-grid">' +
+    '<div class="an-card"><h4>' + (ar ? 'حسب الحالة' : 'By status') + '</h4><div class="an-donut">' +
+      donutSVG(['open', 'won', 'lost', 'converted'].map(function (k) { return { v: st[k], c: COL[k] }; }), 140) +
+      '<div class="an-leg">' + ['open', 'won', 'lost', 'converted'].map(function (k) { return '<div class="lg"><i style="background:' + COL[k] + '"></i>' + LB[k] + ' <b>' + f(st[k]) + '</b> <span class="hint">(' + cnt[k] + ')</span></div>'; }).join('') + '</div></div></div>' +
+    '<div class="an-card an-wide"><h4>' + (ar ? 'قيمة العروض آخر ١٢ شهر' : 'Quote value — last 12 months') + '</h4>' + monthCols(mv, months.map(function (m) { return m.slice(5) + '/' + m.slice(2, 4); })) + '</div></div>';
+}
+function returnsAnalytics(type) {
+  var ar = lang === 'ar';
+  var sr = 0, pr = 0, srC = 0, prC = 0;
+  (D.returns || []).forEach(function (r) {
+    if (r.type === 'SR') { sr = n(sr + retTot(r).total); srC++; } else { pr = n(pr + retTot(r).total); prC++; }
+  });
+  var months = lastMonths(12);
+  var mv = months.map(function (m) { return (D.returns || []).filter(function (r) { return String(r.date || '').slice(0, 7) === m; }).reduce(function (a, r) { return n(a + retTot(r).total); }, 0); });
+  return kpiRow([
+    { l: ar ? 'مرتجعات بيع' : 'Sales returns', v: f(sr) + ' (' + srC + ')', c: '#e5484d' },
+    { l: ar ? 'مرتجعات شراء' : 'Purchase returns', v: f(pr) + ' (' + prC + ')', c: '#f5b83d' },
+    { l: ar ? 'الصافي' : 'Net', v: f(n(sr - pr)) }
+  ]) + '<div class="an-grid">' +
+    '<div class="an-card"><h4>' + (ar ? 'بيع مقابل شراء' : 'Sales vs purchase returns') + '</h4>' +
+      hbarsSVG([{ l: ar ? 'مرتجع بيع' : 'Sales', v: sr, c: '#e5484d' }, { l: ar ? 'مرتجع شراء' : 'Purchase', v: pr, c: '#f5b83d' }]) + '</div>' +
+    '<div class="an-card an-wide"><h4>' + (ar ? 'المرتجعات آخر ١٢ شهر' : 'Returns — last 12 months') + '</h4>' + monthCols(mv, months.map(function (m) { return m.slice(5) + '/' + m.slice(2, 4); })) + '</div></div>';
+}
+function posAnalytics() {
+  var ar = lang === 'ar';
+  var byItem = {}, todayStr = today(), todayTotal = 0, todayCount = 0;
+  (D.invoices || []).forEach(function (i) {
+    if (i.type !== 'S') return;
+    if (String(i.date) === todayStr) { todayTotal = n(todayTotal + n(tot(i).total)); todayCount++; }
+    (i.items || []).forEach(function (it) {
+      var k = it.d || (ar ? 'صنف' : 'Item');
+      byItem[k] = n((byItem[k] || 0) + n(n(it.q) * n(it.p)));
+    });
+  });
+  var top = Object.keys(byItem).map(function (k) { return { l: k, v: byItem[k], c: '#0b2d5a' }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 6);
+  return kpiRow([
+    { l: ar ? 'مبيعات اليوم' : 'Today', v: f(todayTotal), c: '#12b76a' },
+    { l: ar ? 'عدد فواتير اليوم' : 'Invoices today', v: todayCount }
+  ]) + '<div class="an-grid"><div class="an-card an-wide"><h4>' + (ar ? 'أكثر ٦ أصناف مبيعًا (قيمة)' : 'Top 6 items by sales value') + '</h4>' +
+    (top.length ? hbarsSVG(top) : '<div class="hint">' + (ar ? 'مفيش مبيعات بعد' : 'No sales yet') + '</div>') + '</div></div>';
+}
 function quoteList() {
   var L = (D.quotes || []).slice().sort(function (a, b) { return (b.date + (b.ts || '')).localeCompare(a.date + (a.ts || '')); });
   var rows = L.map(function (q) {
@@ -1731,7 +1906,7 @@ function quoteList() {
       '<small>' + sub + '</small></div>' +
       '<div style="text-align:end"><div class="amt">' + f(T.total) + '</div><span class="pill ' + cls + '">' + esc(st) + '</span></div></div>';
   }).join('');
-  $('#app').innerHTML = head(t('quotes'), '<button class="btn sm" onclick="newQuote()">' + t('newQ') + '</button><button class="btn s sm" onclick="go(\'sales\')">‹ ' + t('back') + '</button>') +
+  $('#app').innerHTML = quotesAnalytics() + head(t('quotes'), '<button class="btn sm" onclick="newQuote()">' + t('newQ') + '</button><button class="btn s sm" onclick="go(\'sales\')">‹ ' + t('back') + '</button>') +
     '<div class="card">' + (rows || '<div class="empty">' + t('noData') + '</div>') + '</div>';
 }
 function newQuote() {
@@ -2813,7 +2988,7 @@ function assetsView() {
   var act = L.filter(function (a) { return a.status !== 'disposed'; });
   var cost = act.reduce(function (x, a) { return x + n(a.cost); }, 0);
   var dep = act.reduce(function (x, a) { return x + assetPosted(a); }, 0);
-  $('#app').innerHTML = head(ar ? 'الأصول الثابتة' : 'Fixed assets') +
+  $('#app').innerHTML = assetsAnalytics() + head(ar ? 'الأصول الثابتة' : 'Fixed assets') +
     '<div class="card"><div class="row between"><div class="hint">' + (ar
       ? 'إهلاك شهري بالقسط الثابت، والقيد بيتعمل تلقائي على حساب 6200 / 1310.'
       : 'Straight-line monthly depreciation; posts 6200 / 1310 automatically.') + '</div>' +
@@ -3995,7 +4170,7 @@ function accView(sub) {
     var mo = ui.month || today().slice(0, 7);
     body = vatFormHTML(mo);
   }
-  $('#app').innerHTML = head(t('accounting')) +
+  $('#app').innerHTML = head(t('accounting')) + (accSub === 'jv' ? journalsAnalytics() : '') +
     '<div class="card noprint"><div class="row"><div><label>' + t('from') + '</label><input type="date" value="' + P.from + '" onchange="per().from=this.value;accView()"></div>' +
     '<div><label>' + t('to') + '</label><input type="date" value="' + P.to + '" onchange="per().to=this.value;accView()"></div></div></div>' +
     '<div class="row" style="margin-bottom:8px;overflow-x:auto;flex-wrap:nowrap">' + tabsHtml + '</div>' +
@@ -4343,7 +4518,7 @@ function vouchersView(type) {
       '<small><span dir="ltr">' + esc(v.date) + '</span> · ' + esc(v.pm || '') + ' · ' + esc(accName(v.acc)) + '</small></div>' +
       '<div class="amt">' + f(v.amt) + '</div></div>';
   }).join('');
-  $('#app').innerHTML = head(t('vouchers'),
+  $('#app').innerHTML = vouchersAnalytics(type) + head(t('vouchers'),
     '<button class="btn sm" onclick="newVoucher(\'' + type + '\')">' + t(type === 'RV' ? 'newRV' : 'newPV') + '</button>' +
     '<button class="btn s sm" onclick="accView(\'jv\')">‹ ' + t('back') + '</button>') +
     '<div class="row" style="margin-bottom:8px"><button class="chip ' + (type === 'RV' ? 'on' : '') + '" onclick="vouchersView(\'RV\')">' + t('rv') + '</button>' +
@@ -4569,7 +4744,7 @@ function returnsView(type) {
       '<small><span dir="ltr">' + esc(r.date) + '</span> · ' + (r.items || []).length + ' ' + t('lines') + (r.invNo ? ' · ' + esc(r.invNo) : '') + '</small></div>' +
       '<div class="amt">' + f(T.total) + '</div></div>';
   }).join('');
-  $('#app').innerHTML = head(t('returns'),
+  $('#app').innerHTML = returnsAnalytics(type) + head(t('returns'),
     '<button class="btn sm" onclick="newReturn(\'' + type + '\')">' + t(type === 'SR' ? 'newSR' : 'newPR') + '</button>' +
     '<button class="btn s sm" onclick="go(\'' + (type === 'SR' ? 'sales' : 'purch') + '\')">‹ ' + t('back') + '</button>') +
     '<div class="row" style="margin-bottom:8px"><button class="chip ' + (type === 'SR' ? 'on' : '') + '" onclick="returnsView(\'SR\')">' + t('srL') + '</button>' +
@@ -4874,7 +5049,7 @@ function posView() {
     lines += '<div class="li"><div class="t"><b>' + esc(p.name) + '</b><small>' + f(p.sell) + ' × ' + qty + '</small></div>' +
       '<div class="row"><button class="btn s sm" onclick="posAdd(\'' + pid + '\',-1)">−</button><b>' + qty + '</b><button class="btn s sm" onclick="posAdd(\'' + pid + '\',1)">+</button><span class="amt">' + f(line) + '</span></div></div>';
   });
-  $('#app').innerHTML = '<div class="row between"><h2>' + t('pos') + '</h2><button class="btn s sm" onclick="go(\'home\')">' + t('back') + '</button></div>' +
+  $('#app').innerHTML = posAnalytics() + '<div class="row between"><h2>' + t('pos') + '</h2><button class="btn s sm" onclick="go(\'home\')">' + t('back') + '</button></div>' +
     '<div class="card"><input placeholder="' + t('search') + '" value="' + esc(ui.posq || '') + '" oninput="ui.posq=this.value;posView()">' +
     '<div class="row" style="margin-top:6px"><input id="posbc" dir="ltr" inputmode="numeric" placeholder="' + t('scanHint') + '" style="flex:1;margin:0" onkeydown="if(event.key===\'Enter\'){event.preventDefault();posBarcode(this.value);this.value=\'\';}">' +
     '<button class="btn s sm" type="button" onclick="scanBarcode(function(c){posBarcode(c);})">' + t('scan') + '</button></div>' +
