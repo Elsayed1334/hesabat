@@ -27,6 +27,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32">
 <link rel="icon" href="assets/favicon-48.png" sizes="48x48">
+<link rel="icon" href="assets/favicon.png" sizes="64x64">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-1QWMDDZC1F"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-1QWMDDZC1F");</script>
@@ -37,7 +38,7 @@ html,body{margin:0;padding:0}
 body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:#0f1e2e;padding-bottom:184px;-webkit-text-size-adjust:100%}
 header.site{background:#fff;border-bottom:1px solid var(--line);padding:8px 12px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20}
 header.site .brand{display:flex;flex-direction:column;gap:1px;min-width:0}
-header.site img.logo{height:34px;width:auto;display:block}
+header.site img.logo{height:42px;width:auto;display:block;border-radius:11px;box-shadow:0 4px 14px rgba(11,45,90,.18)}
 header.site .tag{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.site .sp{flex:1}
 .langbtn{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:99px;padding:7px 12px;font:600 12.5px/1 inherit;min-height:38px;cursor:pointer}
@@ -366,6 +367,12 @@ img,video,iframe{max-width:100%}
 .menubtn{display:none;align-items:center;justify-content:center;width:40px;min-width:40px;height:38px;padding:0;font-size:17px;line-height:1}
 #scrim{display:none;position:fixed;inset:0;background:rgba(6,20,38,.45);z-index:65}
 #scrim.on{display:block}
+#splash{position:fixed;inset:0;z-index:9999;background:radial-gradient(120% 90% at 50% 30%,#12406f 0%,#0a2547 60%,#071a33 100%);display:flex;align-items:center;justify-content:center;transition:opacity .35s ease}
+#splash img{width:min(62vw,300px);height:auto;border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.35)}
+#splash.off{opacity:0;pointer-events:none}
+.authbrand{display:flex;justify-content:center;margin:2px 0 14px}
+.authbrand img{width:min(58vw,250px);height:auto;border-radius:16px;box-shadow:0 12px 30px rgba(11,45,90,.2)}
+
 @media (max-width:1023px){
   #side{display:block;position:fixed;inset-inline-start:0;top:0;bottom:0;width:274px;max-width:84vw;z-index:70;overflow:auto;
     background:linear-gradient(180deg,#0c2f5e 0%,#0a2547 100%);color:#dbe7f3;padding:14px 10px 24px;
@@ -380,7 +387,7 @@ img,video,iframe{max-width:100%}
   header.site{gap:6px}
   header.site .tag{display:none}
   header.site .langbtn{padding:7px 10px;white-space:nowrap;font-size:12px}
-  header.site .logo{height:30px}
+  header.site .logo{height:34px}
 }
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px;margin:10px 0}
 .kpi{background:linear-gradient(180deg,#fff 0%,#f1f7fd 100%);border:1px solid #e2ebf4;border-radius:14px;padding:10px 12px;
@@ -404,7 +411,7 @@ header.site{background:linear-gradient(180deg,#ffffff,#f4f9fd);box-shadow:0 6px 
 <header class="site">
   <button class="langbtn menubtn" id="menubtn" aria-label="القائمة" onclick="sideDrawer(1)">&#9776;</button>
   <div class="brand">
-    <img class="logo" src="assets/logo-wordmark.png" alt="سند SANAD" width="1170" height="420">
+    <img class="logo" src="assets/logo-sanad.png" alt="سند SANAD" width="480" height="255">
     <span class="tag" id="tagline">شريكك الذكي في إدارة أعمالك</span>
   </div>
   <div class="sp"></div>
@@ -412,21 +419,26 @@ header.site{background:linear-gradient(180deg,#ffffff,#f4f9fd);box-shadow:0 6px 
   <button class="langbtn" id="acctbtn" onclick="go('account')">دخول</button>
   <button class="langbtn" id="langbtn" onclick="toggleLang()">EN</button>
 </header>
+<div id="splash" aria-hidden="true"><img src="assets/logo-sanad.png" alt="سند SANAD" width="480" height="255"></div>
 <div id="scrim" onclick="sideDrawer(0)"></div>
 <main id="app"></main>
 
 <nav class="tabs" id="nav"></nav>
 <div id="printArea"></div>
-<script src="qr.js?v=122"></script>
-<script src="auth.js?v=122"></script>
-<script src="sub.js?v=122"></script>
-<script src="payroll.js?v=122"></script>
-<script src="roles.js?v=122"></script>
-<script src="calc.js?v=122"></script>
-<script src="docs.js?v=122"></script>
-<script src="rent.js?v=122"></script>
-<script src="import.js?v=122"></script>
-<script src="app.js?v=122"></script>
-<script src="faq.js?v=122"></script>
+<script src="qr.js?v=123"></script>
+<script src="auth.js?v=123"></script>
+<script src="sub.js?v=123"></script>
+<script src="payroll.js?v=123"></script>
+<script src="roles.js?v=123"></script>
+<script src="calc.js?v=123"></script>
+<script src="docs.js?v=123"></script>
+<script src="rent.js?v=123"></script>
+<script src="import.js?v=123"></script>
+<script src="app.js?v=123"></script>
+<script src="faq.js?v=123"></script>
+<script>
+(function(){var done=false;function off(){if(done)return;done=true;var e=document.getElementById('splash');if(!e)return;e.classList.add('off');setTimeout(function(){if(e&&e.parentNode)e.parentNode.removeChild(e)},420);}
+window.addEventListener('load',function(){setTimeout(off,500)});setTimeout(off,4000);window.sanadSplashOff=off;})();
+</script>
 </body>
 </html>

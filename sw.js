@@ -1,6 +1,6 @@
-const C = 'sanad-v122';
+const C = 'sanad-v123';
 const F = ['./', 'index.html', 'app.js', 'qr.js', 'auth.js', 'sub.js', 'faq.js', 'faq.json', 'payroll.js', 'calc.js', 'docs.js', 'rent.js', 'import.js', 'roles.js', 'pricing.html', 'manifest.json',
-  'assets/logo-wordmark.png', 'assets/logo-icon.png', 'assets/favicon-32.png',
+  'assets/logo-sanad.png', 'assets/logo-wordmark.png', 'assets/logo-icon.png', 'assets/favicon-32.png', 'assets/icon-512-maskable.png',
   'assets/icon-192.png', 'assets/icon-512.png', 'assets/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(F)).then(() => self.skipWaiting()));

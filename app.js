@@ -5324,6 +5324,7 @@ function accountView() {
   }
   var up = ui.amode === 'up';
   $('#app').innerHTML = head(t('account')) +
+    '<div class="authbrand"><img src="assets/logo-sanad.png" alt="سند SANAD" width="480" height="255"></div>' +
     '<div class="card"><div class="row"><button class="chip ' + (!up ? 'on' : '') + '" onclick="ui.amode=\'in\';accountView()">' + t('signIn') + '</button>' +
     '<button class="chip ' + (up ? 'on' : '') + '" onclick="ui.amode=\'up\';accountView()">' + t('signUp') + '</button></div>' +
     '<label style="margin-top:8px">' + t('email') + '</label><input id="au_mail" type="email" dir="ltr" autocomplete="email">' +
