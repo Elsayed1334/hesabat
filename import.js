@@ -11,7 +11,8 @@
     ['products', 'الأصناف', 'Items'],
     ['clients', 'العملاء', 'Customers'],
     ['suppliers', 'الموردين', 'Suppliers'],
-    ['invoices', 'الفواتير', 'Invoices']
+    ['invoices', 'الفواتير', 'Invoices'],
+    ['expcats', 'بنود المصروفات', 'Expense items']
   ];
 
   /* ---------- CSV ---------- */
@@ -57,6 +58,10 @@
       phone: ['الهاتف', 'الجوال', 'phone', 'mobile', 'tel'],
       vat: ['الرقم الضريبي', 'vat', 'tax number']
     },
+    expcats: {
+      name: ['البند', 'بند المصروف', 'اسم البند', 'البيان', 'الوصف', 'name', 'item', 'category', 'expense'],
+      budget: ['الموازنة', 'مبلغ الموازنة', 'المبلغ', 'budget', 'amount']
+    },
     invoices: {
       date: ['التاريخ', 'تاريخ الفاتورة', 'date'],
       no: ['رقم الفاتورة', 'الرقم', 'no', 'invoice no', 'number'],
@@ -92,20 +97,37 @@
       '<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">' +
       KINDS.map(function (k) { return '<button class="chip ' + (state.kind === k[0] ? 'on' : '') + '" onclick="Importer.kind(\'' + k[0] + '\')">' + esc2(L(k[1], k[2])) + '</button>'; }).join('') +
       '</div>' +
-      '<input id="impFile" type="file" accept=".csv,text/csv,text/plain" style="margin-top:10px;font-size:13px" onchange="Importer.read(this)">' +
+      '<input id="impFile" type="file" accept=".csv,.xlsx,.xls,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" style="margin-top:10px;font-size:13px" onchange="Importer.read(this)">' +
       '<div class="hint" id="impMsg" style="margin-top:6px"></div></div>' +
       '<div id="impPreview"></div>';
   }
 
   function kind(k) { state.kind = k; state.rows = []; state.header = []; state.errors = []; view(); }
 
+  function isXlsx(name) { return /\.(xlsx|xlsm|xls)$/i.test(String(name || '')); }
+
+  function rowsFromSheet(data) {
+    if (!window.XLSX) throw new Error(L('مكتبة Excel مش محمّلة', 'The Excel library is not loaded'));
+    var wb = XLSX.read(new Uint8Array(data), { type: 'array' });
+    var ws = wb.Sheets[wb.SheetNames[0]];
+    var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+    return aoa.map(function (r) { return r.map(function (c) { return String(c == null ? '' : c).trim(); }); })
+      .filter(function (r) { return r.some(function (c) { return c !== ''; }); });
+  }
+
   function read(inp) {
     var f = inp && inp.files && inp.files[0];
     if (!f) return;
     var r = new FileReader();
     r.onload = function () {
-      var rows = parseCsv(r.result);
-      if (!rows.length) { document.getElementById('impMsg').textContent = L('الملف فاضي', 'Empty file'); return; }
+      var rows;
+      try {
+        rows = isXlsx(f.name) ? rowsFromSheet(r.result) : parseCsv(r.result);
+      } catch (e) {
+        document.getElementById('impMsg').textContent = String(e.message || e);
+        return;
+      }
+      if (!rows || !rows.length) { document.getElementById('impMsg').textContent = L('الملف فاضي', 'Empty file'); return; }
       state.header = rows[0];
       state.rows = rows.slice(1);
       state.file = f.name || '';
@@ -120,7 +142,7 @@
       }
       preview(map);
     };
-    r.readAsText(f, 'utf-8');
+    if (isXlsx(f.name)) r.readAsArrayBuffer(f); else r.readAsText(f, 'utf-8');
   }
 
   function groupInvoices(map) {
@@ -175,6 +197,7 @@
     if (window.Roles && !Roles.guard('write')) return;
     var map = mapHeader(state.kind, state.header);
     if (state.kind === 'invoices') return applyInvoices(map);
+    if (state.kind === 'expcats') return applyExpCats(map);
     var get = function (r, k) { return map[k] === undefined ? '' : String(r[map[k]] == null ? '' : r[map[k]]).trim(); };
     var added = 0, skipped = 0, bad = [];
     var list = D[state.kind] || (D[state.kind] = []);
@@ -209,6 +232,33 @@
     state.rows = []; state.header = [];
     view();
     if (typeof toast === 'function') toast(L('اتضاف ' + added + ' · اتخطى مكرر ' + skipped, 'Added ' + added + ' · skipped ' + skipped));
+  }
+
+  function applyExpCats(map) {
+    var get = function (r, k) { return map[k] === undefined ? '' : String(r[map[k]] == null ? '' : r[map[k]]).trim(); };
+    var cats = (typeof catsList === 'function') ? catsList() : (D.cats || (D.cats = (t('cats') || []).slice()));
+    var seen = {};
+    cats.forEach(function (c) { seen[norm(c)] = 1; });
+    var month = (typeof budgetMonth === 'function') ? budgetMonth() : (new Date().getFullYear() + '-' + ('0' + (new Date().getMonth() + 1)).slice(-2));
+    var added = 0, skipped = 0, budgets = 0;
+    state.rows.forEach(function (r) {
+      var name = get(r, 'name');
+      if (!name) return;
+      if (seen[norm(name)]) { skipped++; }
+      else { cats.push(name); seen[norm(name)] = 1; added++; }
+      var b = map.budget === undefined ? 0 : n0(get(r, 'budget'));
+      if (b > 0) {
+        D.budget = D.budget || {};
+        var m = D.budget[month] || (D.budget[month] = {});
+        if (!(name in m)) { m[name] = b; budgets++; }
+      }
+    });
+    D.cats = cats;
+    if (window.save) window.save();
+    if (window.Roles) Roles.log(L('استيراد بنود', 'Import items'), '+' + added);
+    state.rows = []; state.header = [];
+    view();
+    if (typeof toast === 'function') toast(L('اتضاف ' + added + ' بند · اتخطى مكرر ' + skipped + (budgets ? ' · موازنة ' + budgets + ' بند' : ''), 'Added ' + added + ' · skipped ' + skipped + (budgets ? ' · budget for ' + budgets : '')));
   }
 
   function applyInvoices(map) {

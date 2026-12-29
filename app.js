@@ -200,6 +200,7 @@ var I = {
 };
 var lang = 'ar';
 function t(k) { var v = (I[lang] || I.ar)[k]; return v === undefined ? (I.ar[k] || k) : v; }
+function catsList() { if (!Array.isArray(D.cats) || !D.cats.length) { D.cats = t('cats').slice(); } return D.cats; }
 function catName(i) { var c = t('cats'); return (c && c[i]) || ''; }
 
 /* ---------- state / storage ---------- */
@@ -2695,7 +2696,7 @@ function exportStatement(kind, id) {
 /* ---------- expenses ---------- */
 function expView() {
   var L = D.expenses.slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
-  var cats = t('cats');
+  var cats = catsList();
   $('#app').innerHTML = head(t('expL')) +
     expAnalytics() +
     '<div class="card"><div class="grid"><div><label>' + t('date') + '</label><input type="date" id="ed" value="' + today() + '"></div>' +
@@ -3777,7 +3778,7 @@ var ACC = {
   '6150': { ar: 'تأمينات صاحب العمل', en: 'Employer GOSI', t: 'exp' }
 };
 function expAcc(cat) {
-  var cats = t('cats'), i = cats.indexOf(cat);
+  var cats = catsList(), i = cats.indexOf(cat);
   if (i < 0) i = 8;
   var code = '61' + String(i + 1).padStart(2, '0');
   ACC[code] = ACC[code] || { ar: cat, en: (I.en.cats[i] || cat), t: 'exp' };
@@ -6057,7 +6058,7 @@ function budgetView() {
   var tB = 0, tA = 0;
   rows.forEach(function (r) { tB = n(tB + r.bud); tA = n(tA + r.act); });
   var over = rows.filter(function (r) { return r.bud > 0 && r.pct !== null && r.pct >= 10; });
-  var cats = t('cats');
+  var cats = catsList();
   var used = {};
   rows.forEach(function (r) { used[r.cat] = 1; });
   var free = cats.filter(function (c) { return !used[c]; });
