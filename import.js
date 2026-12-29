@@ -93,7 +93,7 @@
     var el = document.getElementById('app'); if (!el) return;
     el.innerHTML = '<div class="row between" style="margin-bottom:8px"><h2 style="margin:0;font-size:17px">' + L('استيراد من Excel', 'Import from Excel') + '</h2>' +
       '<button class="btn sm" onclick="go(\'set\')">' + L('‹ رجوع', '‹ Back') + '</button></div>' +
-      '<div class="card"><div class="hint">' + L('من Excel: ملف ← حفظ باسم ← CSV UTF-8. العمود الأول لازم يكون فيه أسماء الأعمدة (الاسم/الكود/سعر البيع…).', 'From Excel: File → Save as → CSV UTF-8. The first row must contain column names.') + '</div>' +
+      '<div class="card"><div class="hint">' + L('ارفع ملف Excel مباشرة (xlsx أو xls) أو CSV UTF-8. العمود الأول لازم يكون فيه أسماء الأعمدة (الاسم/الكود/سعر البيع…).', 'From Excel: File → Save as → CSV UTF-8. The first row must contain column names.') + '</div>' +
       '<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">' +
       KINDS.map(function (k) { return '<button class="chip ' + (state.kind === k[0] ? 'on' : '') + '" onclick="Importer.kind(\'' + k[0] + '\')">' + esc2(L(k[1], k[2])) + '</button>'; }).join('') +
       '</div>' +
