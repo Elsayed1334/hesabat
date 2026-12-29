@@ -897,7 +897,7 @@ function sideNav() {
   var ACT = {
     home: "go('home')", sales: "go('sales')", quotes: "quoteList()", rets: "returnsView('SR')", reps: "go('reps')",
     purch: "go('purch')", po: "go('po')", stock: "go('stock')", assets: "go('assets')",
-    acc: "go('acc')", vouchers: "vouchersView('RV')", journals: "journalsView()", exp: "go('exp')", rep: "go('rep')",
+    acc: "go('acc')", vouchers: "vouchersView('RV')", journals: "journalsView()", exp: "go('exp')", rep: "go('rep')", budget: "go('budget')",
     cl: "go('cl')", su: "go('su')", pay: "go('pay')", emp: "go('emp')", pos: "go('pos')", set: "go('set')"
   };
   var G = [
@@ -905,7 +905,7 @@ function sideNav() {
     { id: 'sales', h: ar ? 'المبيعات' : 'Sales', items: [['sales', t('sales')], ['quotes', ar ? 'عروض الأسعار' : 'Quotes'], ['rets', ar ? 'المرتجعات' : 'Returns'], ['reps', ar ? 'المناديب' : 'Sales reps']] },
     { id: 'purch', h: ar ? 'المشتريات' : 'Purchases', items: [['purch', t('purch')], ['po', ar ? 'أوامر الشراء' : 'Purchase orders']] },
     { id: 'stock', h: ar ? 'المنتجات والأصول' : 'Products & assets', items: [['stock', t('stock')], ['assets', ar ? 'الأصول الثابتة' : 'Fixed assets']] },
-    { id: 'acc', h: ar ? 'المحاسبة والمالية' : 'Accounting', items: [['acc', t('acc')], ['vouchers', ar ? 'السندات' : 'Vouchers'], ['journals', ar ? 'القيود' : 'Journals'], ['exp', t('exp')], ['rep', t('rep')]] },
+    { id: 'acc', h: ar ? 'المحاسبة والمالية' : 'Accounting', items: [['acc', t('acc')], ['vouchers', ar ? 'السندات' : 'Vouchers'], ['journals', ar ? 'القيود' : 'Journals'], ['exp', t('exp')], ['budget', ar ? 'الموازنة التقديرية' : 'Budget vs actual'], ['rep', t('rep')]] },
     { id: 'party', h: ar ? 'العملاء والموردون' : 'Customers & suppliers', items: [['cl', t('cl')], ['su', t('su')]] },
     { id: 'hr', h: ar ? 'الموظفون' : 'People', items: [['pay', ar ? 'الرواتب' : 'Payroll'], ['emp', t('emp')]] },
     { id: 'more', h: ar ? 'أخرى' : 'More', items: [['pos', t('posBtn')], ['set', t('set')]] }
@@ -960,7 +960,7 @@ function render() {
     if (!Roles.canTab(tab)) { Roles.deny(); return; }
   }
   // الفترة خلصت؟ مفيش قفل للبيانات — بس شريط تحذير والكتابة مقفولة
-  var v = { home: home, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, calc: function () { if (window.Calc) Calc.view(); }, docs: function () { if (window.Docs) Docs.view(); }, rent: function () { if (window.Rent) Rent.view(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: function () { if (IS_OWNER) return companiesView(); adminView(); }, subscribe: subscribeView, rep: repView, set: setView, about: aboutView, bank: bankView, po: poList, assets: assetsView, team: function () { teamView(); }, reps: function () { repsView(); } }[tab];
+  var v = { home: home, budget: budgetView, sales: function () { invList('S'); }, purch: function () { invList('P'); }, stock: stockView, exp: expView, cl: function () { party('clients'); }, su: function () { party('suppliers'); }, acc: function () { accView(); }, calc: function () { if (window.Calc) Calc.view(); }, docs: function () { if (window.Docs) Docs.view(); }, rent: function () { if (window.Rent) Rent.view(); }, pay: function () { if (window.Payroll) Payroll.view(); }, emp: function () { if (window.Payroll) { Payroll.tab('emp'); } }, pos: posView, account: accountView, sub: subscriptionView, admin: function () { if (IS_OWNER) return companiesView(); adminView(); }, subscribe: subscribeView, rep: repView, set: setView, about: aboutView, bank: bankView, po: poList, assets: assetsView, team: function () { teamView(); }, reps: function () { repsView(); } }[tab];
   if (v) v();
   if (!window.__recRan) { window.__recRan = 1; setTimeout(function () { try { runRecurring(false); } catch (e) {} }, 400); }
   var bn = bannerHTML();
@@ -6015,3 +6015,133 @@ function deepLinks() {
 /* ---------- go ---------- */
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () { }); }
 boot();
+
+/* ---------- الموازنة التقديرية مقابل الفعلي ---------- */
+function budgetMonth() {
+  var m = (($('#bdMonth') || {}).value || '');
+  if (/^[0-9]{4}-[0-9]{2}$/.test(m)) return m;
+  var d = new Date();
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+}
+function budgetOf(month) { D.budget = D.budget || {}; return D.budget[month] || {}; }
+function budgetSet(month, cat, val) {
+  D.budget = D.budget || {};
+  var b = D.budget[month] || {};
+  if (val === null) delete b[cat]; else b[cat] = n(val);
+  if (Object.keys(b).length) D.budget[month] = b; else delete D.budget[month];
+  save();
+}
+function budgetActual(month, cat) {
+  var t = 0;
+  (D.expenses || []).forEach(function (e) {
+    if (e.st === 'pending') return;
+    if (String(e.cat || '') !== cat) return;
+    if (String(e.date || '').slice(0, 7) !== month) return;
+    t = n(t + n(e.amt) * (e.vat ? 1 + vatR() : 1));
+  });
+  return n(t);
+}
+function budgetRows(month) {
+  var b = budgetOf(month), out = [];
+  Object.keys(b).forEach(function (cat) {
+    var bud = n(b[cat]), act = budgetActual(month, cat);
+    out.push({ cat: cat, bud: bud, act: act, dif: n(bud - act), pct: bud > 0 ? n((act - bud) / bud * 100) : null });
+  });
+  out.sort(function (x, y) { return y.act - x.act; });
+  return out;
+}
+function budgetView() {
+  var ar = lang === 'ar';
+  var month = budgetMonth();
+  var rows = budgetRows(month);
+  var tB = 0, tA = 0;
+  rows.forEach(function (r) { tB = n(tB + r.bud); tA = n(tA + r.act); });
+  var over = rows.filter(function (r) { return r.bud > 0 && r.pct !== null && r.pct >= 10; });
+  var cats = t('cats');
+  var used = {};
+  rows.forEach(function (r) { used[r.cat] = 1; });
+  var free = cats.filter(function (c) { return !used[c]; });
+  var body = rows.map(function (r) {
+    var cls = r.dif >= 0 ? 'style="color:#0a7d43;font-weight:700"' : 'style="color:#b3261e;font-weight:700"';
+    var pctTxt = r.pct === null ? '—' : (r.pct > 0 ? '+' : '') + f(r.pct) + '%';
+    return '<tr>' +
+      '<td>' + esc(r.cat) + '</td>' +
+      '<td class="num">' + f(r.bud) + '</td>' +
+      '<td class="num">' + f(r.act) + '</td>' +
+      '<td class="num"' + cls + '>' + (r.dif >= 0 ? '+' : '') + f(r.dif) + '</td>' +
+      '<td class="num"' + cls + '>' + pctTxt + '</td>' +
+      '<td><button class="ico" title="' + (ar ? 'تعديل' : 'Edit') + '" onclick="budgetEdit(\'' + esc(r.cat) + '\')">✎</button>' +
+      '<button class="ico" title="' + (ar ? 'حذف' : 'Delete') + '" onclick="budgetDel(\'' + esc(r.cat) + '\')">🗑</button></td></tr>';
+  }).join('');
+  var banner = '';
+  if (over.length) {
+    banner = '<div class="card" style="border-color:#f0b4ae;background:#fff7f6;margin-bottom:8px"><b style="color:#b3261e">' +
+      (ar ? '⚠️ تجاوز الموازنة: ' : '⚠️ Over budget: ') + '</b>' +
+      over.map(function (r) { return esc(r.cat) + ' (+' + f(r.pct) + '%)'; }).join(' · ') + '</div>';
+  }
+  $('#app').innerHTML =
+    '<div class="pg-hd"><div class="pg-hd-t"><h1>' + (ar ? 'الموازنة التقديرية مقابل الفعلي' : 'Budget vs actual') + '</h1>' +
+      '<div class="pg-stats"><span>' + (ar ? 'الموازنة' : 'Budget') + ' <b>' + f(tB) + '</b></span>' +
+      '<span>' + (ar ? 'الفعلي' : 'Actual') + ' <b>' + f(tA) + '</b></span>' +
+      '<span>' + (ar ? 'الفرق' : 'Variance') + ' <b>' + (tB - tA >= 0 ? '+' : '') + f(n(tB - tA)) + '</b></span></div></div>' +
+      '<div class="row pg-acts"><input type="month" id="bdMonth" value="' + month + '" onchange="budgetView()" style="max-width:180px">' +
+      '<button class="btn s sm" onclick="budgetCopyPrev()">' + (ar ? 'انسخ موازنة الشهر السابق' : 'Copy last month\'s budget') + '</button>' +
+      '<button class="btn s sm" onclick="printReport()">' + t('printRep') + '</button></div></div>' +
+    banner +
+    '<div class="card"><div class="grid"><div><label>' + (ar ? 'بند المصروف' : 'Expense item') + '</label><select id="bdCat">' +
+      (free.length ? free : cats).map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select></div>' +
+      '<div><label>' + (ar ? 'مبلغ الموازنة' : 'Budget amount') + '</label><input id="bdAmt" type="number" step="any" inputmode="decimal"></div>' +
+      '<button class="btn" onclick="budgetAdd()">' + (ar ? 'أضف بند' : 'Add item') + '</button></div>' +
+      '<div class="hint">' + (ar ? 'الفعلي = مصروفات الشهر لنفس البند شاملة الضريبة، وبدون العمليات المعلّقة.' : 'Actual = this month\'s expenses for the same item, including VAT and excluding pending items.') + '</div></div>' +
+    '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
+      '<th>' + (ar ? 'البند' : 'Item') + '</th><th class="num">' + (ar ? 'الموازنة' : 'Budget') + '</th>' +
+      '<th class="num">' + (ar ? 'الفعلي' : 'Actual') + '</th><th class="num">' + (ar ? 'الفرق' : 'Variance') + '</th>' +
+      '<th class="num">' + (ar ? 'النسبة' : '%') + '</th><th></th></tr></thead><tbody>' +
+      (body || '<tr><td colspan="6" class="hint">' + (ar ? 'مفيش بنود موازنة لهذا الشهر — أضف أول بند من فوق.' : 'No budget items for this month — add the first one above.') + '</td></tr>') +
+      (rows.length ? '<tr class="tot"><td><b>' + (ar ? 'الإجمالي' : 'Total') + '</b></td><td class="num"><b>' + f(tB) + '</b></td><td class="num"><b>' + f(tA) + '</b></td>' +
+        '<td class="num"><b>' + (tB - tA >= 0 ? '+' : '') + f(n(tB - tA)) + '</b></td><td class="num"><b>' + (tB > 0 ? f(n((tA - tB) / tB * 100)) + '%' : '—') + '</b></td><td></td></tr>' : '') +
+      '</tbody></table></div>';
+}
+function budgetAdd() {
+  if (window.Roles && !Roles.guard('write')) return;
+  var ar = lang === 'ar';
+  var cat = (($('#bdCat') || {}).value || '').trim();
+  var amt = n((($('#bdAmt') || {}).value || ''));
+  if (!cat) return toast(ar ? 'اختر بندًا' : 'Choose an item');
+  if (!(amt > 0)) return toast(ar ? 'اكتب مبلغ الموازنة' : 'Enter the budget amount');
+  budgetSet(budgetMonth(), cat, amt);
+  budgetView();
+}
+function budgetEdit(cat) {
+  if (window.Roles && !Roles.guard('write')) return;
+  var ar = lang === 'ar', month = budgetMonth();
+  var cur = n(budgetOf(month)[cat]);
+  var v = prompt((ar ? 'مبلغ موازنة «' : 'Budget for «') + cat + (ar ? '» لشهر ' : '» in ') + month, cur);
+  if (v === null) return;
+  var amt = n(v);
+  if (!(amt > 0)) return toast(ar ? 'المبلغ لازم يكون أكبر من صفر' : 'The amount must be greater than zero');
+  budgetSet(month, cat, amt);
+  budgetView();
+}
+function budgetDel(cat) {
+  if (window.Roles && !Roles.guard('del')) return;
+  if (!confirm(t('confirmDel'))) return;
+  budgetSet(budgetMonth(), cat, null);
+  budgetView();
+}
+function budgetCopyPrev() {
+  if (window.Roles && !Roles.guard('write')) return;
+  var ar = lang === 'ar', month = budgetMonth();
+  var d = new Date(month + '-01T00:00:00');
+  d.setMonth(d.getMonth() - 1);
+  var prev = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+  var src = budgetOf(prev);
+  if (!Object.keys(src).length) return toast(ar ? 'مفيش موازنة في الشهر السابق' : 'There is no budget in the previous month');
+  D.budget = D.budget || {};
+  var dst = D.budget[month] || {};
+  Object.keys(src).forEach(function (k) { if (!(k in dst)) dst[k] = n(src[k]); });
+  D.budget[month] = dst;
+  save();
+  budgetView();
+  toast(ar ? 'اتنسخت موازنة ' + prev : 'Copied the budget of ' + prev);
+}
